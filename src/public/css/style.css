@@ -1,0 +1,161 @@
+/* ============================================
+   UNDERDOGS ADMIN — Home Page Styles
+   Athletic dark mode, eased for readability
+   ============================================ */
+
+:root {
+  --bg-base: #17171b;
+  --bg-slate: #1c1c21;
+  --bg-zinc: #26262c;
+  --accent: #ff3355;
+  --accent-glow: rgba(255, 51, 85, 0.35);
+  --text-white: #f5f6f7;
+  --text-muted: #9a9aa5;
+  --border-glass: rgba(255, 255, 255, 0.09);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--text-white);
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-base);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 6px;
+  opacity: 0.6;
+}
+
+/* ---------- Glass card (used for dashboard links + forms) ---------- */
+.glass-card {
+  background: rgba(38, 38, 44, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.glass-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px -10px var(--accent-glow);
+  border-color: rgba(255, 51, 85, 0.35);
+}
+
+/* ---------- Signature hero: weight plate mark ---------- */
+.plate {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.03) 0deg 4deg,
+      transparent 4deg 12deg
+    ),
+    radial-gradient(circle at 35% 30%, #2c2c33, #0f0f12 70%);
+  box-shadow:
+    0 0 0 1px var(--border-glass),
+    0 25px 60px -20px var(--accent-glow),
+    inset 0 0 40px rgba(0, 0, 0, 0.6);
+  animation: spinSlow 22s linear infinite;
+}
+
+.plate::before,
+.plate::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0.55;
+}
+
+.plate::before {
+  inset: 22%;
+}
+
+.plate::after {
+  inset: 42%;
+  opacity: 0.85;
+}
+
+.plate-ring {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 51, 85, 0.25);
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Status pulse (for later live order badges) ---------- */
+.status-live::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 6px;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-glow);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(255, 51, 85, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 51, 85, 0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeInUp 0.5s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

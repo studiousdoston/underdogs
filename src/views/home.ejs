@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Underdogs Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-glass);">
+    <h1 class="text-sm font-extrabold uppercase tracking-widest">Underdogs Admin</h1>
+
+    <% if (typeof member !== "undefined" && member) { %>
+      <nav class="flex items-center gap-5 text-sm">
+        <span class="text-[var(--text-muted)]">Hey, <%= member.memberNick %></span>
+        <a href="/admin/logout" class="hover:text-[var(--accent)] transition-colors">Log out</a>
+      </nav>
+    <% } else { %>
+      <nav class="flex items-center gap-5 text-sm">
+        <a href="/admin/login" class="hover:text-[var(--accent)] transition-colors">Log in</a>
+        <a href="/admin/signup"
+           class="px-4 py-1.5 rounded-md font-semibold"
+           style="background: var(--accent);">
+          Sign up
+        </a>
+      </nav>
+    <% } %>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 flex items-center justify-center px-6 py-8">
+
+    <% if (typeof member !== "undefined" && member) { %>
+
+      <!-- LOGGED IN: management dashboard -->
+      <div class="w-full max-w-3xl fade-in">
+        <p class="text-xs uppercase tracking-widest text-[var(--text-muted)] mb-4">Dashboard</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <a href="/admin/clothes" class="glass-card px-4 py-6 text-center">
+            <p class="text-sm font-bold uppercase tracking-wide">Clothes</p>
+          </a>
+          <a href="/admin/accessories" class="glass-card px-4 py-6 text-center">
+            <p class="text-sm font-bold uppercase tracking-wide">Accessories</p>
+          </a>
+          <a href="/admin/collabs" class="glass-card px-4 py-6 text-center">
+            <p class="text-sm font-bold uppercase tracking-wide">Collabs</p>
+          </a>
+          <a href="/admin/orders" class="glass-card px-4 py-6 text-center">
+            <p class="text-sm font-bold uppercase tracking-wide">Orders</p>
+            <span class="status-live text-[10px] text-[var(--text-muted)] mt-1 inline-flex items-center">Live</span>
+          </a>
+        </div>
+      </div>
+
+    <% } else { %>
+
+      <!-- LOGGED OUT: hero + CTA -->
+      <div class="flex flex-col items-center text-center fade-in">
+        <div class="plate mb-6">
+          <div class="plate-ring"></div>
+        </div>
+        <h2 class="text-2xl font-extrabold uppercase tracking-widest">Underdogs</h2>
+        <p class="text-sm text-[var(--text-muted)] mt-2 max-w-xs">
+          Sign in to manage drops, collabs, and orders.
+        </p>
+        <div class="flex gap-3 mt-6">
+          <a href="/admin/login"
+             class="px-5 py-2 rounded-md text-sm font-semibold glass-card">
+            Log in
+          </a>
+          <a href="/admin/signup"
+             class="px-5 py-2 rounded-md text-sm font-semibold"
+             style="background: var(--accent);">
+            Sign up
+          </a>
+        </div>
+      </div>
+
+    <% } %>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+</body>
+</html>

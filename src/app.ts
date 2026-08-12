@@ -9,6 +9,8 @@ import { fileURLToPath } from "url";
 
 import { MORGAN_FORMAT } from "./libs/utils/config.js";
 import type { T } from "./libs/types/common.js";
+import adminRouter from "./routes/admin-router.js";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -52,5 +54,6 @@ app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
 
 //? ROUTES
+app.use("/admin", adminRouter);
 
 export default app;

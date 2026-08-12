@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up | Underdogs Admin</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Underdogs Admin</h1>
+    <p>Create an account</p>
+  </header>
+
+  <main>
+    <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
+      <p class="error"><%= errorMessage %></p>
+    <% } %>
+
+    <form action="/admin/signup" method="POST">
+      <label for="memberNick">Nickname</label>
+      <input type="text" id="memberNick" name="memberNick" required />
+
+      <label for="memberEmail">Email</label>
+      <input type="email" id="memberEmail" name="memberEmail" required />
+
+      <label for="memberPhone">Phone</label>
+      <input type="tel" id="memberPhone" name="memberPhone" required />
+
+      <label for="memberPassword">Password</label>
+      <input type="password" id="memberPassword" name="memberPassword" required minlength="8" />
+
+      <button type="submit">Sign Up</button>
+    </form>
+
+    <p>Already have an account? <a href="/admin/login">Log in</a></p>
+  </main>
+
+  <footer>
+    <p>&copy; <%= new Date().getFullYear() %> Underdogs</p>
+  </footer>
+</body>
+</html>
