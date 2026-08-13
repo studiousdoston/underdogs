@@ -1,0 +1,49 @@
+import mongoose, { Schema } from "mongoose";
+import { ItemType, ItemSize } from "../libs/enums/order.enum.js";
+import { OrderItem } from "../libs/types/order.js";
+
+const orderItemSchema = new Schema<OrderItem>(
+  {
+    orderId: {
+      type: Schema.Types.ObjectId,
+      ref: "Order",
+      required: true,
+    },
+    productId: {
+      type: Schema.Types.ObjectId, //* CAN REF to accessory or cloth
+      required: true,
+    },
+    itemType: {
+      type: String,
+      enum: Object.values(ItemType),
+      required: true,
+    },
+    itemSize: {
+      type: String,
+      enum: Object.values(ItemSize),
+      required: true,
+    },
+    itemQuantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    itemPriceAtPurchase: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    itemName: {
+      type: String,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+    collection: "order_items",
+  },
+);
+
+const OrderItemModel = mongoose.model<OrderItem>("OrderItem", orderItemSchema);
+
+export default OrderItemModel;

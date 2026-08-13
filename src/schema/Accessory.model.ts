@@ -1,0 +1,81 @@
+import mongoose, { Schema } from "mongoose";
+import {
+  AccessoryCategory,
+  AccessorySize,
+  AccessoryStatus,
+} from "../libs/enums/accessory.enum.js";
+import { Accessory, AccessoryVariant } from "../libs/types/accessory.js";
+
+const accessoryVariantSchema = new Schema<AccessoryVariant>(
+  {
+    size: {
+      type: String,
+      enum: Object.values(AccessorySize),
+      required: true,
+    },
+    stock: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+  },
+  { _id: false },
+);
+
+const accessorySchema = new Schema<Accessory>(
+  {
+    collabId: {
+      type: Schema.Types.ObjectId,
+      ref: "Collab",
+      required: false,
+    },
+    accessoryStatus: {
+      type: String,
+      enum: Object.values(AccessoryStatus),
+      default: AccessoryStatus.ACTIVE,
+      required: true,
+    },
+    accessoryName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    accessoryPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    accessoryCategory: {
+      type: String,
+      enum: Object.values(AccessoryCategory),
+      required: true,
+    },
+    accessoryVariants: {
+      type: [accessoryVariantSchema],
+      required: true,
+      default: [],
+    },
+    accessoryDescription: {
+      type: String,
+      required: true,
+    },
+    accessoryImages: {
+      type: [String],
+      required: true,
+      default: [],
+    },
+    accessorySoldNum: {
+      type: Number,
+      default: 0,
+    },
+  },
+  {
+    timestamps: true,
+    collection: "accessories",
+  },
+);
+
+const AccessoryModel = mongoose.model<Accessory>("Accessory", accessorySchema);
+
+export default AccessoryModel;

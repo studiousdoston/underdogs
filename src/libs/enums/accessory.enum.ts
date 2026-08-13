@@ -11,11 +11,12 @@ export enum AccessoryCategory {
   SHOES = "SHOES",
   OTHERS = "OTHERS",
 }
-
+//* SIZE VALIDATION NEEDED
 export enum AccessorySize {
   ONE_SIZE = "ONE_SIZE",
   S = "S",
   M = "M",
+
   L = "L",
   XL = "XL",
   // Shoe sizes (mm)

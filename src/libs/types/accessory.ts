@@ -7,12 +7,12 @@ import {
 
 export interface Accessory {
   _id: ObjectId;
-  collabId: ObjectId;
-  accessoryStatus: AccessoryStatus; // enum;
+  collabId?: ObjectId;
+  accessoryStatus: AccessoryStatus; 
   accessoryName: string;
   accessoryPrice: number;
-  accessoryCategory: AccessoryCategory; //enum
-  accessoryVariants: AccessoryVariant[]; // [{size: enum, stock: int}]
+  accessoryCategory: AccessoryCategory;
+  accessoryVariants: AccessoryVariant[]; 
   accessoryDescription: string;
   accessoryImages: string[];
   accessorySoldNum: number;

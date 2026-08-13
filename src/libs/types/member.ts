@@ -8,6 +8,7 @@ export interface Member {
   memberStatus: MemberStatus;
   memberNick: string;
   memberPhone: string;
+  memberEmail: string;
   memberPassword?: string;
   memberAddress?: string;
   memberDescription?: string;
@@ -30,7 +31,7 @@ export interface MemberInput {
 
 export interface LoginInput {
   memberNick: string;
-  memberPassword: string;
+  memberEmail: string;
 }
 
 export interface MemberUpdateInput {

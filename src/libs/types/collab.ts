@@ -1,6 +1,6 @@
 import { ObjectId } from "mongoose";
 
-export interface Like {
+export interface Collab {
   _id: ObjectId;
   collabName: string;
   collabSlug: string;

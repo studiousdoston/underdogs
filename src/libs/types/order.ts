@@ -11,6 +11,7 @@ export interface OrderItem {
   itemName: string;
   itemPriceAtPurchase: number;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Order {
@@ -19,7 +20,7 @@ export interface Order {
   orderStatus: OrderStatus;
   orderTotal: number;
   orderDelivery: number;
-  orderLocation: string;
+  orderLocation?: string;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,14 +1,13 @@
 import { ObjectId } from "mongoose";
 import { ClothCategory, ClothSize, ClothStatus } from "../enums/cloth.enum.js";
 
-export interface Accessory {
+export interface Cloth {
   _id: ObjectId;
-  collabId: ObjectId;
-  clothStatus: ClothStatus; // enum;
+  collabId?: ObjectId;
+  clothStatus: ClothStatus;
   clothName: string;
-  clothSize: ClothSize;
   clothPrice: number;
-  clothCategory: ClothCategory; //enum
+  clothCategory: ClothCategory;
   clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription: string;
   clothImages: string[];
