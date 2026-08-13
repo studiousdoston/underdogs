@@ -11,7 +11,7 @@ const memberSchema = new Schema(
     },
     memberStatus: {
       type: String,
-      enum: MemberStatus,
+      enum: Object.values(MemberStatus),
       default: MemberStatus.ACTIVE,
     },
     memberNick: {
