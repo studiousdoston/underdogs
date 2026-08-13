@@ -4,40 +4,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign Up | Underdogs Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css" />
+
+  <!-- Load Three.js (required dependency) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
+  <!-- Load Vanta Globe -->
+  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.globe.min.js"></script>
 </head>
-<body>
-  <header>
-    <h1>Underdogs Admin</h1>
-    <p>Create an account</p>
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
   </header>
 
-  <main>
-    <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
-      <p class="error"><%= errorMessage %></p>
-    <% } %>
+  <!-- MAIN (Top-centered positioning) -->
+  <main class="flex-1 flex justify-center items-start pt-8 sm:pt-12 px-6 pb-8">
+    <div class="flex flex-col items-center fade-in p-8 sm:p-10 rounded-2xl glass-card max-w-md w-full mx-4 shadow-2xl">
+      
+      <!-- LOGO / HEADER -->
+      <h2 class="text-3xl font-black uppercase tracking-widest text-white">Sign Up</h2>
+      <p class="text-xs text-[var(--text-muted)] mt-2 uppercase tracking-wider">Create Admin Account</p>
 
-    <form action="/admin/signup" method="POST">
-      <label for="memberNick">Nickname</label>
-      <input type="text" id="memberNick" name="memberNick" required />
+      <!-- ERROR MESSAGE BANNER -->
+      <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
+        <div class="w-full mt-6 p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs text-center font-medium">
+          <%= errorMessage %>
+        </div>
+      <% } %>
 
-      <label for="memberEmail">Email</label>
-      <input type="email" id="memberEmail" name="memberEmail" required />
+      <!-- SIGNUP FORM -->
+      <form action="/admin/signup" method="POST" class="w-full mt-6 flex flex-col gap-4">
+        
+        <!-- NICKNAME FIELD -->
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="memberNick" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Nickname
+          </label>
+          <input
+            type="text"
+            id="memberNick"
+            name="memberNick"
+            required
+            placeholder="UnderdogAdmin"
+            class="w-full px-4 py-2.5 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+        </div>
 
-      <label for="memberPhone">Phone</label>
-      <input type="tel" id="memberPhone" name="memberPhone" required />
+        <!-- EMAIL FIELD -->
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="memberEmail" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Email Address
+          </label>
+          <input
+            type="email"
+            id="memberEmail"
+            name="memberEmail"
+            required
+            placeholder="admin@underdogs.com"
+            class="w-full px-4 py-2.5 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+        </div>
 
-      <label for="memberPassword">Password</label>
-      <input type="password" id="memberPassword" name="memberPassword" required minlength="8" />
+        <!-- PHONE FIELD -->
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="memberPhone" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Phone Number
+          </label>
+          <input
+            type="tel"
+            id="memberPhone"
+            name="memberPhone"
+            required
+            placeholder="+1 (555) 000-0000"
+            class="w-full px-4 py-2.5 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+        </div>
 
-      <button type="submit">Sign Up</button>
-    </form>
+        <!-- PASSWORD FIELD -->
+        <div class="flex flex-col gap-1.5 text-left">
+          <label for="memberPassword" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Password (min. 8 characters)
+          </label>
+          <input
+            type="password"
+            id="memberPassword"
+            name="memberPassword"
+            required
+            minlength="8"
+            placeholder="••••••••"
+            class="w-full px-4 py-2.5 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+        </div>
 
-    <p>Already have an account? <a href="/admin/login">Log in</a></p>
+        <!-- SUBMIT BUTTON -->
+        <button
+          type="submit"
+          class="w-full py-3.5 mt-3 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
+          style="background: var(--accent);"
+        >
+          Sign Up
+        </button>
+      </form>
+
+      <!-- LOGIN REDIRECT LINK -->
+      <p class="text-xs text-[var(--text-muted)] mt-6">
+        Already have an account?
+        <a href="/admin/login" class="text-white hover:text-[var(--accent)] font-semibold transition-colors underline underline-offset-4 decoration-1">
+          Log in
+        </a>
+      </p>
+
+    </div>
   </main>
 
-  <footer>
-    <p>&copy; <%= new Date().getFullYear() %> Underdogs</p>
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
   </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      VANTA.GLOBE({
+        el: "#vanta-bg",
+        mouseControls: true,
+        touchControls: true,
+        gyroControls: false,
+        minHeight: 200.00,
+        minWidth: 200.00,
+        scale: 1.00,
+        scaleMobile: 0.80,
+        size: 0.90,
+        backgroundColor: 0x17171b,
+        color: 0xff3355,
+        color2: 0xffffff
+      });
+    });
+  </script>
+
 </body>
 </html>

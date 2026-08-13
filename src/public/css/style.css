@@ -1,6 +1,6 @@
 /* ============================================
-   UNDERDOGS ADMIN — Home Page Styles
-   Athletic dark mode, eased for readability
+   UNDERDOGS ADMIN — Global Styles
+   Athletic Mode with Vanta.js Animated Globe
    ============================================ */
 
 :root {
@@ -14,6 +14,7 @@
   --border-glass: rgba(255, 255, 255, 0.09);
 }
 
+/* ---------- Base Resets & Typography ---------- */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -21,12 +22,14 @@
 }
 
 body {
-  background: var(--bg-base);
+  background-color: var(--bg-base);
   color: var(--text-white);
   font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
+  overflow-x: hidden;
 }
 
+/* ---------- Custom Scrollbar ---------- */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -39,88 +42,51 @@ body {
   opacity: 0.6;
 }
 
-/* ---------- Glass card (used for dashboard links + forms) ---------- */
+/* ---------- Vanta Globe Layer ---------- */
+#vanta-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  pointer-events: auto; /* Allows mouse interaction with the 3D globe */
+}
+
+#vanta-bg canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ---------- Glassmorphic Cards ---------- */
 .glass-card {
   background: rgba(38, 38, 44, 0.55);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-glass);
   border-radius: 12px;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
 }
 
 .glass-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 28px -10px var(--accent-glow);
-  border-color: rgba(255, 51, 85, 0.35);
+  border-color: rgba(255, 51, 85, 0.4);
 }
 
-/* ---------- Signature hero: weight plate mark ---------- */
-.plate {
-  position: relative;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background:
-    repeating-conic-gradient(
-      from 0deg,
-      rgba(255, 255, 255, 0.03) 0deg 4deg,
-      transparent 4deg 12deg
-    ),
-    radial-gradient(circle at 35% 30%, #2c2c33, #0f0f12 70%);
-  box-shadow:
-    0 0 0 1px var(--border-glass),
-    0 25px 60px -20px var(--accent-glow),
-    inset 0 0 40px rgba(0, 0, 0, 0.6);
-  animation: spinSlow 22s linear infinite;
-}
-
-.plate::before,
-.plate::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent);
-  opacity: 0.55;
-}
-
-.plate::before {
-  inset: 22%;
-}
-
-.plate::after {
-  inset: 42%;
-  opacity: 0.85;
-}
-
-.plate-ring {
-  position: absolute;
-  inset: 8%;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 51, 85, 0.25);
-}
-
-@keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* ---------- Status pulse (for later live order badges) ---------- */
+/* ---------- Live Status Pulse Indicator ---------- */
 .status-live::before {
   content: "";
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
   margin-right: 6px;
+  box-shadow: 0 0 6px var(--accent);
   animation: pulse 1.8s ease-in-out infinite;
 }
 
@@ -136,6 +102,7 @@ body {
   }
 }
 
+/* ---------- Fade In Animation ---------- */
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -148,9 +115,10 @@ body {
 }
 
 .fade-in {
-  animation: fadeInUp 0.5s ease both;
+  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* ---------- Accessibility Adjustment ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
