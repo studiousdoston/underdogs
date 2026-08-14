@@ -17,18 +17,24 @@
   <!-- VANTA GLOBE BACKGROUND CONTAINER -->
   <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
 
-  <!-- HEADER -->
-  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    <h1 class="text-sm font-extrabold uppercase tracking-widest">Underdogs Admin</h1>
+  <!-- HEADER --><header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+  <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+    Underdogs Admin
+  </a>
+  <% if (typeof session !== "undefined" && session.member) { %>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin/users" class="hover:text-white transition-colors">Users</a>
+      <a href="/admin/clothes" class="hover:text-white transition-colors">Clothes</a>
+      <a href="/admin/accessories" class="hover:text-white transition-colors">Accessories</a>
+      <a href="/admin/collabs" class="hover:text-white transition-colors">Collabs</a>
+    </nav>
+  <% } else { %>
+    <a href="/admin/login" class="text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:brightness-110 transition-all">
+      Log In
+    </a>
+  <% } %>
+</header>
 
-    <% if (typeof member !== "undefined" && member) { %>
-      <nav class="flex items-center gap-5 text-sm">
-        <span class="text-[var(--text-muted)]">Hey, <%= member.memberNick %></span>
-        <a href="/admin/logout" class="hover:text-[var(--accent)] transition-colors">Log out</a>
-      </nav>
-    <% } %>
-    <!-- Removed top-right header buttons for logged-out state -->
-  </header>
 
   <!-- MAIN (Top-centered positioning) -->
   <main class="flex-1 flex justify-center items-start pt-16 sm:pt-24 px-6 pb-8">
@@ -88,24 +94,6 @@
   </footer>
 
   <!-- VANTA GLOBE INITIALIZATION -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      VANTA.GLOBE({
-        el: "#vanta-bg",
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        minHeight: 200.00,
-        minWidth: 200.00,
-        scale: 1.00,
-        scaleMobile: 0.80,
-        size: 0.90,
-        backgroundColor: 0x17171b,
-        color: 0xff3355,
-        color2: 0xffffff
-      });
-    });
-  </script>
-
+   <script  type="text/javascript" src="/js/home.js"></script>
 </body>
 </html>

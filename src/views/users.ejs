@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Users | Underdogs Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+
+  <!-- Load Three.js (required dependency) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
+  <!-- Load Vanta Globe -->
+  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.globe.min.js"></script>
+</head>
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/menu" class="hover:text-white transition-colors">Menu</a>
+      <a href="/admin/user/all" class="text-[var(--accent)]">Users</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
+
+    <div class="mb-8">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-white text-center">All Users List</h1>
+    </div>
+
+    <!-- STATUS UPDATE FEEDBACK BANNER (hidden by default, shown by JS) -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+
+    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+            <th class="px-5 py-3.5 font-bold">No</th>
+            <th class="px-5 py-3.5 font-bold">Name</th>
+            <th class="px-5 py-3.5 font-bold">Phone</th>
+            <th class="px-5 py-3.5 font-bold text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(function(user, index) { %>
+            <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
+              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= index + 1 %></td>
+              <td class="px-5 py-3.5 font-semibold text-white"><%= user.memberNick %></td>
+              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= user.memberPhone || "-" %></td>
+              <td class="px-5 py-3.5 text-right">
+                <!--
+                  WHY data-id + data-prev instead of a <form>: this is
+                  a single-field inline edit. A full form per row would
+                  mean 10+ forms on the page for one editable field.
+                  data-prev lets the JS revert the dropdown visually if
+                  the server call fails or the admin cancels a confirm().
+                -->
+                <select
+                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  data-id="<%= user._id %>"
+                  data-prev="<%= user.memberStatus %>"
+                >
+                  <option value="ACTIVE" <%= user.memberStatus === "ACTIVE" ? "selected" : "" %>>ACTIVE</option>
+                  <option value="BLOCK" <%= user.memberStatus === "BLOCK" ? "selected" : "" %>>BLOCK</option>
+                  <option value="DELETE" <%= user.memberStatus === "DELETE" ? "selected" : "" %>>DELETE</option>
+                </select>
+              </td>
+            </tr>
+          <% }); %>
+
+          <% if (users.length === 0) { %>
+            <tr>
+              <td colspan="4" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+                No users yet.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <!-- INLINE STATUS EDIT LOGIC -->
+  <script>
+    // WHY vanilla JS here: this page has no build step / bundler in play,
+    // just plain EJS + a script tag, so no imports, no framework.
+
+    function showBanner(message, isError) {
+      const banner = document.getElementById("status-banner");
+      banner.textContent = message;
+      banner.classList.remove("hidden", "bg-green-500/10", "border-green-500/30", "text-green-400", "bg-red-500/10", "border-red-500/30", "text-red-400");
+      banner.classList.add("border");
+      if (isError) {
+        banner.classList.add("bg-red-500/10", "border-red-500/30", "text-red-400");
+      } else {
+        banner.classList.add("bg-green-500/10", "border-green-500/30", "text-green-400");
+      }
+      // WHY auto-hide: this is a lightweight confirmation, not something
+      // that needs to sit on screen — it'd clutter the page if it stacked.
+      setTimeout(function () {
+        banner.classList.add("hidden");
+      }, 2500);
+    }
+
+    document.querySelectorAll(".status-select").forEach(function (select) {
+      select.addEventListener("change", function () {
+        const newStatus = select.value;
+        const prevStatus = select.dataset.prev;
+        const memberId = select.dataset.id;
+
+        // WHY confirm only for BLOCK/DELETE: ACTIVE is the safe/default
+        // state, no need to gate it behind a popup every time.
+        if (newStatus === "BLOCK" || newStatus === "DELETE") {
+          const confirmed = confirm(
+            "Set this user's status to " + newStatus + "? This affects their access."
+          );
+          if (!confirmed) {
+            select.value = prevStatus; // revert the dropdown visually
+            return;
+          }
+        }
+
+        // WHY matches MemberUpdateInput shape: updateChosenUser expects
+        // req.body to be the update payload directly (_id + changed fields),
+        // not a nested { user: {...} } wrapper.
+        fetch("/admin/user/edit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ _id: memberId, memberStatus: newStatus }),
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("Update failed");
+            return res.json();
+          })
+          .then(function () {
+            select.dataset.prev = newStatus; // lock in the new baseline
+            showBanner("Status updated to " + newStatus + ".", false);
+          })
+          .catch(function (err) {
+            console.log("Error updating status: ", err);
+            select.value = prevStatus; // revert on failure
+            showBanner("Failed to update status. Try again.", true);
+          });
+      });
+    });
+  </script>
+
+</body>
+</html>

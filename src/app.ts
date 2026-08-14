@@ -7,7 +7,7 @@ import cookieParser from "cookie-parser";
 import ConnectMongoDBSession from "connect-mongodb-session";
 import { fileURLToPath } from "url";
 
-import { MORGAN_FORMAT } from "./libs/utils/config.js";
+import { MORGAN_FORMAT } from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
 
@@ -33,7 +33,7 @@ app.use(morgan(MORGAN_FORMAT));
 //? SESSION
 app.use(
   session({
-    secret: String(process.env.SESSION_SECRET),
+    secret: String(process.env.SESSION_SECRET || "ewgwegras13552f"),
     cookie: {
       maxAge: 1000 * 3600 * 6, // 6hours
     },
@@ -46,6 +46,11 @@ app.use(
 app.use((req, res, next) => {
   const sessionInstance = req.session as T;
   res.locals.member = sessionInstance.member;
+  next();
+});
+
+app.use((req, res, next) => {
+  res.locals.session = req.session;
   next();
 });
 
