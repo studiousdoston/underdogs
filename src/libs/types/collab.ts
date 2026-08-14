@@ -9,3 +9,17 @@ export interface Collab {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface CollabInput {
+  collabName: string;
+  collabSlug: string;
+  collabDesc?: string;
+  isActive?: boolean;
+}
+
+export interface CollabUpdateInput {
+  collabName?: string;
+  collabSlug?: string;
+  collabDesc?: string;
+  isActive?: boolean;
+}

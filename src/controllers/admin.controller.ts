@@ -13,10 +13,10 @@ import MemberService from "../models/Member.service.js";
 const memberService = new MemberService();
 const adminController: T = {
   //!----- goHome -----//
-  goHome: (req: Request, res: Response) => {
+  goHome: (req: AdminRequest, res: Response) => {
     try {
       console.log("goHome");
-      res.render("home");
+      res.render("home", { member: req.session?.member });
     } catch (err) {
       console.log("ERROR, can't access  goHome ", err);
       res.send("Home Page");
@@ -52,7 +52,7 @@ const adminController: T = {
       //TODO SESSIONS AUTHENTICATION
       req.session.member = result;
       req.session.save(() => {
-        res.redirect("/admin/product/all");
+        res.redirect("/admin");
       });
       res.json(result);
     } catch (err) {
@@ -79,7 +79,7 @@ const adminController: T = {
       console.log(result);
       req.session.member = result;
       req.session.save(() => {
-        res.redirect("/admin/user/all");
+        res.redirect("/admin");
       });
       // res.json(result);
     } catch (err) {
@@ -95,7 +95,7 @@ const adminController: T = {
     }
   },
   //!----- logout -----//
-  logout: async (req: Request, res: Response) => {
+  logout: async (req: AdminRequest, res: Response) => {
     try {
       console.log("logout");
       req.session.destroy(() => {

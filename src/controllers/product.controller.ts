@@ -6,6 +6,7 @@ import { AdminRequest } from "../libs/types/member.js";
 import { ClothInput } from "../libs/types/cloth.js";
 import { AccessoryInput } from "../libs/types/accessory.js";
 import ProductService from "../models/Product.service.js";
+import { CollabInput } from "../libs/types/collab.js";
 
 const productService = new ProductService();
 
@@ -144,10 +145,76 @@ const productController: T = {
       console.log("updateChosenAccessory");
       const id = req.params.id as string;
       const { accessoryStatus } = req.body;
-      const result = await productService.updateChosenAccessory(id, {accessoryStatus});
+      const result = await productService.updateChosenAccessory(id, {
+        accessoryStatus,
+      });
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("ERROR: updateChosenAccessory", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //* COLLABS
+  //!----- getAllCollabs -----//
+  getAllCollabs: async (req: Request, res: Response) => {
+    try {
+      console.log("getAllCollabs");
+      const data = await productService.getAllCollabs();
+      res.render("collabs", { collabs: data });
+    } catch (err) {
+      console.log("ERROR: getAllCollabs", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- createNewCollab -----//
+  createNewCollab: async (req: AdminRequest, res: Response) => {
+    try {
+      console.log("createNewCollab");
+      console.log("BODY:", req.body);
+
+      const collabName = req.body.collabName;
+      // Auto-generate slug if not provided by form
+      const collabSlug =
+        req.body.collabSlug ||
+        collabName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)+/g, "");
+
+      const data: CollabInput = {
+        collabName,
+        collabSlug,
+        collabDesc: req.body.collabDesc,
+        isActive: req.body.isActive === "true" || req.body.isActive === true,
+      };
+
+      await productService.createNewCollab(data);
+      res.send(
+        `<script> alert("Successfully created collab!"); window.location.replace('/admin/collab/all') </script>`,
+      );
+    } catch (err) {
+      console.log("ERROR: createNewCollab", err);
+      const message =
+        err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
+      res.send(
+        `<script> alert("${message}"); window.location.replace('/admin/collab/all') </script>`,
+      );
+    }
+  },
+
+  //!----- updateChosenCollab -----//
+  updateChosenCollab: async (req: Request, res: Response) => {
+    try {
+      console.log("updateChosenCollab");
+      const id = req.params.id as string;
+      const result = await productService.updateChosenCollab(id, req.body);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("ERROR: updateChosenCollab", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
     }

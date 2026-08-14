@@ -11,14 +11,18 @@ import {
   AccessoryUpdateInput,
 } from "../libs/types/accessory.js";
 import { validateAccessorySizesForCategory } from "../libs/utils/accessorySizeValidator.js";
+import CollabModel from "../schema/Collab.model.js";
+import { Collab, CollabInput, CollabUpdateInput } from "../libs/types/collab.js";
 
 class ProductService {
   private readonly clothModel: typeof ClothModel;
   private readonly accessoryModel: typeof AccessoryModel;
+  private readonly collabModel: typeof CollabModel;
 
   constructor() {
     this.clothModel = ClothModel;
     this.accessoryModel = AccessoryModel;
+    this.collabModel = CollabModel;
   }
 
   //* ------- SSR --------
@@ -95,5 +99,37 @@ class ProductService {
   }
 
   //* COLLABS
+  //!----- getAllCollabs -----//
+  public async getAllCollabs(): Promise<Collab[]> {
+    const result = await this.collabModel.find().exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    return result;
+  }
+
+  //!----- createNewCollab -----//
+  public async createNewCollab(input: CollabInput): Promise<Collab> {
+    try {
+      return await this.collabModel.create(input);
+    } catch (err) {
+      if (err instanceof mongoose.Error.ValidationError)
+        HandleMongooseError(err);
+      console.error("ERROR, model: createNewCollab:", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+    }
+  }
+
+  //!----- updateChosenCollab -----//
+  public async updateChosenCollab(
+    id: string,
+    input: CollabUpdateInput,
+  ): Promise<Collab> {
+    const objectId = shapeIntoMongooseObjectId(id);
+    const result = await this.collabModel
+      .findOneAndUpdate({ _id: objectId }, input, { returnDocument: "after" })
+      .exec();
+    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+
+    return result;
+  }
 }
 export default ProductService;

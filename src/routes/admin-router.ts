@@ -69,5 +69,22 @@ adminRouter.post(
 );
 
 //* COLLABS
+adminRouter.get(
+  "/collab/all",
+  adminController.verifyAdmin,
+  productController.getAllCollabs,
+);
+
+adminRouter.post(
+  "/collab/create",
+  adminController.verifyAdmin,
+  productController.createNewCollab,
+);
+
+adminRouter.post(
+  "/collab/:id",
+  adminController.verifyAdmin,
+  productController.updateChosenCollab,
+);
 
 export default adminRouter;

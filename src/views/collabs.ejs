@@ -1,0 +1,170 @@
+<%- include('includes/header') %>
+
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
+      <a href="/admin/cloth/all" class="hover:text-white transition-colors">Clothes</a>
+      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
+      <a href="/admin/collab/all" class="text-[var(--accent)]">Collabs</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
+
+    <div class="mb-8 flex items-center justify-between">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Collabs</h1>
+      <button
+        type="button"
+        id="toggle-add-collab"
+        class="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white hover:brightness-110 transition-all cursor-pointer"
+        style="background: var(--accent);"
+      >
+        + New Collab
+      </button>
+    </div>
+
+    <!-- FEEDBACK BANNER -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+
+    <!-- ================= LIST ================= -->
+    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl mb-12" style="border: 1px solid var(--border-glass);">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+            <th class="px-5 py-3.5 font-bold">Collab Name</th>
+            <th class="px-5 py-3.5 font-bold">Slug</th>
+            <th class="px-5 py-3.5 font-bold">Description</th>
+            <th class="px-5 py-3.5 font-bold text-right">Created At</th>
+            <th class="px-5 py-3.5 font-bold text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (collabs && collabs.length > 0) { %>
+            <% collabs.forEach(function(collab) { %>
+              <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
+                <td class="px-5 py-3.5 font-semibold text-white"><%= collab.collabName %></td>
+                <td class="px-5 py-3.5 text-[var(--text-muted)] font-mono text-xs"><%= collab.collabSlug %></td>
+                <td class="px-5 py-3.5 text-[var(--text-muted)] max-w-xs truncate"><%= collab.collabDesc || '-' %></td>
+                <td class="px-5 py-3.5 text-right text-[var(--text-muted)] text-xs">
+                  <%= new Date(collab.createdAt).toLocaleDateString() %>
+                </td>
+                <td class="px-5 py-3.5 text-right">
+                  <select
+                    class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                    data-id="<%= collab._id %>"
+                    data-prev="<%= collab.isActive %>"
+                  >
+                    <option value="true" <%= collab.isActive ? "selected" : "" %>>ACTIVE</option>
+                    <option value="false" <%= !collab.isActive ? "selected" : "" %>>INACTIVE</option>
+                  </select>
+                </td>
+              </tr>
+            <% }); %>
+          <% } else { %>
+            <tr>
+              <td colspan="5" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+                No Collabs yet — add one above.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ================= ADD NEW COLLAB (hidden until toggled) ================= -->
+    <div id="add-collab-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden" style="border: 1px solid var(--border-glass);">
+      <h2 class="text-xl font-black uppercase tracking-widest text-white mb-6">Add New Collab</h2>
+      <form
+        id="add-collab-form"
+        action="/admin/collab/create"
+        method="POST"
+        class="flex flex-col gap-5"
+      >
+        <!-- NAME + SLUG -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2 text-left">
+            <label for="collabName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Collab Name</label>
+            <input
+              type="text" id="collabName" name="collabName" required placeholder="e.g. Nike x Underdogs"
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+
+          <div class="flex flex-col gap-2 text-left">
+            <label for="collabSlug" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Slug <span class="normal-case text-[10px] text-[var(--text-muted)]">(auto-generated or custom)</span>
+            </label>
+            <input
+              type="text" id="collabSlug" name="collabSlug" placeholder="e.g. nike-x-underdogs"
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm font-mono"
+            />
+          </div>
+        </div>
+
+        <!-- STATUS -->
+        <div class="flex flex-col gap-2 text-left sm:max-w-xs">
+          <label for="isActive" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Status</label>
+          <select
+            id="isActive" name="isActive" required
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm cursor-pointer"
+          >
+            <option value="true" selected>ACTIVE</option>
+            <option value="false">INACTIVE</option>
+          </select>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="flex flex-col gap-2 text-left">
+          <label for="collabDesc" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Description (optional)</label>
+          <textarea
+            id="collabDesc" name="collabDesc" rows="3" placeholder="Brief details about the collaboration..."
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm resize-y"
+          ></textarea>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="flex gap-3 mt-4">
+          <button
+            type="button"
+            id="cancel-add-collab"
+            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white bg-white/5 transition-all cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-3.5 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
+            style="background: var(--accent);"
+          >
+            Create Collab
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <!-- COLLABS FRONTEND SCRIPT -->
+  <script type="text/javascript" src="/js/collabs.js"></script>
+
+</body>
+</html>
