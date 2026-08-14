@@ -4,7 +4,7 @@ export enum ClothStatus {
 }
 
 export enum ClothCategory {
-  TOPS = "TOPS",
+  SHIRTS = "SHIRTS",
   SLEEVES = "SLEEVES",
   TANKS = "TANKS",
   SHORTS = "SHORTS",

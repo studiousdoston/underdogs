@@ -1,0 +1,292 @@
+<%- include('includes/header') %>
+
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
+      <a href="/admin/cloth/all" class="text-[var(--accent)]">Clothes</a>
+      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
+      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
+
+    <div class="mb-8 flex items-center justify-between">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Clothes</h1>
+      <!-- WHY a toggle button instead of a separate page: keeps list + add
+           form on one route (matches your existing single-page pattern),
+           but the form stays out of the way until the admin actually
+           wants to add something — same spirit as Burak's "New Product". -->
+      <button
+        type="button"
+        id="toggle-add-cloth"
+        class="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white hover:brightness-110 transition-all"
+        style="background: var(--accent);"
+      >
+        + New Cloth
+      </button>
+    </div>
+
+    <!-- FEEDBACK BANNER -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+
+    <!-- ================= LIST ================= -->
+    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl mb-12">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+            <th class="px-5 py-3.5 font-bold">Name</th>
+            <th class="px-5 py-3.5 font-bold">Category</th>
+            <th class="px-5 py-3.5 font-bold text-right">Price</th>
+            <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <th class="px-5 py-3.5 font-bold text-right">Sold</th>
+            <th class="px-5 py-3.5 font-bold text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% clothes.forEach(function(cloth) { %>
+            <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
+              <td class="px-5 py-3.5 font-semibold text-white"><%= cloth.clothName %></td>
+              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= cloth.clothCategory %></td>
+              <td class="px-5 py-3.5 text-right text-[var(--text-muted)]">$<%= cloth.clothPrice.toFixed(2) %></td>
+              <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
+                <% cloth.clothVariants.forEach(function(v, i) { %><%= v.size %>:<%= v.stock %><%= i < cloth.clothVariants.length - 1 ? ", " : "" %><% }) %>
+                <% if (cloth.clothVariants.length === 0) { %>-<% } %>
+              </td>
+              <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= cloth.clothSoldNum %></td>
+              <td class="px-5 py-3.5 text-right">
+                <select
+                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  data-id="<%= cloth._id %>"
+                  data-prev="<%= cloth.clothStatus %>"
+                >
+                  <option value="ACTIVE" <%= cloth.clothStatus === "ACTIVE" ? "selected" : "" %>>ACTIVE</option>
+                  <option value="DELETED" <%= cloth.clothStatus === "DELETED" ? "selected" : "" %>>DELETED</option>
+                </select>
+              </td>
+            </tr>
+          <% }); %>
+
+          <% if (clothes.length === 0) { %>
+            <tr>
+              <td colspan="6" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+                No clothes yet — add one below.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ================= ADD NEW CLOTH (hidden until toggled) ================= -->
+    <div id="add-cloth-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden">
+      <h2 class="text-xl font-black uppercase tracking-widest text-white mb-6">Add New Cloth</h2>
+
+      <!--
+        WHY real <form> + enctype="multipart/form-data": createNewCloth
+        is wired to Multer's .array("clothImages", 5) expecting genuine
+        file parts, not JSON. The JS in clothes-admin.js intercepts
+        submit only long enough to resolve the collab field async, then
+        calls form.submit() for a real native multipart POST.
+      -->
+      <form
+        id="add-cloth-form"
+        action="/admin/cloth/create"
+        method="POST"
+        enctype="multipart/form-data"
+        class="flex flex-col gap-5"
+      >
+
+        <!--
+          WHY this grid instead of stacked single-column fields: the card
+          now spans the full list width (w-full inside a max-w-6xl main),
+          so single fields stretching edge-to-edge look sparse. Grouping
+          related short fields side by side uses the space without
+          changing what's required vs optional.
+        -->
+
+        <!-- NAME + PRICE + CATEGORY -->
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
+          <div class="flex flex-col gap-2 text-left sm:col-span-3">
+            <label for="clothName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Name</label>
+            <input
+              type="text" id="clothName" name="clothName" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+          <div class="flex flex-col gap-2 text-left sm:col-span-1">
+            <label for="clothPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Price</label>
+            <input
+              type="number" id="clothPrice" name="clothPrice" min="0" step="0.01" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+          <div class="flex flex-col gap-2 text-left sm:col-span-2">
+            <label for="clothCategory" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Category</label>
+            <select
+              id="clothCategory" name="clothCategory" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            >
+              <option value="SHIRTS">SHIRTS</option>
+              <option value="SLEEVES">SLEEVES</option>
+              <option value="TANKS">TANKS</option>
+              <option value="SHORTS">SHORTS</option>
+              <option value="PANTS">PANTS</option>
+              <option value="JOGGERS">JOGGERS</option>
+              <option value="HOODIES">HOODIES</option>
+              <option value="JACKETS">JACKETS</option>
+              <option value="COMPRESSIONS">COMPRESSIONS</option>
+              <option value="OTHERS">OTHERS</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- COLLAB (type to pick existing or create new) -->
+        <div class="flex flex-col gap-2 text-left sm:max-w-sm">
+          <label for="collabInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Collab (optional — type to search, or type a new name to create one)
+          </label>
+          <input
+            type="text" id="collabInput" list="collab-options" placeholder="e.g. Nike x Underdogs"
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+          <!--
+            WHY <datalist> instead of <select>: it lets the admin either
+            pick an existing collab by typing/selecting, OR type a name
+            that doesn't match anything — clothes-admin.js checks the
+            typed value against these options on submit, and calls
+            POST /admin/collab/create if there's no match.
+          -->
+          <datalist id="collab-options">
+            <% if (typeof collabs !== "undefined") { %>
+              <% collabs.forEach(function(c) { %>
+                <option value="<%= c.collabName %>" data-id="<%= c._id %>"></option>
+              <% }); %>
+            <% } %>
+          </datalist>
+          <!-- resolved by JS right before the real submit -->
+          <input type="hidden" name="collabId" id="collabId-hidden" />
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="flex flex-col gap-2 text-left">
+          <label for="clothDescription" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Description</label>
+          <textarea
+            id="clothDescription" name="clothDescription" rows="3" required
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm resize-y"
+          ></textarea>
+        </div>
+
+        <!-- IMAGES + VARIANTS side by side — both are compact list-builders,
+             pairing them avoids either stretching awkwardly on its own row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- IMAGES: real files, drag-drop dropzone + removable previews -->
+          <div class="flex flex-col gap-2 text-left">
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Images (up to 5)</label>
+
+            <!--
+              WHY a styled div instead of a plain visible file input: lets
+              us build the drag-drop + thumbnail-preview UX. The real
+              <input type="file"> stays functional but hidden — its .files
+              property gets rebuilt via DataTransfer whenever the admin
+              adds or removes an image, since clothImages is what Multer
+              actually reads server-side.
+            -->
+            <div
+              id="image-dropzone"
+              class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
+              style="border-color: var(--border-glass);"
+            >
+              <p class="text-sm text-[var(--text-muted)]">
+                Drag and drop or <span class="text-[var(--accent)] underline">browse</span> your files
+              </p>
+              <input
+                type="file"
+                id="clothImages"
+                name="clothImages"
+                accept="image/*"
+                multiple
+                class="hidden"
+              />
+            </div>
+
+            <div id="image-preview-list" class="flex flex-col gap-2 mt-1"></div>
+            <span id="image-count-hint" class="text-[10px] text-[var(--text-muted)]"></span>
+          </div>
+
+          <!-- VARIANTS (dynamic size/stock rows) -->
+          <div class="flex flex-col gap-2 text-left">
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Size / Stock</label>
+            <div id="variant-rows" class="flex flex-col gap-2">
+              <div class="flex gap-2 variant-row">
+                <select
+                  class="variant-size w-32 px-3 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white text-sm focus:outline-none focus:border-[var(--accent)]"
+                >
+                  <option value="ONE_SIZE">ONE_SIZE</option>
+                  <option value="S">S</option>
+                  <option value="M">M</option>
+                  <option value="L">L</option>
+                  <option value="XL">XL</option>
+                  <option value="XXL">XXL</option>
+                </select>
+                <input
+                  type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] text-sm"
+                  min="0" placeholder="Stock" required
+                />
+                <button type="button" class="remove-variant-row px-3 rounded-lg bg-white/5 text-[var(--text-muted)] hover:text-red-400 text-xs">✕</button>
+              </div>
+            </div>
+            <button type="button" id="add-variant-row" class="self-start text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:brightness-110 mt-1">
+              + Add Size
+            </button>
+          </div>
+        </div>
+
+        <!-- populated by JS right before the real submit -->
+        <input type="hidden" name="clothVariants" id="clothVariants-hidden" />
+
+        <div class="flex gap-3">
+          <button
+            type="button"
+            id="cancel-add-cloth"
+            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white bg-white/5 transition-all"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-3.5 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
+            style="background: var(--accent);"
+          >
+            Add Cloth
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <script type="text/javascript" src="/js/clothes.js"></script>
+
+</body>
+</html>

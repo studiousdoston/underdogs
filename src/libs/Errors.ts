@@ -25,14 +25,14 @@ export enum Message {
 
 class Errors extends Error {
   public code: HttpCode;
-  public message: Message;
+  public message: string;
 
   static standard = {
     code: HttpCode.INTERNAL_SERVER_ERROR,
     message: Message.SOMETHING_WENT_WRONG,
   };
 
-  constructor(statusCode: HttpCode, statusMessage: Message) {
+  constructor(statusCode: HttpCode, statusMessage: string) {
     super();
     this.code = statusCode;
     this.message = statusMessage;

@@ -1,5 +1,7 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
+import productController from "../controllers/product.controller.js";
+import makeUploader from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
 
@@ -27,6 +29,24 @@ adminRouter.post(
 );
 
 //* CLOTHES
+adminRouter.get(
+  "/cloth/all",
+  adminController.verifyAdmin,
+  productController.getAllClothes,
+);
+
+adminRouter.post(
+  "/cloth/create",
+  adminController.verifyAdmin,
+  makeUploader("clothes").array("clothImages", 5),
+  productController.createNewCloth,
+);
+
+adminRouter.post(
+  "/cloth/:id",
+  adminController.verifyAdmin,
+  productController.updateChosenCloth,
+);
 
 //* ACCESSORIES
 
