@@ -49,6 +49,24 @@ adminRouter.post(
 );
 
 //* ACCESSORIES
+adminRouter.get(
+  "/accessory/all",
+  adminController.verifyAdmin,
+  productController.getAllAccessories,
+);
+
+adminRouter.post(
+  "/accessory/create",
+  adminController.verifyAdmin,
+  makeUploader("accessories").array("accessoryImages", 5),
+  productController.createNewAccessory,
+);
+
+adminRouter.post(
+  "/accessory/:id",
+  adminController.verifyAdmin,
+  productController.updateChosenAccessory,
+);
 
 //* COLLABS
 

@@ -1,18 +1,8 @@
+// libs/utils/accessorySizeValidation.ts
 import { AccessoryCategory, AccessorySize } from "../enums/accessory.enum.js";
+import Errors, { HttpCode } from "../Errors.js";
 
-/**
- * TODO: Category/size validation — AccessorySize mixes clothing sizes (S-XL),
- * shoe sizes in mm (240-300), and bottle volumes (0.5L-1.5L) into one enum.
- * Mongoose's `enum` validator can't check "does this size belong to this category,"
- * so call this manually in the controller before saving/updating an Accessory.
- *
- * Usage:
- *   if (!isValidSizeForCategory(accessoryCategory, variant.size)) {
- *     throw new Error(`Invalid size "${variant.size}" for category "${accessoryCategory}"`);
- *   }
- */
-
-const CATEGORY_SIZE_MAP: Record<AccessoryCategory, AccessorySize[]> = {
+const CATEGORY_ALLOWED_SIZES: Record<AccessoryCategory, AccessorySize[]> = {
   [AccessoryCategory.SHOES]: [
     AccessorySize.SIZE_240,
     AccessorySize.SIZE_250,
@@ -29,10 +19,10 @@ const CATEGORY_SIZE_MAP: Record<AccessoryCategory, AccessorySize[]> = {
   ],
   [AccessoryCategory.BAGS]: [AccessorySize.ONE_SIZE],
   [AccessoryCategory.SOCKS]: [
+    AccessorySize.ONE_SIZE,
     AccessorySize.S,
     AccessorySize.M,
     AccessorySize.L,
-    AccessorySize.XL,
   ],
   [AccessoryCategory.UNDERWEAR]: [
     AccessorySize.S,
@@ -40,32 +30,21 @@ const CATEGORY_SIZE_MAP: Record<AccessoryCategory, AccessorySize[]> = {
     AccessorySize.L,
     AccessorySize.XL,
   ],
-  [AccessoryCategory.OTHERS]: [AccessorySize.ONE_SIZE],
+  [AccessoryCategory.OTHERS]: Object.values(AccessorySize), // no real constraint — anything goes
 };
 
-export const isValidSizeForCategory = (
-  category: AccessoryCategory,
-  size: AccessorySize,
-): boolean => {
-  const allowedSizes = CATEGORY_SIZE_MAP[category];
-  return allowedSizes?.includes(size) ?? false;
-};
-
-/**
- * Validates all variants on an accessory at once — use this in the
- * create/update controller before calling .save().
- */
-export const validateAccessoryVariants = (
+export function validateAccessorySizesForCategory(
   category: AccessoryCategory,
   variants: { size: AccessorySize; stock: number }[],
-): void => {
-  const invalid = variants.filter(
-    (v) => !isValidSizeForCategory(category, v.size),
-  );
+): void {
+  const allowed = CATEGORY_ALLOWED_SIZES[category];
+  const invalid = variants.filter((v) => !allowed.includes(v.size));
+
   if (invalid.length > 0) {
-    const invalidSizes = invalid.map((v) => v.size).join(", ");
-    throw new Error(
-      `Invalid size(s) for category "${category}": ${invalidSizes}`,
+    const badSizes = invalid.map((v) => v.size).join(", ");
+    throw new Errors(
+      HttpCode.BAD_REQUEST,
+      `Invalid size(s) for category ${category}: ${badSizes}. Allowed: ${allowed.join(", ")}`,
     );
   }
-};
+}

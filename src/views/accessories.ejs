@@ -1,0 +1,247 @@
+<%- include('includes/header') %>
+
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
+      <a href="/admin/cloth/all" class="hover:text-white transition-colors">Clothes</a>
+      <a href="/admin/accessory/all" class="text-[var(--accent)]">Accessories</a>
+      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
+
+    <div class="mb-8 flex items-center justify-between">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Accessories</h1>
+      <button
+        type="button"
+        id="toggle-add-accessory"
+        class="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white hover:brightness-110 transition-all cursor-pointer"
+        style="background: var(--accent);"
+      >
+        + New Accessory
+      </button>
+    </div>
+
+    <!-- FEEDBACK BANNER -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+
+    <!-- ================= LIST ================= -->
+    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl mb-12" style="border: 1px solid var(--border-glass);">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+            <th class="px-5 py-3.5 font-bold">Name</th>
+            <th class="px-5 py-3.5 font-bold">Category</th>
+            <th class="px-5 py-3.5 font-bold text-right">Price</th>
+            <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <th class="px-5 py-3.5 font-bold text-right">Sold</th>
+            <th class="px-5 py-3.5 font-bold text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (accessories && accessories.length > 0) { %>
+            <% accessories.forEach(function(accessory) { %>
+              <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
+                <td class="px-5 py-3.5 font-semibold text-white"><%= accessory.accessoryName %></td>
+                <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= accessory.accessoryCategory %></td>
+                <td class="px-5 py-3.5 text-right text-[var(--text-muted)]">$<%= accessory.accessoryPrice.toFixed(2) %></td>
+                <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
+                  <% if (accessory.accessoryVariants && accessory.accessoryVariants.length > 0) { %>
+                    <% accessory.accessoryVariants.forEach(function(v, i) { %>
+                      <%= v.size %>:<%= v.stock %><%= i < accessory.accessoryVariants.length - 1 ? ", " : "" %>
+                    <% }); %>
+                  <% } else { %>
+                    -
+                  <% } %>
+                </td>
+                <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= accessory.accessorySoldNum %></td>
+                <td class="px-5 py-3.5 text-right">
+                  <select
+                    class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                    data-id="<%= accessory._id %>"
+                    data-prev="<%= accessory.accessoryStatus %>"
+                  >
+                    <option value="ACTIVE" <%= accessory.accessoryStatus === "ACTIVE" ? "selected" : "" %>>ACTIVE</option>
+                    <option value="DELETED" <%= accessory.accessoryStatus === "DELETED" ? "selected" : "" %>>DELETED</option>
+                  </select>
+                </td>
+              </tr>
+            <% }); %>
+          <% } else { %>
+            <tr>
+              <td colspan="6" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+                No Accessories yet — add one above.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ================= ADD NEW ACCESSORY (hidden until toggled) ================= -->
+    <div id="add-accessory-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden" style="border: 1px solid var(--border-glass);">
+      <h2 class="text-xl font-black uppercase tracking-widest text-white mb-6">Add New Accessory</h2>
+      <form
+        id="add-accessory-form"
+        action="/admin/accessory/create"
+        method="POST"
+        enctype="multipart/form-data"
+        class="flex flex-col gap-5"
+      >
+        <!-- NAME + PRICE + CATEGORY -->
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
+          <div class="flex flex-col gap-2 text-left sm:col-span-3">
+            <label for="accessoryName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Name</label>
+            <input
+              type="text" id="accessoryName" name="accessoryName" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+          <div class="flex flex-col gap-2 text-left sm:col-span-1">
+            <label for="accessoryPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Price ($)</label>
+            <input
+              type="number" id="accessoryPrice" name="accessoryPrice" min="0" step="0.01" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+          <div class="flex flex-col gap-2 text-left sm:col-span-2">
+            <label for="accessoryCategory" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Category</label>
+            <select
+              id="accessoryCategory" name="accessoryCategory" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm cursor-pointer"
+            >
+              <option value="BAGS">BAGS</option>
+              <option value="SOCKS">SOCKS</option>
+              <option value="UNDERWEAR">UNDERWEAR</option>
+              <option value="BOTTLES_SHAKERS">BOTTLES_SHAKERS</option>
+              <option value="SHOES">SHOES</option>
+              <option value="OTHERS">OTHERS</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- COLLAB -->
+        <div class="flex flex-col gap-2 text-left sm:max-w-sm">
+          <label for="collabInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Collab (optional)
+          </label>
+          <input
+            type="text" id="collabInput" list="collab-options" placeholder="e.g. Nike x Underdogs"
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+          />
+          <datalist id="collab-options">
+            <% if (typeof collabs !== "undefined" && collabs) { %>
+              <% collabs.forEach(function(c) { %>
+                <option value="<%= c.collabName %>" data-id="<%= c._id %>"></option>
+              <% }); %>
+            <% } %>
+          </datalist>
+          <input type="hidden" name="collabId" id="collabId-hidden" />
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="flex flex-col gap-2 text-left">
+          <label for="accessoryDescription" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Description</label>
+          <textarea
+            id="accessoryDescription" name="accessoryDescription" rows="3" required
+            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm resize-y"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- IMAGES -->
+          <div class="flex flex-col gap-2 text-left">
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Images (up to 5)</label>
+            <div
+              id="image-dropzone"
+              class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
+              style="border-color: var(--border-glass);"
+            >
+              <p class="text-sm text-[var(--text-muted)]">
+                Drag and drop or <span class="text-[var(--accent)] underline">browse</span> your files
+              </p>
+              <input
+                type="file"
+                id="accessoryImages"
+                name="accessoryImages"
+                accept="image/*"
+                multiple
+                class="hidden"
+              />
+            </div>
+            <div id="image-preview-list" class="flex flex-col gap-2 mt-1"></div>
+            <span id="image-count-hint" class="text-[10px] text-[var(--text-muted)]"></span>
+          </div>
+
+          <!-- VARIANTS (dynamic size/stock rows) -->
+          <div class="flex flex-col gap-2 text-left">
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Size / Stock</label>
+            <div id="variant-rows" class="flex flex-col gap-2">
+              <div class="flex gap-2 variant-row items-center">
+                <select
+                  class="variant-size w-36 px-3 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white text-sm focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                >
+                  <!-- Populated dynamically via accessories.js based on selected category -->
+                </select>
+                <input
+                  type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] text-sm"
+                  min="0" placeholder="Stock" required
+                />
+                <button type="button" class="remove-variant-row px-3 py-3 rounded-lg bg-white/5 text-[var(--text-muted)] hover:text-red-400 text-xs transition-colors">✕</button>
+              </div>
+            </div>
+            <button type="button" id="add-variant-row" class="self-start text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:brightness-110 mt-1 cursor-pointer">
+              + Add Size Variant
+            </button>
+          </div>
+        </div>
+
+        <!-- Hidden input for JSON serialized variants -->
+        <input type="hidden" name="accessoryVariants" id="accessoryVariants-hidden" />
+
+        <div class="flex gap-3 mt-4">
+          <button
+            type="button"
+            id="cancel-add-accessory"
+            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white bg-white/5 transition-all cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-3.5 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
+            style="background: var(--accent);"
+          >
+            Create Accessory
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <!-- ACCESSORIES FRONTEND SCRIPT -->
+  <script type="text/javascript" src="/js/accessories.js"></script>
+
+</body>
+</html>
