@@ -10,6 +10,7 @@ import { fileURLToPath } from "url";
 import { MORGAN_FORMAT } from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
+import userRouter from "./routes/user-routers.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,11 +32,14 @@ app.use(cookieParser()); //! *** A ***
 app.use(morgan(MORGAN_FORMAT));
 
 //? SESSION
+// admin session
 app.use(
+  "/admin",
   session({
-    secret: String(process.env.SESSION_SECRET || "ewgwegras13552f"),
+    name: "admin.sid",
+    secret: String(process.env.SESSION_SECRET),
     cookie: {
-      maxAge: 1000 * 3600 * 6, // 6hours
+      maxAge: 1000 * 3600 * 6,
       httpOnly: true,
       secure: false,
       sameSite: "lax",
@@ -45,6 +49,24 @@ app.use(
     saveUninitialized: false,
   }),
 );
+// storefront session
+app.use(
+  "/user",
+  session({
+    name: "user.sid",
+    secret: String(process.env.SESSION_SECRET),
+    cookie: {
+      maxAge: 1000 * 3600 * 6,
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+    },
+    store: store,
+    resave: false,
+    saveUninitialized: false,
+  }),
+);
+
 //* member object available across all
 app.use((req, res, next) => {
   const sessionInstance = req.session as T;
@@ -63,5 +85,6 @@ app.set("view engine", "ejs");
 
 //? ROUTES
 app.use("/admin", adminRouter);
+app.use("/user", userRouter);
 
 export default app;

@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { MemberType } from "../libs/enums/member.enum.js";
+import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
 import {
   LoginInput,
   Member,
@@ -108,6 +108,45 @@ class MemberService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
     }
   }
+
+  //!----- login -----//
+  public async login(input: LoginInput): Promise<Member> {
+    const member = await this.memberModel
+      .findOne(
+        {
+          memberEmail: input.memberEmail,
+          memberStatus: { $ne: MemberStatus.DELETE },
+        },
+        { memberEmail: 1, memberPassword: 1, memberStatus: 1 },
+      )
+      .exec();
+    if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+    else if (member.memberStatus === MemberStatus.BLOCK) {
+      throw new Errors(HttpCode.FORBIDDEN, Message.BLOCKED_USER);
+    }
+
+    if (!member.memberPassword) {
+      throw new Errors(
+        HttpCode.INTERNAL_SERVER_ERROR,
+        Message.SOMETHING_WENT_WRONG,
+      );
+    }
+    console.log("member:", member);
+    const isMatch = await bcrypt.compare(
+      input.memberPassword,
+      member.memberPassword,
+    );
+    if (!isMatch)
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
+
+    const result = await this.memberModel.findById(member._id).lean().exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+
+    result.memberPassword = "";
+    return result;
+  }
+
+  
 }
 
 export default MemberService;

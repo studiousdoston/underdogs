@@ -1,27 +1,73 @@
+import { NextFunction, Request, Response } from "express";
+import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
-import { Member, MemberInput } from "../libs/types/member.js";
+import {
+  AdminRequest,
+  ExtendedRequest,
+  LoginInput,
+  Member,
+  MemberInput,
+} from "../libs/types/member.js";
 import MemberService from "../models/Member.service.js";
 
 const memberService = new MemberService();
 const memberController: T = {
   //!----- signup -----//
-  // signup: async (req: Request, res: Response) => {
-  //   try {
-  //     console.log("signup");
-  //     const input: MemberInput = req.body,
-  //       result: Member = await memberService.signup(input);
-  //     const token = await authService.createToken(result);
-  //     res.cookie("accessToken", token, {
-  //       maxAge: AUTH_TIMER * 3600 * 1000,
-  //       httpOnly: false,
-  //     });
-  //     res.status(HttpCode.CREATED).json({ member: result, accessToken: token });
-  //   } catch (err) {
-  //     console.log("ERROR, can't access the signup", err);
-  //     if (err instanceof Errors) res.status(err.code).json(err);
-  //     else res.status(Errors.standard.code).json(Errors.standard);
-  //   }
-  // },
+  signup: async (req: AdminRequest, res: Response) => {
+    try {
+      console.log("signup");
+      const input: MemberInput = req.body;
+      const result: Member = await memberService.signup(input);
+
+      //* session store
+      req.session.member = result;
+      req.session.save(() => {
+        res.status(HttpCode.CREATED).json({ member: result });
+      });
+    } catch (err) {
+      console.log("ERROR, can't access the signup", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //! ----- login -----//
+  login: async (req: AdminRequest, res: Response) => {
+    try {
+      console.log("login");
+      const input: LoginInput = req.body;
+      const result = await memberService.login(input);
+
+      //* session store
+      req.session.member = result;
+      req.session.save(() => {
+        res.status(HttpCode.CREATED).json({ member: result });
+      });
+    } catch (err) {
+      console.log("ERROR: can't access the login", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- logout -----//
+  logout: (req: AdminRequest, res: Response) => {
+    try {
+      console.log("logout");
+      req.session.destroy((err) => {
+        if (err) {
+          console.log("Error destroying session:", err);
+          return res.status(Errors.standard.code).json(Errors.standard);
+        }
+        res.clearCookie("connection.sid", { path: "/" });
+        res.status(HttpCode.OK).json({ logout: true });
+      });
+    } catch (err) {
+      console.log("Error logout: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
 };
 
 export default memberController;
