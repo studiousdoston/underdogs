@@ -219,6 +219,61 @@ const productController: T = {
       else res.status(Errors.standard.code).json(Errors.standard);
     }
   },
+
+  //* Home Page
+  //!----- getBestSellers -----//
+  getBestSellers: async (req: Request, res: Response) => {
+    try {
+      const limit = Number(req.query.limit) || 8;
+      const result = await productService.getBestSellers(limit);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getBestSellers: ", err); // add this
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- getNewDrops -----//
+  getNewDrops: async (req: Request, res: Response) => {
+    try {
+      const limit = Number(req.query.limit) || 8;
+      const result = await productService.getNewDrops(limit);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getNewDrops: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- getCollections -----//
+  getCollections: async (req: Request, res: Response) => {
+    try {
+      const limit = Number(req.query.limit) || 8;
+      const result = await productService.getCollections(limit);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getCollections: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- getProductsByCollab -----//
+  getProductsByCollab: async (req: Request, res: Response) => {
+    try {
+      const collabId = Array.isArray(req.params.collabId)
+        ? req.params.collabId[0]
+        : req.params.collabId;
+      const result = await productService.getProductsByCollab(collabId);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getProductsByCollab: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
 };
 
 export default productController;

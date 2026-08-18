@@ -12,7 +12,14 @@ import {
 } from "../libs/types/accessory.js";
 import { validateAccessorySizesForCategory } from "../libs/utils/accessorySizeValidator.js";
 import CollabModel from "../schema/Collab.model.js";
-import { Collab, CollabInput, CollabUpdateInput } from "../libs/types/collab.js";
+import {
+  Collab,
+  CollabInput,
+  CollabUpdateInput,
+} from "../libs/types/collab.js";
+import { Product } from "../libs/types/product.js";
+import { ClothStatus } from "../libs/enums/cloth.enum.js";
+import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
 
 class ProductService {
   private readonly clothModel: typeof ClothModel;
@@ -130,6 +137,85 @@ class ProductService {
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
     return result;
+  }
+
+  //* Home Page
+  //!----- getBestSellers -----//
+  public async getBestSellers(limit = 8): Promise<Product[]> {
+    const [clothes, accessories] = await Promise.all([
+      this.clothModel
+        .find({ clothStatus: ClothStatus.ACTIVE })
+        .sort({ clothSoldNum: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.accessoryModel
+        .find({ accessoryStatus: AccessoryStatus.ACTIVE })
+        .sort({ accessorySoldNum: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
+    ]);
+    const getSoldNum = (item: Product): number =>
+      "clothSoldNum" in item ? item.clothSoldNum : item.accessorySoldNum;
+
+    return [...clothes, ...accessories]
+      .sort((a, b) => (getSoldNum(b) ?? 0) - (getSoldNum(a) ?? 0))
+      .slice(0, limit);
+  }
+  //!----- getNewDrops -----//
+  public async getNewDrops(limit = 8): Promise<Product[]> {
+    const [clothes, accessories] = await Promise.all([
+      this.clothModel
+        .find({ clothStatus: ClothStatus.ACTIVE })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.accessoryModel
+        .find({ accessoryStatus: AccessoryStatus.ACTIVE })
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .lean()
+        .exec(),
+    ]);
+    return [...clothes, ...accessories]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  //!----- getCollections -----//
+  public async getCollections(limit = 8): Promise<Collab[]> {
+    return this.collabModel
+      .find({ isActive: true })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean()
+      .exec();
+  }
+
+  //!----- getProductsByCollab -----//
+  public async getProductsByCollab(collabId: string): Promise<Product[]> {
+    const collabObjectId = shapeIntoMongooseObjectId(collabId);
+
+    const [clothes, accessories] = await Promise.all([
+      this.clothModel
+        .find({ 
+          collabId: collabObjectId,
+          clothStatus: ClothStatus.ACTIVE 
+        })
+        .lean()
+        .exec(),
+      this.accessoryModel
+        .find({
+          collabId: collabObjectId,
+          accessoryStatus: AccessoryStatus.ACTIVE,
+        })
+        .lean()
+        .exec(),
+    ]);
+
+    return [...clothes, ...accessories];
   }
 }
 export default ProductService;
