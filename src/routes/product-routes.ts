@@ -3,6 +3,7 @@ import productController from "../controllers/product.controller.js";
 
 export const productRouter = Router();
 
+//* Home Page
 productRouter.get("/best-sellers", productController.getBestSellers);
 productRouter.get("/new-drops", productController.getNewDrops);
 productRouter.get("/collections", productController.getCollections);
@@ -11,4 +12,13 @@ productRouter.get(
   productController.getProductsByCollab,
 );
 
+//* Accessories Page
+productRouter.get("/accessories", productController.getAccessories);
+
+//* Clothes Page
+productRouter.get("/clothes", productController.getClothes);
+
+//* Product Page
+productRouter.get("/:id", productController.getProductById);
+productRouter.get("/:id/related", productController.getRelatedProducts);
 export default productRouter;

@@ -18,8 +18,11 @@ import {
   CollabUpdateInput,
 } from "../libs/types/collab.js";
 import { Product } from "../libs/types/product.js";
-import { ClothStatus } from "../libs/enums/cloth.enum.js";
-import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
+import { ClothCategory, ClothStatus } from "../libs/enums/cloth.enum.js";
+import {
+  AccessoryCategory,
+  AccessoryStatus,
+} from "../libs/enums/accessory.enum.js";
 
 class ProductService {
   private readonly clothModel: typeof ClothModel;
@@ -139,6 +142,8 @@ class ProductService {
     return result;
   }
 
+  //* ------- SPA --------
+
   //* Home Page
   //!----- getBestSellers -----//
   public async getBestSellers(limit = 8): Promise<Product[]> {
@@ -200,9 +205,9 @@ class ProductService {
 
     const [clothes, accessories] = await Promise.all([
       this.clothModel
-        .find({ 
+        .find({
           collabId: collabObjectId,
-          clothStatus: ClothStatus.ACTIVE 
+          clothStatus: ClothStatus.ACTIVE,
         })
         .lean()
         .exec(),
@@ -216,6 +221,123 @@ class ProductService {
     ]);
 
     return [...clothes, ...accessories];
+  }
+
+  //* Accessories Page
+
+  //!----- getAccessories -----//
+  public async getAccessories(params: {
+    sort?: "price_asc" | "price_desc" | "newest" | "popular";
+    category?: AccessoryCategory;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Accessory[]; total: number }> {
+    const { sort = "newest", category, page = 1, limit = 8 } = params;
+
+    const filter: Record<string, unknown> = {
+      accessoryStatus: AccessoryStatus.ACTIVE,
+    };
+    if (category) filter.accessoryCategory = category;
+
+    const sortMap: Record<string, Record<string, 1 | -1>> = {
+      price_asc: { accessoryPrice: 1 },
+      price_desc: { accessoryPrice: -1 },
+      newest: { createdAt: -1 },
+      popular: { accessorySoldNum: -1 },
+    };
+
+    const [data, total] = await Promise.all([
+      this.accessoryModel
+        .find(filter)
+        .sort(sortMap[sort])
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.accessoryModel.countDocuments(filter).exec(),
+    ]);
+
+    return { data, total };
+  }
+
+  //!----- getClothes -----//
+  public async getClothes(params: {
+    sort?: "price_asc" | "price_desc" | "newest" | "popular";
+    category?: ClothCategory;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Cloth[]; total: number }> {
+    const { sort = "newest", category, page = 1, limit = 8 } = params;
+
+    const filter: Record<string, unknown> = { clothStatus: ClothStatus.ACTIVE };
+    if (category) filter.clothCategory = category;
+
+    const sortMap: Record<string, Record<string, 1 | -1>> = {
+      price_asc: { clothPrice: 1 },
+      price_desc: { clothPrice: -1 },
+      newest: { createdAt: -1 },
+      popular: { clothSoldNum: -1 },
+    };
+
+    const [data, total] = await Promise.all([
+      this.clothModel
+        .find(filter)
+        .sort(sortMap[sort])
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.clothModel.countDocuments(filter).exec(),
+    ]);
+
+    return { data, total };
+  }
+
+  //* Product Page
+  //!----- getProductById -----//
+  public async getProductById(id: string): Promise<Product> {
+    const productId = shapeIntoMongooseObjectId(id);
+
+    const cloth = await this.clothModel.findById(productId).lean().exec();
+    if (cloth) return cloth;
+
+    const accessory = await this.accessoryModel
+      .findById(productId)
+      .lean()
+      .exec();
+    if (accessory) return accessory;
+
+    throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+  }
+
+  //!----- getRelatedProducts -----//
+  public async getRelatedProducts(
+    product: Product,
+    limit = 4,
+  ): Promise<Product[]> {
+    const excludeId = product._id;
+
+    if ("clothCategory" in product) {
+      return this.clothModel
+        .find({
+          clothCategory: product.clothCategory,
+          clothStatus: ClothStatus.ACTIVE,
+          _id: { $ne: excludeId },
+        })
+        .limit(limit)
+        .lean()
+        .exec();
+    }
+
+    return this.accessoryModel
+      .find({
+        accessoryCategory: product.accessoryCategory,
+        accessoryStatus: AccessoryStatus.ACTIVE,
+        _id: { $ne: excludeId },
+      })
+      .limit(limit)
+      .lean()
+      .exec();
   }
 }
 export default ProductService;
