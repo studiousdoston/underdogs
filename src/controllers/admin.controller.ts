@@ -49,12 +49,10 @@ const adminController: T = {
       newMember.memberType = MemberType.ADMIN; //? <-
       const result = await memberService.processSignup(newMember);
 
-      //TODO SESSIONS AUTHENTICATION
       req.session.member = result;
       req.session.save(() => {
         res.redirect("/admin");
       });
-      res.json(result);
     } catch (err) {
       console.log("ERROR, can't access the signup page", err);
       const message =
@@ -150,10 +148,6 @@ const adminController: T = {
   //! ----- verifAdmin -----//
   verifyAdmin: (req: AdminRequest, res: Response, next: NextFunction) => {
     console.log("session member:", req.session?.member);
-    const BYPASS_AUTH = true;
-    if (BYPASS_AUTH) {
-      return next();
-    }
 
     if (req.session?.member?.memberType === MemberType.ADMIN) {
       req.member = req.session.member;

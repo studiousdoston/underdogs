@@ -4,7 +4,7 @@ import path from "path";
 import morgan from "morgan";
 import session from "express-session";
 import cookieParser from "cookie-parser";
-import ConnectMongoDBSession from "connect-mongodb-session";
+import MongoStore from "connect-mongo";
 import { fileURLToPath } from "url";
 
 import { MORGAN_FORMAT } from "./libs/config.js";
@@ -14,11 +14,11 @@ import adminRouter from "./routes/admin-router.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const MongoDBStore = ConnectMongoDBSession(session);
-const store = new MongoDBStore({
-  uri: String(process.env.MONGO_URL),
-  collection: "sessions",
+const store = MongoStore.create({
+  mongoUrl: String(process.env.MONGO_URL),
+  collectionName: "sessions",
 });
+store.on("error", (err) => console.error("Session store error:", err));
 
 //? ENTRANCE
 const app = express();
@@ -36,10 +36,13 @@ app.use(
     secret: String(process.env.SESSION_SECRET || "ewgwegras13552f"),
     cookie: {
       maxAge: 1000 * 3600 * 6, // 6hours
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
     },
     store: store,
-    resave: true,
-    saveUninitialized: true,
+    resave: false,
+    saveUninitialized: false,
   }),
 );
 //* member object available across all
