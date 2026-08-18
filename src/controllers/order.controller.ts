@@ -1,0 +1,87 @@
+import { Request, Response } from "express";
+import { OrderStatus } from "../libs/enums/order.enum.js";
+import Errors, { HttpCode, Message } from "../libs/Errors.js";
+import { T } from "../libs/types/common.js";
+import { SessionRequest } from "../libs/types/member.js";
+import OrderService from "../models/Order.service.js";
+
+const orderService = new OrderService();
+const orderController: T = {
+  //! createOrder
+  createOrder: async (req: SessionRequest, res: Response) => {
+    try {
+      const member = req.session?.member;
+      if (!member)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const result = await orderService.createOrder(member, req.body);
+      res.status(HttpCode.CREATED).json({ data: result });
+    } catch (err) {
+      console.log("Error, createOrder: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+  //!----- getMyOrders -----//
+  getMyOrders: async (req: SessionRequest, res: Response) => {
+    try {
+      const memberId = req.session?.member?._id;
+      if (!memberId)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { page, limit, orderStatus } = req.query;
+      const result = await orderService.getMyOrders(memberId.toString(), {
+        page: Number(page) || 1,
+        limit: Number(limit) || 5,
+        orderStatus: orderStatus as OrderStatus,
+      });
+      res.status(HttpCode.OK).json(result);
+    } catch (err) {
+      console.log("Error, getMyOrders: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- getOrderById -----//
+  getOrderById: async (req: SessionRequest, res: Response) => {
+    try {
+      const memberId = req.session?.member?._id;
+      if (!memberId)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { id } = req.params;
+      const result = await orderService.getOrderById(
+        id as string,
+        memberId.toString(),
+      );
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getOrderById: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- cancelOrder -----//
+  cancelOrder: async (req: SessionRequest, res: Response) => {
+    try {
+      const memberId = req.session?.member?._id;
+      if (!memberId)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { id } = req.params;
+      const result = await orderService.cancelOrder(
+        id as string,
+        memberId.toString(),
+      );
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, cancelOrder: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+};
+
+export default orderController;

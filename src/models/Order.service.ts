@@ -1,0 +1,197 @@
+import { shapeIntoMongooseObjectId } from "../libs/config.js";
+import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
+import Errors, { HttpCode, Message } from "../libs/Errors.js";
+import { Accessory } from "../libs/types/accessory.js";
+import { Cloth } from "../libs/types/cloth.js";
+import { Member } from "../libs/types/member.js";
+import {
+  Order,
+  OrderInquiry,
+  OrderItem,
+  OrderItemInput,
+} from "../libs/types/order.js";
+import AccessoryModel from "../schema/Accessory.model.js";
+import ClothModel from "../schema/Cloth.model.js";
+import OrderModel from "../schema/Order.model.js";
+import OrderItemModel from "../schema/OrderItem.model.js";
+
+class OrderService {
+  private readonly orderModel: typeof OrderModel;
+  private readonly orderItemModel: typeof OrderItemModel;
+  private readonly clothModel: typeof ClothModel;
+  private readonly accessoryModel: typeof AccessoryModel;
+
+  constructor() {
+    this.orderModel = OrderModel;
+    this.orderItemModel = OrderItemModel;
+    this.clothModel = ClothModel;
+    this.accessoryModel = AccessoryModel;
+  }
+  //!----- createOrder -----//
+  public async createOrder(
+    member: Member,
+    input: OrderItemInput,
+  ): Promise<Order> {
+    const productObjectId = shapeIntoMongooseObjectId(input.productId);
+
+    // 1. Look up the product to get its current name, price, and validate stock
+    let product: Cloth | Accessory | null = null;
+    if (input.itemType === ItemType.CLOTH) {
+      product = await this.clothModel.findById(productObjectId).lean().exec();
+    } else {
+      product = await this.accessoryModel
+        .findById(productObjectId)
+        .lean()
+        .exec();
+    }
+    if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    const variants =
+      "clothVariants" in product
+        ? product.clothVariants
+        : product.accessoryVariants;
+
+    const matchedVariant = (variants as { size: string; stock: number }[]).find(
+      (v) => v.size === input.itemSize,
+    );
+    if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+
+    const price =
+      "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
+    const name =
+      "clothName" in product ? product.clothName : product.accessoryName;
+
+    // 2. Find or create the member's active cart order
+    let order = await this.orderModel
+      .findOne({
+        memberId: member._id,
+        orderStatus: OrderStatus.IN_CART,
+      })
+      .exec();
+
+    if (!order) {
+      order = await this.orderModel.create({
+        memberId: member._id,
+        orderStatus: OrderStatus.IN_CART,
+        orderTotal: 0,
+        orderDelivery: 0,
+      });
+    }
+
+    // 3. Check if this exact product+size is already in the cart — bump quantity instead of duplicating
+    const existingItem = await this.orderItemModel
+      .findOne({
+        orderId: order._id,
+        productId: productObjectId,
+        itemSize: input.itemSize,
+      })
+      .exec();
+
+    if (existingItem) {
+      existingItem.itemQuantity += input.itemQuantity;
+      await existingItem.save();
+    } else {
+      await this.orderItemModel.create({
+        orderId: order._id,
+        productId: productObjectId,
+        itemType: input.itemType,
+        itemSize: input.itemSize,
+        itemQuantity: input.itemQuantity,
+        itemPriceAtPurchase: price,
+        itemName: name,
+      });
+    }
+
+    // 4. Recalculate order total from all items
+    const items = await this.orderItemModel.find({ orderId: order._id }).exec();
+    order.orderTotal = items.reduce(
+      (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
+      0,
+    );
+    await order.save();
+
+    return order;
+  }
+
+  //!----- getMyOrders -----//
+  public async getMyOrders(
+    memberId: string,
+    inquiry: OrderInquiry,
+  ): Promise<{ data: (Order & { items: OrderItem[] })[]; total: number }> {
+    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+    const { page = 1, limit = 5, orderStatus } = inquiry;
+
+    const filter: Record<string, unknown> = {
+      memberId: memberObjectId,
+    };
+
+    if (orderStatus) filter.orderStatus = orderStatus;
+
+    const [orders, total] = await Promise.all([
+      this.orderModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.orderModel.countDocuments(filter).exec(),
+    ]);
+
+    const orderIds = orders.map((o) => o._id);
+    const items = await this.orderItemModel
+      .find({ orderId: { $in: orderIds } })
+      .lean()
+      .exec();
+
+    const data = orders.map((order) => ({
+      ...order,
+      items: items.filter((i) => i.orderId.toString() === order._id.toString()),
+    }));
+
+    return { data, total };
+  }
+
+  //!----- getOrderById -----//
+  public async getOrderById(
+    orderId: string,
+    memberId: string,
+  ): Promise<Order & { items: OrderItem[] }> {
+    const orderObjectId = shapeIntoMongooseObjectId(orderId);
+    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+
+    const order = await this.orderModel
+      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .lean()
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    const items = await this.orderItemModel
+      .find({ orderId: orderObjectId })
+      .lean()
+      .exec();
+    return { ...order, items };
+  }
+
+  //!----- cancelOrder -----//
+  public async cancelOrder(orderId: string, memberId: string): Promise<Order> {
+    const orderObjectId = shapeIntoMongooseObjectId(orderId);
+    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+
+    const order = await this.orderModel
+      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    if (order.orderStatus !== OrderStatus.IN_CART) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+
+    order.orderStatus = OrderStatus.CANCELLED;
+    await order.save();
+    return order;
+  }
+}
+
+export default OrderService;

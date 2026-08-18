@@ -35,3 +35,10 @@ export interface OrderUpdateInput {
   orderId: string;
   orderStatus: OrderStatus;
 }
+
+export interface OrderItemInput {
+  productId: string;
+  itemType: ItemType;
+  itemSize: ItemSize;
+  itemQuantity: number;
+}

@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import {
-  AdminRequest,
+  SessionRequest,
   ExtendedRequest,
   LoginInput,
   Member,
@@ -13,7 +13,7 @@ import MemberService from "../models/Member.service.js";
 const memberService = new MemberService();
 const memberController: T = {
   //!----- signup -----//
-  signup: async (req: AdminRequest, res: Response) => {
+  signup: async (req: SessionRequest, res: Response) => {
     try {
       console.log("signup");
       const input: MemberInput = req.body;
@@ -32,7 +32,7 @@ const memberController: T = {
   },
 
   //! ----- login -----//
-  login: async (req: AdminRequest, res: Response) => {
+  login: async (req: SessionRequest, res: Response) => {
     try {
       console.log("login");
       const input: LoginInput = req.body;
@@ -51,7 +51,7 @@ const memberController: T = {
   },
 
   //!----- logout -----//
-  logout: (req: AdminRequest, res: Response) => {
+  logout: (req: SessionRequest, res: Response) => {
     try {
       console.log("logout");
       req.session.destroy((err) => {
@@ -66,6 +66,16 @@ const memberController: T = {
       console.log("Error logout: ", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //! ----- verifyMember -----//
+  verifyMember: (req: SessionRequest, res: Response, next: NextFunction) => {
+    if (req.session?.member) {
+      req.member = req.session.member;
+      next();
+    } else {
+      res.status(HttpCode.UNAUTHORIZED).json(Errors.standard);
     }
   },
 };

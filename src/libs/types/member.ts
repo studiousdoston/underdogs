@@ -46,7 +46,7 @@ export interface MemberUpdateInput {
   memberImage?: string;
 }
 
-export interface AdminRequest extends Request {
+export interface SessionRequest extends Request {
   member: Member;
   session: Session & { member: Member };
 }

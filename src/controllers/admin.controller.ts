@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { T } from "../libs/types/common.js";
 import {
-  AdminRequest,
+  SessionRequest,
   ExtendedRequest,
   LoginInput,
   MemberInput,
@@ -13,7 +13,7 @@ import MemberService from "../models/Member.service.js";
 const memberService = new MemberService();
 const adminController: T = {
   //!----- goHome -----//
-  goHome: (req: AdminRequest, res: Response) => {
+  goHome: (req: SessionRequest, res: Response) => {
     try {
       console.log("goHome");
       res.render("home", { member: req.session?.member });
@@ -41,7 +41,7 @@ const adminController: T = {
     }
   },
   //!----- processSignup -----//
-  processSignup: async (req: AdminRequest, res: Response) => {
+  processSignup: async (req: SessionRequest, res: Response) => {
     try {
       console.log("processSignup");
       console.log("req.body: ", req.body);
@@ -66,7 +66,7 @@ const adminController: T = {
     }
   },
   //!----- processLogin -----//
-  processLogin: async (req: AdminRequest, res: Response) => {
+  processLogin: async (req: SessionRequest, res: Response) => {
     try {
       console.log("processLogin");
       console.log("req.body: ", req.body);
@@ -93,7 +93,7 @@ const adminController: T = {
     }
   },
   //!----- logout -----//
-  logout: async (req: AdminRequest, res: Response) => {
+  logout: async (req: SessionRequest, res: Response) => {
     try {
       console.log("logout");
       req.session.destroy(() => {
@@ -131,7 +131,7 @@ const adminController: T = {
     }
   },
   //!----- checkAuthSession -----//
-  checkAuthSession: async (req: AdminRequest, res: Response) => {
+  checkAuthSession: async (req: SessionRequest, res: Response) => {
     try {
       console.log("checkAuthSession");
       if (req.session?.member) {
@@ -146,7 +146,7 @@ const adminController: T = {
   },
 
   //! ----- verifAdmin -----//
-  verifyAdmin: (req: AdminRequest, res: Response, next: NextFunction) => {
+  verifyAdmin: (req: SessionRequest, res: Response, next: NextFunction) => {
     console.log("session member:", req.session?.member);
 
     if (req.session?.member?.memberType === MemberType.ADMIN) {

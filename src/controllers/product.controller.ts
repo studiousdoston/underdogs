@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
-import { AdminRequest } from "../libs/types/member.js";
+import { SessionRequest } from "../libs/types/member.js";
 import { ClothInput } from "../libs/types/cloth.js";
 import { AccessoryInput } from "../libs/types/accessory.js";
 import ProductService from "../models/Product.service.js";
@@ -32,7 +32,7 @@ const productController: T = {
     }
   },
   //!----- createNewCloth -----//
-  createNewCloth: async (req: AdminRequest, res: Response) => {
+  createNewCloth: async (req: SessionRequest, res: Response) => {
     try {
       console.log("createNewCloth");
       console.log("BODY:", req.body);
@@ -100,7 +100,7 @@ const productController: T = {
     }
   },
   //!----- createNewAccessory -----//
-  createNewAccessory: async (req: AdminRequest, res: Response) => {
+  createNewAccessory: async (req: SessionRequest, res: Response) => {
     try {
       console.log("createNewAccessory");
       console.log("BODY:", req.body);
@@ -173,7 +173,7 @@ const productController: T = {
   },
 
   //!----- createNewCollab -----//
-  createNewCollab: async (req: AdminRequest, res: Response) => {
+  createNewCollab: async (req: SessionRequest, res: Response) => {
     try {
       console.log("createNewCollab");
       console.log("BODY:", req.body);
