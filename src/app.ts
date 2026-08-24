@@ -23,6 +23,8 @@ store.on("error", (err) => console.error("Session store error:", err));
 
 //? ENTRANCE
 const app = express();
+
+//* SESSION AUTHENTICATION
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/uploads", express.static("./uploads"));
 app.use(express.urlencoded({ extended: true }));
@@ -49,7 +51,8 @@ app.use(
     saveUninitialized: false,
   }),
 );
-// storefront session
+
+//* storefront session
 app.use(
   "/user",
   session({
