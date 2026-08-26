@@ -115,6 +115,97 @@ class OrderService {
     return order;
   }
 
+  //!----- createOrderBulk -----//
+  public async createOrderBulk(
+    member: Member,
+    items: OrderItemInput[],
+  ): Promise<Order & { items: OrderItem[] }> {
+    if (!items.length) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+
+    //* 1. Find or create the member's active cart order once
+    let order = await this.orderModel
+      .findOne({ memberId: member._id, orderStatus: OrderStatus.IN_CART })
+      .exec();
+
+    if (!order) {
+      order = await this.orderModel.create({
+        memberId: member._id,
+        orderStatus: OrderStatus.IN_CART,
+        orderTotal: 0,
+        orderDelivery: 0,
+      });
+    }
+
+    //* 2. Validate + upsert each item
+    for (const input of items) {
+      const productObjectId = shapeIntoMongooseObjectId(input.productId);
+
+      let product: Cloth | Accessory | null = null;
+      if (input.itemType === ItemType.CLOTH) {
+        product = await this.clothModel.findById(productObjectId).lean().exec();
+      } else {
+        product = await this.accessoryModel
+          .findById(productObjectId)
+          .lean()
+          .exec();
+      }
+      if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+      const variants =
+        "clothVariants" in product
+          ? product.clothVariants
+          : product.accessoryVariants;
+      const matchedVariant = (
+        variants as { size: string; stock: number }[]
+      ).find((v) => v.size === input.itemSize);
+      if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
+        throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+      }
+
+      const price =
+        "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
+      const name =
+        "clothName" in product ? product.clothName : product.accessoryName;
+
+      const existingItem = await this.orderItemModel
+        .findOne({
+          orderId: order._id,
+          productId: productObjectId,
+          itemSize: input.itemSize,
+        })
+        .exec();
+
+      if (existingItem) {
+        existingItem.itemQuantity += input.itemQuantity;
+        await existingItem.save();
+      } else {
+        await this.orderItemModel.create({
+          orderId: order._id,
+          productId: productObjectId,
+          itemType: input.itemType,
+          itemSize: input.itemSize,
+          itemQuantity: input.itemQuantity,
+          itemPriceAtPurchase: price,
+          itemName: name,
+        });
+      }
+    }
+
+    //* 3. Recalculate total once, from all items
+    const allItems = await this.orderItemModel
+      .find({ orderId: order._id })
+      .exec();
+    order.orderTotal = allItems.reduce(
+      (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
+      0,
+    );
+    await order.save();
+
+    return { ...order.toObject(), items: allItems };
+  }
+
   //!----- getMyOrders -----//
   public async getMyOrders(
     memberId: string,

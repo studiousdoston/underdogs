@@ -22,6 +22,24 @@ const orderController: T = {
       else res.status(Errors.standard.code).json(Errors.standard);
     }
   },
+
+  //! createOrderBulk
+  createOrderBulk: async (req: SessionRequest, res: Response) => {
+    try {
+      const member = req.session?.member;
+      if (!member)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { items } = req.body;
+      const result = await orderService.createOrderBulk(member, items);
+      res.status(HttpCode.CREATED).json({ data: result });
+    } catch (err) {
+      console.log("Error, createOrderBulk: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+  
   //!----- getMyOrders -----//
   getMyOrders: async (req: SessionRequest, res: Response) => {
     try {

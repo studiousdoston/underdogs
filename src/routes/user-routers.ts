@@ -4,41 +4,47 @@ import orderController from "../controllers/order.controller.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { HttpCode } from "../libs/Errors.js";
 
-const userRouter = Router();
+const memberRouter = Router();
 
 //* MEMBER
-userRouter.post("/signup", memberController.signup);
-userRouter.post("/login", memberController.login);
-userRouter.get("/me", memberController.verifyMember, (req, res) => {
+memberRouter.post("/signup", memberController.signup);
+memberRouter.post("/login", memberController.login);
+memberRouter.get("/me", memberController.verifyMember, (req, res) => {
   res.status(HttpCode.OK).json({ member: (req as SessionRequest).member });
 });
-userRouter.post(
+memberRouter.post(
   "/logout",
   memberController.verifyMember,
   memberController.logout,
 );
 
 //* ORDER
-userRouter.post(
+memberRouter.post(
   "/orders",
   memberController.verifyMember,
   orderController.createOrder,
 );
 
-userRouter.get(
+memberRouter.post(
+  "/orders/bulk",
+  memberController.verifyMember,
+  orderController.createOrderBulk,
+);
+
+memberRouter.get(
   "/mine",
   memberController.verifyMember,
   orderController.getMyOrders,
 );
-userRouter.get(
+memberRouter.get(
   "/:id",
   memberController.verifyMember,
   orderController.getOrderById,
 );
-userRouter.patch(
+memberRouter.patch(
   "/:id/cancel",
   memberController.verifyMember,
   orderController.cancelOrder,
 );
 
-export default userRouter;
+export default memberRouter;

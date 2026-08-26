@@ -34,7 +34,6 @@ class ProductService {
     this.accessoryModel = AccessoryModel;
     this.collabModel = CollabModel;
   }
-
   //* ------- SSR --------
 
   //* CLOTHES
@@ -120,9 +119,17 @@ class ProductService {
   public async createNewCollab(input: CollabInput): Promise<Collab> {
     try {
       return await this.collabModel.create(input);
-    } catch (err) {
-      if (err instanceof mongoose.Error.ValidationError)
+    } catch (err: any) {
+      //* If slug already exists, retrieve and return the existing collab
+      if (err.code === 11000) {
+        const existingCollab = await this.collabModel
+          .findOne({ collabSlug: input.collabSlug })
+          .exec();
+        if (existingCollab) return existingCollab;
+      }
+      if (err instanceof mongoose.Error.ValidationError) {
         HandleMongooseError(err);
+      }
       console.error("ERROR, model: createNewCollab:", err);
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
     }

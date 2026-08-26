@@ -25,10 +25,6 @@
 
     <div class="mb-8 flex items-center justify-between">
       <h1 class="text-3xl font-black uppercase tracking-widest text-white">Clothes</h1>
-      <!-- WHY a toggle button instead of a separate page: keeps list + add
-           form on one route (matches your existing single-page pattern),
-           but the form stays out of the way until the admin actually
-           wants to add something — same spirit as Burak's "New Product". -->
       <button
         type="button"
         id="toggle-add-cloth"
@@ -49,6 +45,7 @@
           <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
             <th class="px-5 py-3.5 font-bold">Name</th>
             <th class="px-5 py-3.5 font-bold">Category</th>
+            <th class="px-5 py-3.5 font-bold">Collab</th>
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
             <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
@@ -60,6 +57,15 @@
             <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
               <td class="px-5 py-3.5 font-semibold text-white"><%= cloth.clothName %></td>
               <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= cloth.clothCategory %></td>
+              
+              <!-- COLLAB CELL -->
+              <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
+                <% 
+                  const matchedCollab = typeof collabs !== "undefined" && collabs.find(c => String(c._id) === String(cloth.collabId)); 
+                %>
+                <%= matchedCollab ? matchedCollab.collabName : '-' %>
+              </td>
+
               <td class="px-5 py-3.5 text-right text-[var(--text-muted)]">$<%= cloth.clothPrice.toFixed(2) %></td>
               <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
                 <% cloth.clothVariants.forEach(function(v, i) { %><%= v.size %>:<%= v.stock %><%= i < cloth.clothVariants.length - 1 ? ", " : "" %><% }) %>
@@ -81,7 +87,7 @@
 
           <% if (clothes.length === 0) { %>
             <tr>
-              <td colspan="6" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="7" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
                 No clothes yet — add one below.
               </td>
             </tr>
@@ -94,13 +100,6 @@
     <div id="add-cloth-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden">
       <h2 class="text-xl font-black uppercase tracking-widest text-white mb-6">Add New Cloth</h2>
 
-      <!--
-        WHY real <form> + enctype="multipart/form-data": createNewCloth
-        is wired to Multer's .array("clothImages", 5) expecting genuine
-        file parts, not JSON. The JS in clothes-admin.js intercepts
-        submit only long enough to resolve the collab field async, then
-        calls form.submit() for a real native multipart POST.
-      -->
       <form
         id="add-cloth-form"
         action="/admin/cloth/create"
@@ -108,15 +107,6 @@
         enctype="multipart/form-data"
         class="flex flex-col gap-5"
       >
-
-        <!--
-          WHY this grid instead of stacked single-column fields: the card
-          now spans the full list width (w-full inside a max-w-6xl main),
-          so single fields stretching edge-to-edge look sparse. Grouping
-          related short fields side by side uses the space without
-          changing what's required vs optional.
-        -->
-
         <!-- NAME + PRICE + CATEGORY -->
         <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
           <div class="flex flex-col gap-2 text-left sm:col-span-3">
@@ -162,13 +152,6 @@
             type="text" id="collabInput" list="collab-options" placeholder="e.g. Nike x Underdogs"
             class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
           />
-          <!--
-            WHY <datalist> instead of <select>: it lets the admin either
-            pick an existing collab by typing/selecting, OR type a name
-            that doesn't match anything — clothes-admin.js checks the
-            typed value against these options on submit, and calls
-            POST /admin/collab/create if there's no match.
-          -->
           <datalist id="collab-options">
             <% if (typeof collabs !== "undefined") { %>
               <% collabs.forEach(function(c) { %>
@@ -176,7 +159,6 @@
               <% }); %>
             <% } %>
           </datalist>
-          <!-- resolved by JS right before the real submit -->
           <input type="hidden" name="collabId" id="collabId-hidden" />
         </div>
 
@@ -189,22 +171,12 @@
           ></textarea>
         </div>
 
-        <!-- IMAGES + VARIANTS side by side — both are compact list-builders,
-             pairing them avoids either stretching awkwardly on its own row -->
+        <!-- IMAGES + VARIANTS -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          <!-- IMAGES: real files, drag-drop dropzone + removable previews -->
+          <!-- IMAGES -->
           <div class="flex flex-col gap-2 text-left">
             <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Images (up to 5)</label>
-
-            <!--
-              WHY a styled div instead of a plain visible file input: lets
-              us build the drag-drop + thumbnail-preview UX. The real
-              <input type="file"> stays functional but hidden — its .files
-              property gets rebuilt via DataTransfer whenever the admin
-              adds or removes an image, since clothImages is what Multer
-              actually reads server-side.
-            -->
             <div
               id="image-dropzone"
               class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
@@ -227,7 +199,7 @@
             <span id="image-count-hint" class="text-[10px] text-[var(--text-muted)]"></span>
           </div>
 
-          <!-- VARIANTS (dynamic size/stock rows) -->
+          <!-- VARIANTS -->
           <div class="flex flex-col gap-2 text-left">
             <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Size / Stock</label>
             <div id="variant-rows" class="flex flex-col gap-2">
@@ -255,7 +227,6 @@
           </div>
         </div>
 
-        <!-- populated by JS right before the real submit -->
         <input type="hidden" name="clothVariants" id="clothVariants-hidden" />
 
         <div class="flex gap-3">
@@ -285,7 +256,6 @@
 
   <!-- VANTA GLOBE INITIALIZATION -->
   <script type="text/javascript" src="/js/home.js"></script>
-
   <script type="text/javascript" src="/js/clothes.js"></script>
 
 </body>

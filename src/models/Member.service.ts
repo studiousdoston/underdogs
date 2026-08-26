@@ -145,8 +145,6 @@ class MemberService {
     result.memberPassword = "";
     return result;
   }
-
-  
 }
 
 export default MemberService;

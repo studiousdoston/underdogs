@@ -20,10 +20,11 @@ const productController: T = {
   getAllClothes: async (req: Request, res: Response) => {
     try {
       console.log("getAllProducts");
-      const data = await productService.getAllClothes();
+      const clothes = await productService.getAllClothes();
+      const collabs = await productService.getAllCollabs();
       //* Gets the data came service.getAllProducts.
 
-      res.render("clothes", { clothes: data });
+      res.render("clothes", { clothes, collabs });
       //* Sends the data to EJS so that it can render as needed
     } catch (err) {
       console.log("ERROR: getAllClothes", err);
@@ -35,14 +36,16 @@ const productController: T = {
   createNewCloth: async (req: SessionRequest, res: Response) => {
     try {
       console.log("createNewCloth");
-      console.log("BODY:", req.body);
-      console.log("FILES:", req.files);
 
       const files = req.files as Express.Multer.File[];
       if (!files || files.length === 0)
         throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
 
-      const clothImages = files.map((file) => file.path.replace(/\\/g, "/"));
+      const clothImages = files.map((file) => {
+        const normalized = file.path.replace(/\\/g, "/");
+        const index = normalized.indexOf("/uploads/");
+        return index !== -1 ? normalized.slice(index + 1) : normalized;
+      });
 
       const data: ClothInput = {
         collabId: req.body.collabId || undefined,
@@ -110,10 +113,11 @@ const productController: T = {
       if (!files || files.length === 0)
         throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
 
-      const accessoryImages = files.map((file) =>
-        file.path.replace(/\\/g, "/"),
-      );
-
+      const accessoryImages = files.map((file) => {
+        const normalized = file.path.replace(/\\/g, "/");
+        const index = normalized.indexOf("/uploads/");
+        return index !== -1 ? normalized.slice(index + 1) : normalized;
+      });
       const data: AccessoryInput = {
         collabId: req.body.collabId || undefined,
         accessoryName: req.body.accessoryName,
@@ -232,7 +236,7 @@ const productController: T = {
       const result = await productService.getBestSellers(limit);
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
-      console.log("Error, getBestSellers: ", err); // add this
+      console.log("Error, getBestSellers: ", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
     }

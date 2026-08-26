@@ -10,7 +10,8 @@ import { fileURLToPath } from "url";
 import { MORGAN_FORMAT } from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
-import userRouter from "./routes/user-routers.js";
+import memberRouter from "./routes/user-routers.js";
+import productRouter from "./routes/product-routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,7 +27,7 @@ const app = express();
 
 //* SESSION AUTHENTICATION
 app.use(express.static(path.join(__dirname, "public")));
-app.use("/uploads", express.static("./uploads"));
+app.use("/uploads", express.static(path.join(__dirname, "./uploads")));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cors({ credentials: true, origin: true }));
@@ -54,7 +55,7 @@ app.use(
 
 //* storefront session
 app.use(
-  "/user",
+  "/member",
   session({
     name: "user.sid",
     secret: String(process.env.SESSION_SECRET),
@@ -72,8 +73,8 @@ app.use(
 
 //* member object available across all
 app.use((req, res, next) => {
-  const sessionInstance = req.session as T;
-  res.locals.member = sessionInstance.member;
+  const sessionInstance = req.session as T | undefined;
+  res.locals.member = sessionInstance?.member;
   next();
 });
 
@@ -88,6 +89,7 @@ app.set("view engine", "ejs");
 
 //? ROUTES
 app.use("/admin", adminRouter);
-app.use("/user", userRouter);
+app.use("/member", memberRouter);
+app.use("/product", productRouter);
 
 export default app;
