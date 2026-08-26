@@ -120,6 +120,23 @@ const orderController: T = {
       else res.status(Errors.standard.code).json(Errors.standard);
     }
   },
+
+  //!----- deleteOrder -----//
+  deleteOrder: async (req: SessionRequest, res: Response) => {
+    try {
+      const memberId = req.session?.member?._id;
+      if (!memberId)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { id } = req.params;
+      await orderService.deleteOrder(id as string, memberId.toString());
+      res.status(HttpCode.OK).json({ data: { deleted: true } });
+    } catch (err) {
+      console.log("Error, deleteOrder: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
 };
 
 export default orderController;

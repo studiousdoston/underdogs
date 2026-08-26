@@ -300,6 +300,22 @@ class OrderService {
     await order.save();
     return order;
   }
+  //!----- deleteOrder -----//
+  public async deleteOrder(orderId: string, memberId: string): Promise<void> {
+    const orderObjectId = shapeIntoMongooseObjectId(orderId);
+    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+
+    const order = await this.orderModel
+      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    if (order.orderStatus !== OrderStatus.IN_CART) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+
+    await this.orderItemModel.deleteMany({ orderId: orderObjectId }).exec();
+    await this.orderModel.deleteOne({ _id: orderObjectId }).exec();
+  }
 }
 
 export default OrderService;

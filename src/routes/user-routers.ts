@@ -52,5 +52,10 @@ memberRouter.patch(
   memberController.verifyMember,
   orderController.cancelOrder,
 );
+memberRouter.delete(
+  "/:id",
+  memberController.verifyMember,
+  orderController.deleteOrder,
+);
 
 export default memberRouter;
