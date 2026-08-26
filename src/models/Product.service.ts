@@ -230,6 +230,33 @@ class ProductService {
     return [...clothes, ...accessories];
   }
 
+  //* SEARCH MECHANISM
+  //!----- searchProducts -----//
+  public async searchProducts(query: string, limit = 6): Promise<Product[]> {
+    const regex = new RegExp(query, "i");
+
+    const [clothes, accessories] = await Promise.all([
+      this.clothModel
+        .find({
+          clothStatus: ClothStatus.ACTIVE,
+          $or: [{ clothName: regex }, { clothDescription: regex }],
+        })
+        .limit(limit)
+        .lean()
+        .exec(),
+      this.accessoryModel
+        .find({
+          accessoryStatus: AccessoryStatus.ACTIVE,
+          $or: [{ accessoryName: regex }, { accessoryDescription: regex }],
+        })
+        .limit(limit)
+        .lean()
+        .exec(),
+    ]);
+
+    return [...clothes, ...accessories].slice(0, limit);
+  }
+
   //* Accessories Page
 
   //!----- getAccessories -----//

@@ -19,6 +19,7 @@ productRouter.get("/accessories", productController.getAccessories);
 productRouter.get("/clothes", productController.getClothes);
 
 //* Product Page
+productRouter.get("/search", productController.searchProducts);
 productRouter.get("/:id", productController.getProductById);
 productRouter.get("/:id/related", productController.getRelatedProducts);
 export default productRouter;

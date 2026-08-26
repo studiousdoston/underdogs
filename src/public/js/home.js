@@ -9,8 +9,8 @@ document.addEventListener("DOMContentLoaded", function () {
     scale: 1.0,
     scaleMobile: 0.8,
     size: 0.9,
+    color: 0x3b82f6,
+    color2: 0x60a5fa,
     backgroundColor: 0x17171b,
-    color: 0xff3355,
-    color2: 0xffffff,
   });
 });

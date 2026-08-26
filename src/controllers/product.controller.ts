@@ -283,6 +283,27 @@ const productController: T = {
     }
   },
 
+  //* SEARCH MECHANISM
+  //!----- searchProducts -----//
+  searchProducts: async (req: Request, res: Response) => {
+    try {
+      const query = (req.query.q as string) ?? "";
+      const limit = Number(req.query.limit) || 6;
+
+      if (!query.trim()) {
+        res.status(HttpCode.OK).json({ data: [] });
+        return;
+      }
+
+      const result = await productService.searchProducts(query, limit);
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, searchProducts: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
   //* Accessories Page
 
   //!----- getAccessories -----//
