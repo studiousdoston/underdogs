@@ -41,6 +41,12 @@ memberRouter.get(
   memberController.verifyMember,
   orderController.getOrderById,
 );
+
+memberRouter.patch(
+  "/:id/pay",
+  memberController.verifyMember,
+  orderController.payOrder,
+);
 memberRouter.patch(
   "/:id/cancel",
   memberController.verifyMember,

@@ -39,7 +39,7 @@ const orderController: T = {
       else res.status(Errors.standard.code).json(Errors.standard);
     }
   },
-  
+
   //!----- getMyOrders -----//
   getMyOrders: async (req: SessionRequest, res: Response) => {
     try {
@@ -76,6 +76,26 @@ const orderController: T = {
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("Error, getOrderById: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- payOrder -----//
+  payOrder: async (req: SessionRequest, res: Response) => {
+    try {
+      const memberId = req.session?.member?._id;
+      if (!memberId)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      const { id } = req.params;
+      const result = await orderService.payOrder(
+        id as string,
+        memberId.toString(),
+      );
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, payOrder: ", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
     }

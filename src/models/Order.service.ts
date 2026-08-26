@@ -266,6 +266,23 @@ class OrderService {
     return { ...order, items };
   }
 
+  //!----- payOrder -----//
+  public async payOrder(orderId: string, memberId: string): Promise<Order> {
+    const orderObjectId = shapeIntoMongooseObjectId(orderId);
+    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+
+    const order = await this.orderModel
+      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .exec();
+    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    if (order.orderStatus !== OrderStatus.IN_CART) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+
+    order.orderStatus = OrderStatus.PAID;
+    await order.save();
+    return order;
+  }
   //!----- cancelOrder -----//
   public async cancelOrder(orderId: string, memberId: string): Promise<Order> {
     const orderObjectId = shapeIntoMongooseObjectId(orderId);
