@@ -1,4 +1,6 @@
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
+import { AccessorySize } from "../libs/enums/accessory.enum.js";
+import { ClothSize } from "../libs/enums/cloth.enum.js";
 import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Accessory } from "../libs/types/accessory.js";
@@ -279,10 +281,52 @@ class OrderService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
     }
 
+    const items = await this.orderItemModel
+      .find({ orderId: orderObjectId })
+      .exec();
+
+    await Promise.all(
+      items.map((item) => {
+        if (item.itemType === ItemType.CLOTH) {
+          return this.clothModel
+            .updateOne(
+              {
+                _id: item.productId,
+                "clothVariants.size": item.itemSize as unknown as ClothSize,
+              },
+              {
+                $inc: {
+                  clothSoldNum: item.itemQuantity,
+                  "clothVariants.$.stock": -item.itemQuantity,
+                },
+              },
+            )
+            .exec();
+        }
+
+        return this.accessoryModel
+          .updateOne(
+            {
+              _id: item.productId,
+              "accessoryVariants.size":
+                item.itemSize as unknown as AccessorySize,
+            },
+            {
+              $inc: {
+                accessorySoldNum: item.itemQuantity,
+                "accessoryVariants.$.stock": -item.itemQuantity,
+              },
+            },
+          )
+          .exec();
+      }),
+    );
+
     order.orderStatus = OrderStatus.PAID;
     await order.save();
     return order;
   }
+
   //!----- cancelOrder -----//
   public async cancelOrder(orderId: string, memberId: string): Promise<Order> {
     const orderObjectId = shapeIntoMongooseObjectId(orderId);
