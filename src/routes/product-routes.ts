@@ -8,7 +8,7 @@ productRouter.get("/best-sellers", productController.getBestSellers);
 productRouter.get("/new-drops", productController.getNewDrops);
 productRouter.get("/collections", productController.getCollections);
 productRouter.get(
-  "/collections/:collabId",
+  "/collections/:collabSlug",
   productController.getProductsByCollab,
 );
 

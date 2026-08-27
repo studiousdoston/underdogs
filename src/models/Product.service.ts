@@ -198,31 +198,58 @@ class ProductService {
 
   //!----- getCollections -----//
   public async getCollections(limit = 8): Promise<Collab[]> {
-    return this.collabModel
+    const collabs = await this.collabModel
       .find({ isActive: true })
       .sort({ createdAt: -1 })
       .limit(limit)
       .lean()
       .exec();
+
+    return Promise.all(
+      collabs.map(async (collab) => {
+        if (collab.collabImage) return collab;
+
+        const [cloth, accessory] = await Promise.all([
+          this.clothModel
+            .findOne({ collabId: collab._id, clothStatus: ClothStatus.ACTIVE })
+            .select("clothImages")
+            .lean()
+            .exec(),
+          this.accessoryModel
+            .findOne({
+              collabId: collab._id,
+              accessoryStatus: AccessoryStatus.ACTIVE,
+            })
+            .select("accessoryImages")
+            .lean()
+            .exec(),
+        ]);
+
+        const fallbackImage =
+          cloth?.clothImages?.[0] ?? accessory?.accessoryImages?.[0];
+        return { ...collab, collabImage: fallbackImage };
+      }),
+    );
   }
 
   //!----- getProductsByCollab -----//
-  public async getProductsByCollab(collabId: string): Promise<Product[]> {
-    const collabObjectId = shapeIntoMongooseObjectId(collabId);
+  public async getProductsByCollab(collabSlug: string): Promise<Product[]> {
+    const collab = await this.collabModel
+      .findOne({ collabSlug, isActive: true })
+      .lean()
+      .exec();
+
+    if (!collab) {
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    }
 
     const [clothes, accessories] = await Promise.all([
       this.clothModel
-        .find({
-          collabId: collabObjectId,
-          clothStatus: ClothStatus.ACTIVE,
-        })
+        .find({ collabId: collab._id, clothStatus: ClothStatus.ACTIVE })
         .lean()
         .exec(),
       this.accessoryModel
-        .find({
-          collabId: collabObjectId,
-          accessoryStatus: AccessoryStatus.ACTIVE,
-        })
+        .find({ collabId: collab._id, accessoryStatus: AccessoryStatus.ACTIVE })
         .lean()
         .exec(),
     ]);

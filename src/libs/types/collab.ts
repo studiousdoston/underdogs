@@ -4,6 +4,7 @@ export interface Collab {
   _id: ObjectId;
   collabName: string;
   collabSlug: string;
+  collabImage?: string;
   collabDesc?: string;
   isActive: boolean;
   createdAt: Date;
@@ -13,6 +14,7 @@ export interface Collab {
 export interface CollabInput {
   collabName: string;
   collabSlug: string;
+  collabImage?: string;
   collabDesc?: string;
   isActive?: boolean;
 }
@@ -20,6 +22,7 @@ export interface CollabInput {
 export interface CollabUpdateInput {
   collabName?: string;
   collabSlug?: string;
+  collabImage?: string;
   collabDesc?: string;
   isActive?: boolean;
 }

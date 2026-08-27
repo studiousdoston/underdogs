@@ -14,6 +14,9 @@ const collabSchema = new Schema<Collab>(
       trim: true,
       unique: true,
     },
+    collabImage: {
+      type: String,
+    },
     collabDesc: {
       type: String,
     },

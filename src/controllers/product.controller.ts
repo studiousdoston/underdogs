@@ -271,10 +271,10 @@ const productController: T = {
   //!----- getProductsByCollab -----//
   getProductsByCollab: async (req: Request, res: Response) => {
     try {
-      const collabId = Array.isArray(req.params.collabId)
-        ? req.params.collabId[0]
-        : req.params.collabId;
-      const result = await productService.getProductsByCollab(collabId);
+      const collabSlug = Array.isArray(req.params.collabSlug)
+        ? req.params.collabSlug[0]
+        : req.params.collabSlug;
+      const result = await productService.getProductsByCollab(collabSlug);
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("Error, getProductsByCollab: ", err);
