@@ -25,21 +25,30 @@ import AccessoryModel from "../schema/Accessory.model.js";
 import ClothModel from "../schema/Cloth.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
-import { getDiscountedPrice, roundPrice } from "../libs/utils/price.js";
+import {
+  getDiscountedPrice,
+  getShippingFee,
+  roundPrice,
+} from "../libs/utils/price.js";
+import SettingService from "./Setting.service.js";
 
 type CurrentPrice = Omit<AvailableProduct, "name">;
+
+const PRICES_CHANGED = "Prices have changed. Please refresh to see the new total.";
 
 class OrderService {
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
   private readonly clothModel: typeof ClothModel;
   private readonly accessoryModel: typeof AccessoryModel;
+  private readonly settingService: SettingService;
 
   constructor() {
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
     this.clothModel = ClothModel;
     this.accessoryModel = AccessoryModel;
+    this.settingService = new SettingService();
   }
   //!----- createOrder -----//
   //* Single-item add to cart; reuses createOrderBulk so both share price rules
@@ -238,7 +247,7 @@ class OrderService {
   }
 
   //!----- updateOrderTotal -----//
-  //* Recalculates the total from all items and returns the order with its items
+  //* Recalculates total and shipping from all items; returns the order with its items
   private async updateOrderTotal(
     order: HydratedDocument<Order>,
     session: ClientSession,
@@ -254,13 +263,15 @@ class OrderService {
         0,
       ),
     );
+    //* orderTotal = products after discounts, without shipping; orderDelivery = shipping fee
+    order.orderDelivery = await this.getCurrentShippingFee(order.orderTotal);
     await order.save({ session });
 
     return { ...order.toObject(), items: allItems };
   }
 
   //!----- refreshCartPrices -----//
-  //* Moves the member's IN_CART items to current prices; other orders are never touched
+  //* Moves the member's IN_CART order to current prices and shipping; other orders are never touched
   private async refreshCartPrices(memberId: string): Promise<void> {
     await mongoose.connection.transaction(async (session) => {
       const order = await this.orderModel
@@ -276,8 +287,8 @@ class OrderService {
         .find({ orderId: order._id })
         .session(session)
         .exec();
-      const changed = await this.refreshItemPrices(items, session);
-      if (!changed) return;
+      const pricesChanged = await this.refreshItemPrices(items, session);
+      if (!pricesChanged && !(await this.isShippingOutdated(order))) return;
 
       // force a write on the order so a concurrent payOrder conflicts and retries
       order.markModified("orderTotal");
@@ -305,6 +316,20 @@ class OrderService {
     }
 
     return changed;
+  }
+
+  //!----- getCurrentShippingFee -----//
+  //* Shipping fee for a products total under the current store settings
+  private async getCurrentShippingFee(productsTotal: number): Promise<number> {
+    const settings = await this.settingService.getSettings();
+    return getShippingFee(productsTotal, settings);
+  }
+
+  //!----- isShippingOutdated -----//
+  //* True if the order's saved shipping fee differs from the current one
+  private async isShippingOutdated(order: Order): Promise<boolean> {
+    const currentFee = await this.getCurrentShippingFee(order.orderTotal);
+    return order.orderDelivery !== currentFee;
   }
 
   //!----- getMyOrders -----//
@@ -376,6 +401,7 @@ class OrderService {
       const order = await this.markOrderAsPaid(orderId, memberId, session);
       const items = await this.getItemsToPay(orderId, session);
       await this.ensurePricesUnchanged(items, session);
+      await this.ensureShippingUnchanged(order);
 
       for (const item of items) {
         await this.reduceStock(item, session);
@@ -434,11 +460,16 @@ class OrderService {
     for (const item of items) {
       const current = await this.getCurrentPrice(item, session);
       if (current && this.hasPriceChanged(item, current)) {
-        throw new Errors(
-          HttpCode.BAD_REQUEST,
-          "Prices have changed. Please refresh to see the new total.",
-        );
+        throw new Errors(HttpCode.BAD_REQUEST, PRICES_CHANGED);
       }
+    }
+  }
+
+  //!----- ensureShippingUnchanged -----//
+  //* Blocks payment if the saved shipping fee no longer matches the store settings
+  private async ensureShippingUnchanged(order: Order): Promise<void> {
+    if (await this.isShippingOutdated(order)) {
+      throw new Errors(HttpCode.BAD_REQUEST, PRICES_CHANGED);
     }
   }
 
