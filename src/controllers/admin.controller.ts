@@ -44,7 +44,6 @@ const adminController: T = {
   processSignup: async (req: SessionRequest, res: Response) => {
     try {
       console.log("processSignup");
-      console.log("req.body: ", req.body);
       const newMember: MemberInput = req.body;
       newMember.memberType = MemberType.ADMIN; //? <-
       const result = await memberService.processSignup(newMember);
@@ -69,12 +68,10 @@ const adminController: T = {
   processLogin: async (req: SessionRequest, res: Response) => {
     try {
       console.log("processLogin");
-      console.log("req.body: ", req.body);
 
       const input: LoginInput = req.body;
       const result = await memberService.processLogin(input);
       //TODO SESSIONS AUTHENTICATION
-      console.log(result);
       req.session.member = result;
       req.session.save(() => {
         res.redirect("/admin");
@@ -147,8 +144,6 @@ const adminController: T = {
 
   //! ----- verifAdmin -----//
   verifyAdmin: (req: SessionRequest, res: Response, next: NextFunction) => {
-    console.log("session member:", req.session?.member);
-
     if (req.session?.member?.memberType === MemberType.ADMIN) {
       req.member = req.session.member;
       next();

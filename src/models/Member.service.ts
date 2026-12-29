@@ -131,7 +131,6 @@ class MemberService {
         Message.SOMETHING_WENT_WRONG,
       );
     }
-    console.log("member:", member);
     const isMatch = await bcrypt.compare(
       input.memberPassword,
       member.memberPassword,
