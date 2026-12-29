@@ -9,6 +9,8 @@ import {
   MemberInput,
 } from "../libs/types/member.js";
 import MemberService from "../models/Member.service.js";
+import { MemberType } from "../libs/enums/member.enum.js";
+//* MemberType enum, used to force USER on storefront signup
 
 const memberService = new MemberService();
 const memberController: T = {
@@ -16,7 +18,17 @@ const memberController: T = {
   signup: async (req: SessionRequest, res: Response) => {
     try {
       console.log("signup");
-      const input: MemberInput = req.body;
+      const { memberNick, memberEmail, memberPassword } = req.body;
+      //* Pick only the allowed signup fields; ignore everything else in body
+
+      const input: MemberInput = {
+        memberNick,
+        memberEmail,
+        memberPassword,
+        memberType: MemberType.USER,
+      };
+      //* Build input ourselves and force USER, so clients can't sign up as ADMIN
+
       const result: Member = await memberService.signup(input);
 
       //* session store
