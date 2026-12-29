@@ -188,7 +188,9 @@ document.addEventListener("DOMContentLoaded", () => {
       previewList.appendChild(item);
     });
 
-    imageCountHint.textContent = `${selectedFiles.length}/5 images selected`;
+    if (imageCountHint) {
+      imageCountHint.textContent = `${selectedFiles.length}/5 images selected`;
+    }
 
     // Re-assign files to input via DataTransfer
     const dataTransfer = new DataTransfer();
@@ -196,36 +198,49 @@ document.addEventListener("DOMContentLoaded", () => {
     fileInput.files = dataTransfer.files;
   }
 
-  previewList.addEventListener("click", (e) => {
-    if (e.target.tagName === "BUTTON") {
-      const index = parseInt(e.target.getAttribute("data-index"));
-      selectedFiles.splice(index, 1);
-      updateImagePreviews();
-    }
-  });
+  if (previewList) {
+    previewList.addEventListener("click", (e) => {
+      if (e.target.tagName === "BUTTON") {
+        const index = parseInt(e.target.getAttribute("data-index"));
+        selectedFiles.splice(index, 1);
+        updateImagePreviews();
+      }
+    });
+  }
 
   // 6. Collab Input Datalist Resolver
   const collabInput = document.getElementById("collabInput");
   const collabIdHidden = document.getElementById("collabId-hidden");
-  const collabOptions = document.querySelectorAll("#collab-options option");
 
-  if (collabInput && collabIdHidden) {
-    collabInput.addEventListener("input", () => {
-      const val = collabInput.value;
-      let matchedId = "";
-      collabOptions.forEach((opt) => {
-        if (opt.value === val) {
-          matchedId = opt.getAttribute("data-id");
-        }
-      });
-      collabIdHidden.value = matchedId; // If empty string, backend will receive undefined/empty
+  function syncCollabId() {
+    if (!collabInput || !collabIdHidden) return;
+    const val = collabInput.value.trim().toLowerCase();
+    const collabOptions = document.querySelectorAll("#collab-options option");
+    let matchedId = "";
+
+    collabOptions.forEach((opt) => {
+      if (opt.value.trim().toLowerCase() === val) {
+        matchedId = opt.getAttribute("data-id");
+      }
     });
+
+    // Sets matched MongoDB _id if option exists, otherwise leaves empty string
+    collabIdHidden.value = matchedId;
   }
 
-  // 7. Form Submission JSON Packaging for Variants
+  if (collabInput) {
+    collabInput.addEventListener("input", syncCollabId);
+    collabInput.addEventListener("change", syncCollabId);
+  }
+
+  // 7. Form Submission Handling
   const form = document.getElementById("add-accessory-form");
   if (form) {
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", () => {
+      // Synchronize Collab ID right before form submission
+      syncCollabId();
+
+      // Serialize Variant Rows
       const variantRows = document.querySelectorAll(".variant-row");
       const variantsData = [];
 
@@ -235,8 +250,12 @@ document.addEventListener("DOMContentLoaded", () => {
         variantsData.push({ size, stock });
       });
 
-      document.getElementById("accessoryVariants-hidden").value =
-        JSON.stringify(variantsData);
+      const hiddenVariantsInput = document.getElementById(
+        "accessoryVariants-hidden",
+      );
+      if (hiddenVariantsInput) {
+        hiddenVariantsInput.value = JSON.stringify(variantsData);
+      }
     });
   }
 
@@ -245,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusBanner = document.getElementById("status-banner");
 
   statusSelects.forEach((select) => {
-    select.addEventListener("change", async (e) => {
+    select.addEventListener("change", async () => {
       const accessoryId = select.getAttribute("data-id");
       const newStatus = select.value;
       const prevStatus = select.getAttribute("data-prev");

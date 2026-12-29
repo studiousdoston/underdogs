@@ -105,7 +105,7 @@ class MemberService {
       return result.toJSON();
     } catch (err) {
       console.log("ERROR, model:signup", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_EMAIL);
     }
   }
 
