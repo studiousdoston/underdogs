@@ -27,6 +27,8 @@ import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
 import { getDiscountedPrice, roundPrice } from "../libs/utils/price.js";
 
+type CurrentPrice = Omit<AvailableProduct, "name">;
+
 class OrderService {
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
@@ -126,10 +128,6 @@ class OrderService {
 
     const name =
       "clothName" in product ? product.clothName : product.accessoryName;
-    const isCloth = "clothPrice" in product;
-    const originalPrice = isCloth ? product.clothPrice : product.accessoryPrice;
-    const discount =
-      (isCloth ? product.clothDiscount : product.accessoryDiscount) ?? 0;
     const variants: { size: string; stock: number }[] =
       "clothVariants" in product
         ? product.clothVariants
@@ -143,12 +141,54 @@ class OrderService {
       );
     }
 
+    return { name, ...this.getPriceInfo(product) };
+  }
+
+  //!----- getPriceInfo -----//
+  //* Current discounted price, original price and discount of a product
+  private getPriceInfo(product: Cloth | Accessory): CurrentPrice {
+    const isCloth = "clothPrice" in product;
+    const originalPrice = isCloth ? product.clothPrice : product.accessoryPrice;
+    const discount =
+      (isCloth ? product.clothDiscount : product.accessoryDiscount) ?? 0;
+
     return {
-      name,
       price: getDiscountedPrice(originalPrice, discount),
       originalPrice,
       discount,
     };
+  }
+
+  //!----- getCurrentPrice -----//
+  //* Current price of an order item's product, or null if the product is gone
+  private async getCurrentPrice(
+    item: OrderItem,
+    session?: ClientSession,
+  ): Promise<CurrentPrice | null> {
+    const product: Cloth | Accessory | null =
+      item.itemType === ItemType.CLOTH
+        ? await this.clothModel
+            .findById(item.productId)
+            .session(session ?? null)
+            .lean()
+            .exec()
+        : await this.accessoryModel
+            .findById(item.productId)
+            .session(session ?? null)
+            .lean()
+            .exec();
+
+    return product ? this.getPriceInfo(product) : null;
+  }
+
+  //!----- hasPriceChanged -----//
+  //* True if any saved price field differs from the product's current values
+  private hasPriceChanged(item: OrderItem, current: CurrentPrice): boolean {
+    return (
+      item.itemPriceAtPurchase !== current.price ||
+      item.itemOriginalPrice !== current.originalPrice ||
+      item.itemDiscount !== current.discount
+    );
   }
 
   //!----- addItemToOrder -----//
@@ -219,11 +259,60 @@ class OrderService {
     return { ...order.toObject(), items: allItems };
   }
 
+  //!----- refreshCartPrices -----//
+  //* Moves the member's IN_CART items to current prices; other orders are never touched
+  private async refreshCartPrices(memberId: string): Promise<void> {
+    await mongoose.connection.transaction(async (session) => {
+      const order = await this.orderModel
+        .findOne({
+          memberId: shapeIntoMongooseObjectId(memberId),
+          orderStatus: OrderStatus.IN_CART,
+        })
+        .session(session)
+        .exec();
+      if (!order) return;
+
+      const items = await this.orderItemModel
+        .find({ orderId: order._id })
+        .session(session)
+        .exec();
+      const changed = await this.refreshItemPrices(items, session);
+      if (!changed) return;
+
+      // force a write on the order so a concurrent payOrder conflicts and retries
+      order.markModified("orderTotal");
+      await this.updateOrderTotal(order, session);
+    });
+  }
+
+  //!----- refreshItemPrices -----//
+  //* Saves current prices on items whose price changed; returns true if any did
+  private async refreshItemPrices(
+    items: HydratedDocument<OrderItem>[],
+    session: ClientSession,
+  ): Promise<boolean> {
+    let changed = false;
+
+    for (const item of items) {
+      const current = await this.getCurrentPrice(item, session);
+      if (!current || !this.hasPriceChanged(item, current)) continue;
+
+      item.itemPriceAtPurchase = current.price;
+      item.itemOriginalPrice = current.originalPrice;
+      item.itemDiscount = current.discount;
+      await item.save({ session });
+      changed = true;
+    }
+
+    return changed;
+  }
+
   //!----- getMyOrders -----//
   public async getMyOrders(
     memberId: string,
     inquiry: OrderInquiry,
   ): Promise<{ data: (Order & { items: OrderItem[] })[]; total: number }> {
+    await this.refreshCartPrices(memberId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
     const { page = 1, limit = 5, orderStatus } = inquiry;
 
@@ -263,6 +352,7 @@ class OrderService {
     orderId: string,
     memberId: string,
   ): Promise<Order & { items: OrderItem[] }> {
+    await this.refreshCartPrices(memberId);
     const orderObjectId = shapeIntoMongooseObjectId(orderId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
 
@@ -285,6 +375,7 @@ class OrderService {
     return mongoose.connection.transaction(async (session) => {
       const order = await this.markOrderAsPaid(orderId, memberId, session);
       const items = await this.getItemsToPay(orderId, session);
+      await this.ensurePricesUnchanged(items, session);
 
       for (const item of items) {
         await this.reduceStock(item, session);
@@ -332,6 +423,23 @@ class OrderService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
     }
     return items;
+  }
+
+  //!----- ensurePricesUnchanged -----//
+  //* Blocks payment if any item's saved price no longer matches the product
+  private async ensurePricesUnchanged(
+    items: OrderItem[],
+    session: ClientSession,
+  ): Promise<void> {
+    for (const item of items) {
+      const current = await this.getCurrentPrice(item, session);
+      if (current && this.hasPriceChanged(item, current)) {
+        throw new Errors(
+          HttpCode.BAD_REQUEST,
+          "Prices have changed. Please refresh to see the new total.",
+        );
+      }
+    }
   }
 
   //!----- reduceStock -----//
