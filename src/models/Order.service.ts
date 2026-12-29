@@ -15,6 +15,7 @@ import { Accessory } from "../libs/types/accessory.js";
 import { Cloth } from "../libs/types/cloth.js";
 import { Member } from "../libs/types/member.js";
 import {
+  AvailableProduct,
   Order,
   OrderInquiry,
   OrderItem,
@@ -24,6 +25,7 @@ import AccessoryModel from "../schema/Accessory.model.js";
 import ClothModel from "../schema/Cloth.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
+import { getDiscountedPrice, roundPrice } from "../libs/utils/price.js";
 
 class OrderService {
   private readonly orderModel: typeof OrderModel;
@@ -38,90 +40,14 @@ class OrderService {
     this.accessoryModel = AccessoryModel;
   }
   //!----- createOrder -----//
+  //* Single-item add to cart; reuses createOrderBulk so both share price rules
   public async createOrder(
     member: Member,
     input: OrderItemInput,
   ): Promise<Order> {
-    const productObjectId = shapeIntoMongooseObjectId(input.productId);
-
-    // 1. Look up the product to get its current name, price, and validate stock
-    let product: Cloth | Accessory | null = null;
-    if (input.itemType === ItemType.CLOTH) {
-      product = await this.clothModel.findById(productObjectId).lean().exec();
-    } else {
-      product = await this.accessoryModel
-        .findById(productObjectId)
-        .lean()
-        .exec();
-    }
-    if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-
-    const variants =
-      "clothVariants" in product
-        ? product.clothVariants
-        : product.accessoryVariants;
-
-    const matchedVariant = (variants as { size: string; stock: number }[]).find(
-      (v) => v.size === input.itemSize,
-    );
-    if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
-      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
-    }
-
-    const price =
-      "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
-    const name =
-      "clothName" in product ? product.clothName : product.accessoryName;
-
-    // 2. Find or create the member's active cart order
-    let order = await this.orderModel
-      .findOne({
-        memberId: member._id,
-        orderStatus: OrderStatus.IN_CART,
-      })
-      .exec();
-
-    if (!order) {
-      order = await this.orderModel.create({
-        memberId: member._id,
-        orderStatus: OrderStatus.IN_CART,
-        orderTotal: 0,
-        orderDelivery: 0,
-      });
-    }
-
-    // 3. Check if this exact product+size is already in the cart — bump quantity instead of duplicating
-    const existingItem = await this.orderItemModel
-      .findOne({
-        orderId: order._id,
-        productId: productObjectId,
-        itemSize: input.itemSize,
-      })
-      .exec();
-
-    if (existingItem) {
-      existingItem.itemQuantity += input.itemQuantity;
-      await existingItem.save();
-    } else {
-      await this.orderItemModel.create({
-        orderId: order._id,
-        productId: productObjectId,
-        itemType: input.itemType,
-        itemSize: input.itemSize,
-        itemQuantity: input.itemQuantity,
-        itemPriceAtPurchase: price,
-        itemName: name,
-      });
-    }
-
-    // 4. Recalculate order total from all items
-    const items = await this.orderItemModel.find({ orderId: order._id }).exec();
-    order.orderTotal = items.reduce(
-      (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
-      0,
-    );
-    await order.save();
-
+    const { items: _items, ...order } = await this.createOrderBulk(member, [
+      input,
+    ]);
     return order;
   }
 
@@ -174,11 +100,11 @@ class OrderService {
   }
 
   //!----- findAvailableProduct -----//
-  //* Finds an ACTIVE product whose size has enough stock; returns its name and price
+  //* Finds an ACTIVE product whose size has enough stock; returns name and prices
   private async findAvailableProduct(
     input: OrderItemInput,
     session: ClientSession,
-  ): Promise<{ name: string; price: number }> {
+  ): Promise<AvailableProduct> {
     const productObjectId = shapeIntoMongooseObjectId(input.productId);
 
     const product: Cloth | Accessory | null =
@@ -200,8 +126,10 @@ class OrderService {
 
     const name =
       "clothName" in product ? product.clothName : product.accessoryName;
-    const price =
-      "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
+    const isCloth = "clothPrice" in product;
+    const originalPrice = isCloth ? product.clothPrice : product.accessoryPrice;
+    const discount =
+      (isCloth ? product.clothDiscount : product.accessoryDiscount) ?? 0;
     const variants: { size: string; stock: number }[] =
       "clothVariants" in product
         ? product.clothVariants
@@ -215,15 +143,20 @@ class OrderService {
       );
     }
 
-    return { name, price };
+    return {
+      name,
+      price: getDiscountedPrice(originalPrice, discount),
+      originalPrice,
+      discount,
+    };
   }
 
   //!----- addItemToOrder -----//
-  //* Bumps the quantity if this product + size is already in the order, else adds it
+  //* Bumps quantity and refreshes prices if already in the order, else adds it
   private async addItemToOrder(
     orderId: Order["_id"],
     input: OrderItemInput,
-    product: { name: string; price: number },
+    product: AvailableProduct,
     session: ClientSession,
   ): Promise<void> {
     const productObjectId = shapeIntoMongooseObjectId(input.productId);
@@ -239,6 +172,9 @@ class OrderService {
 
     if (existingItem) {
       existingItem.itemQuantity += input.itemQuantity;
+      existingItem.itemPriceAtPurchase = product.price;
+      existingItem.itemOriginalPrice = product.originalPrice;
+      existingItem.itemDiscount = product.discount;
       await existingItem.save({ session });
       return;
     }
@@ -252,6 +188,8 @@ class OrderService {
           itemSize: input.itemSize,
           itemQuantity: input.itemQuantity,
           itemPriceAtPurchase: product.price,
+          itemOriginalPrice: product.originalPrice,
+          itemDiscount: product.discount,
           itemName: product.name,
         },
       ],
@@ -270,9 +208,11 @@ class OrderService {
       .session(session)
       .exec();
 
-    order.orderTotal = allItems.reduce(
-      (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
-      0,
+    order.orderTotal = roundPrice(
+      allItems.reduce(
+        (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
+        0,
+      ),
     );
     await order.save({ session });
 

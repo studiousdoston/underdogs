@@ -46,6 +46,16 @@ const accessorySchema = new Schema<Accessory>(
       required: true,
       min: 0,
     },
+    accessoryDiscount: {
+      type: Number,
+      min: 0,
+      max: 90,
+      default: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "accessoryDiscount must be a whole number",
+      },
+    },
     accessoryCategory: {
       type: String,
       enum: Object.values(AccessoryCategory),

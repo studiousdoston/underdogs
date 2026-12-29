@@ -7,6 +7,7 @@ export interface Cloth {
   clothStatus: ClothStatus;
   clothName: string;
   clothPrice: number;
+  clothDiscount?: number; // 0-90 %, missing on old products
   clothCategory: ClothCategory;
   clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription: string;
@@ -25,6 +26,7 @@ export interface ClothInput {
   clothStatus?: ClothStatus;
   clothName: string;
   clothPrice: number;
+  clothDiscount?: number;
   clothCategory: ClothCategory;
   clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription?: string;
@@ -39,6 +41,7 @@ export interface ClothUpdateInput {
   clothStatus?: ClothStatus;
   clothName?: string;
   clothPrice?: number;
+  clothDiscount?: number;
   clothCategory?: ClothCategory;
   clothVariants?: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription?: string;

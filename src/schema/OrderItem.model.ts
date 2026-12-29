@@ -33,6 +33,17 @@ const orderItemSchema = new Schema<OrderItem>(
       required: true,
       min: 0,
     },
+    itemOriginalPrice: {
+      type: Number,
+      min: 0,
+      required: false,
+    },
+    itemDiscount: {
+      type: Number,
+      min: 0,
+      max: 90,
+      required: false,
+    },
     itemName: {
       type: String,
       required: true,

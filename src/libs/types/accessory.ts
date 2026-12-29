@@ -11,6 +11,7 @@ export interface Accessory {
   accessoryStatus: AccessoryStatus;
   accessoryName: string;
   accessoryPrice: number;
+  accessoryDiscount?: number; // 0-90 %, missing on old products
   accessoryCategory: AccessoryCategory;
   accessoryVariants: AccessoryVariant[];
   accessoryDescription: string;
@@ -30,6 +31,7 @@ export interface AccessoryInput {
   accessoryStatus?: AccessoryStatus;
   accessoryName: string;
   accessoryPrice: number;
+  accessoryDiscount?: number;
   accessoryCategory: AccessoryCategory;
   accessoryVariants: AccessoryVariant[];
   accessoryDescription?: string;
@@ -44,6 +46,7 @@ export interface AccessoryUpdateInput {
   accessoryStatus?: AccessoryStatus;
   accessoryName?: string;
   accessoryPrice?: number;
+  accessoryDiscount?: number;
   accessoryCategory?: AccessoryCategory;
   accessoryVariants?: AccessoryVariant[];
   accessoryDescription?: string;

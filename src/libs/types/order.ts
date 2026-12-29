@@ -9,7 +9,9 @@ export interface OrderItem {
   itemType: ItemType;
   itemQuantity: number;
   itemName: string;
-  itemPriceAtPurchase: number;
+  itemPriceAtPurchase: number; // price actually paid per item, after discount
+  itemOriginalPrice?: number; // missing on old order items
+  itemDiscount?: number; // missing on old order items
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,4 +43,11 @@ export interface OrderItemInput {
   itemType: ItemType;
   itemSize: ItemSize;
   itemQuantity: number;
+}
+
+export interface AvailableProduct {
+  name: string;
+  price: number; // discounted price
+  originalPrice: number;
+  discount: number;
 }

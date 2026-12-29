@@ -46,6 +46,16 @@ const clothSchema = new Schema<Cloth>(
       required: true,
       min: 0,
     },
+    clothDiscount: {
+      type: Number,
+      min: 0,
+      max: 90,
+      default: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "clothDiscount must be a whole number",
+      },
+    },
     clothCategory: {
       type: String,
       enum: Object.values(ClothCategory),
