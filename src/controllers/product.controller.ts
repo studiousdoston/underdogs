@@ -3,14 +3,44 @@ import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
 import { SessionRequest } from "../libs/types/member.js";
-import { ClothInput } from "../libs/types/cloth.js";
-import { AccessoryInput } from "../libs/types/accessory.js";
+import { ClothInput, ClothUpdateInput } from "../libs/types/cloth.js";
+import {
+  AccessoryInput,
+  AccessoryUpdateInput,
+} from "../libs/types/accessory.js";
 import ProductService from "../models/Product.service.js";
 import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
+import { getDiscountedPrice } from "../libs/utils/price.js";
 
 const productService = new ProductService();
+
+//!----- toDiscount -----//
+//* Form value -> number; an empty or missing discount becomes 0
+const toDiscount = (value: unknown): number =>
+  value === undefined || value === "" ? 0 : Number(value);
+
+//!----- toClothUpdateInput -----//
+//* Admin may change only status and discount; fields not sent are left out
+const toClothUpdateInput = (body: T): ClothUpdateInput => {
+  const input: ClothUpdateInput = {};
+  if (body.clothStatus !== undefined) input.clothStatus = body.clothStatus;
+  if (body.clothDiscount !== undefined)
+    input.clothDiscount = Number(body.clothDiscount);
+  return input;
+};
+
+//!----- toAccessoryUpdateInput -----//
+//* Admin may change only status and discount; fields not sent are left out
+const toAccessoryUpdateInput = (body: T): AccessoryUpdateInput => {
+  const input: AccessoryUpdateInput = {};
+  if (body.accessoryStatus !== undefined)
+    input.accessoryStatus = body.accessoryStatus;
+  if (body.accessoryDiscount !== undefined)
+    input.accessoryDiscount = Number(body.accessoryDiscount);
+  return input;
+};
 
 const productController: T = {
   //* ------- SSR --------
@@ -24,7 +54,7 @@ const productController: T = {
       const collabs = await productService.getAllCollabs();
       //* Gets the data came service.getAllProducts.
 
-      res.render("clothes", { clothes, collabs });
+      res.render("clothes", { clothes, collabs, getDiscountedPrice });
       //* Sends the data to EJS so that it can render as needed
     } catch (err) {
       console.log("ERROR: getAllClothes", err);
@@ -51,6 +81,7 @@ const productController: T = {
         collabId: req.body.collabId || undefined,
         clothName: req.body.clothName,
         clothPrice: Number(req.body.clothPrice),
+        clothDiscount: toDiscount(req.body.clothDiscount),
         clothCategory: req.body.clothCategory,
         clothDescription: req.body.clothDescription,
         clothVariants:
@@ -79,7 +110,8 @@ const productController: T = {
     try {
       console.log("updateChosenCloth");
       const id = req.params.id as string;
-      const result = await productService.updateChosenCloth(id, req.body);
+      const input = toClothUpdateInput(req.body);
+      const result = await productService.updateChosenCloth(id, input);
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("ERROR: updateChosenCloth", err);
@@ -94,8 +126,13 @@ const productController: T = {
     try {
       console.log("getAllAccessories");
       const data = await productService.getAllAccessories();
+      const collabs = await productService.getAllCollabs();
 
-      res.render("accessories", { accessories: data });
+      res.render("accessories", {
+        accessories: data,
+        collabs,
+        getDiscountedPrice,
+      });
     } catch (err) {
       console.log("ERROR: getAllAccessories", err);
       if (err instanceof Errors) res.status(err.code).json(err);
@@ -105,10 +142,6 @@ const productController: T = {
   //!----- createNewAccessory -----//
   createNewAccessory: async (req: SessionRequest, res: Response) => {
     try {
-      console.log("createNewAccessory");
-      console.log("BODY:", req.body);
-      console.log("FILES:", req.files);
-
       const files = req.files as Express.Multer.File[];
       if (!files || files.length === 0)
         throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
@@ -122,6 +155,7 @@ const productController: T = {
         collabId: req.body.collabId || undefined,
         accessoryName: req.body.accessoryName,
         accessoryPrice: Number(req.body.accessoryPrice),
+        accessoryDiscount: toDiscount(req.body.accessoryDiscount),
         accessoryCategory: req.body.accessoryCategory,
         accessoryDescription: req.body.accessoryDescription,
         accessoryVariants:
@@ -150,10 +184,8 @@ const productController: T = {
     try {
       console.log("updateChosenAccessory");
       const id = req.params.id as string;
-      const { accessoryStatus } = req.body;
-      const result = await productService.updateChosenAccessory(id, {
-        accessoryStatus,
-      });
+      const input = toAccessoryUpdateInput(req.body);
+      const result = await productService.updateChosenAccessory(id, input);
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("ERROR: updateChosenAccessory", err);

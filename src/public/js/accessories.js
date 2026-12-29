@@ -300,6 +300,56 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // 9. Discount Input Change Handler (AJAX, same pattern as status)
+  // Shared validation + row update live in /js/discount.js (AdminDiscount)
+  async function saveAccessoryDiscount(accessoryId, discount) {
+    const response = await fetch(`/admin/accessory/${accessoryId}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ accessoryDiscount: discount }),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || "Failed to update discount");
+    }
+  }
+
+  document.querySelectorAll(".discount-input").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const accessoryId = input.getAttribute("data-id");
+      const prevDiscount = input.getAttribute("data-prev");
+
+      if (!AdminDiscount.isValidDiscount(input.value)) {
+        input.value = prevDiscount;
+        showBanner(
+          "Discount must be a whole number from 0 to 90.",
+          "bg-red-500/20 text-red-400 border border-red-500/30",
+        );
+        return;
+      }
+      const newDiscount = Number(input.value);
+
+      try {
+        await saveAccessoryDiscount(accessoryId, newDiscount);
+        AdminDiscount.applySavedDiscount(input, newDiscount);
+        showBanner(
+          "Discount successfully updated!",
+          "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+        );
+      } catch (err) {
+        console.error(err);
+        input.value = prevDiscount; // Revert input
+        showBanner(
+          err.message || "Something went wrong updating discount.",
+          "bg-red-500/20 text-red-400 border border-red-500/30",
+        );
+      }
+    });
+  });
+
   function showBanner(message, cssClasses) {
     if (!statusBanner) return;
     statusBanner.className = `w-full mb-4 p-3 rounded-lg text-xs text-center font-medium ${cssClasses}`;

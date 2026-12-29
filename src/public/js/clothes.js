@@ -90,6 +90,45 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // ============================================================
+  // INLINE DISCOUNT UPDATE (same pattern as the status select)
+  // ============================================================
+  // Shared validation + row update live in /js/discount.js (AdminDiscount)
+  function saveClothDiscount(clothId, discount) {
+    return fetch("/admin/cloth/" + clothId, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clothDiscount: discount }),
+    }).then(function (res) {
+      if (!res.ok) throw new Error("Update failed");
+      return res.json();
+    });
+  }
+
+  document.querySelectorAll(".discount-input").forEach(function (input) {
+    input.addEventListener("change", function () {
+      const prevDiscount = input.dataset.prev;
+
+      if (!AdminDiscount.isValidDiscount(input.value)) {
+        input.value = prevDiscount;
+        showBanner("Discount must be a whole number from 0 to 90.", true);
+        return;
+      }
+      const newDiscount = Number(input.value);
+
+      saveClothDiscount(input.dataset.id, newDiscount)
+        .then(function () {
+          AdminDiscount.applySavedDiscount(input, newDiscount);
+          showBanner("Discount updated to " + newDiscount + "%.", false);
+        })
+        .catch(function (err) {
+          console.log("Error updating cloth discount: ", err);
+          input.value = prevDiscount;
+          showBanner("Failed to update discount. Try again.", true);
+        });
+    });
+  });
+
+  // ============================================================
   // IMAGE UPLOAD: dropzone + removable previews
   // ============================================================
   // WHY selectedFiles is a plain array, not the native FileList: FileList

@@ -24,6 +24,9 @@ import {
   AccessoryStatus,
 } from "../libs/enums/accessory.enum.js";
 
+//* Update options: return the new doc and apply schema rules (e.g. discount 0-90)
+const VALIDATED_UPDATE = { returnDocument: "after", runValidators: true } as const;
+
 class ProductService {
   private readonly clothModel: typeof ClothModel;
   private readonly accessoryModel: typeof AccessoryModel;
@@ -62,9 +65,11 @@ class ProductService {
     input: ClothUpdateInput,
   ): Promise<Cloth> {
     const objectId = shapeIntoMongooseObjectId(id);
-    const result = await this.clothModel
-      .findOneAndUpdate({ _id: objectId }, input, { returnDocument: "after" })
-      .exec();
+    const result = await this.withValidationErrors(
+      this.clothModel
+        .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
+        .exec(),
+    );
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
     return result;
@@ -99,9 +104,11 @@ class ProductService {
     input: AccessoryUpdateInput,
   ): Promise<Accessory> {
     const objectId = shapeIntoMongooseObjectId(id);
-    const result = await this.accessoryModel
-      .findOneAndUpdate({ _id: objectId }, input, { returnDocument: "after" })
-      .exec();
+    const result = await this.withValidationErrors(
+      this.accessoryModel
+        .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
+        .exec(),
+    );
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
     return result;
@@ -147,6 +154,18 @@ class ProductService {
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
     return result;
+  }
+
+  //!----- withValidationErrors -----//
+  //* Awaits an update; a schema ValidationError becomes a 400, like createNewCloth
+  private async withValidationErrors<R>(update: Promise<R>): Promise<R> {
+    try {
+      return await update;
+    } catch (err) {
+      if (err instanceof mongoose.Error.ValidationError)
+        HandleMongooseError(err);
+      throw err;
+    }
   }
 
   //* ------- SPA --------

@@ -47,6 +47,7 @@
             <th class="px-5 py-3.5 font-bold">Category</th>
             <th class="px-5 py-3.5 font-bold">Collab</th>
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
+            <th class="px-5 py-3.5 font-bold text-right">Discount</th>
             <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
             <th class="px-5 py-3.5 font-bold text-right">Status</th>
@@ -66,7 +67,12 @@
                 <%= matchedCollab ? matchedCollab.collabName : '-' %>
               </td>
 
-              <td class="px-5 py-3.5 text-right text-[var(--text-muted)]">$<%= cloth.clothPrice.toFixed(2) %></td>
+              <%- include('includes/discount-cells', {
+                id: cloth._id,
+                price: cloth.clothPrice,
+                discount: cloth.clothDiscount || 0,
+                priceColor: 'text-green-400',
+              }) %>
               <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
                 <% cloth.clothVariants.forEach(function(v, i) { %><%= v.size %>:<%= v.stock %><%= i < cloth.clothVariants.length - 1 ? ", " : "" %><% }) %>
                 <% if (cloth.clothVariants.length === 0) { %>-<% } %>
@@ -87,7 +93,7 @@
 
           <% if (clothes.length === 0) { %>
             <tr>
-              <td colspan="7" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="8" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
                 No clothes yet — add one below.
               </td>
             </tr>
@@ -109,7 +115,7 @@
       >
         <!-- NAME + PRICE + CATEGORY -->
         <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <div class="flex flex-col gap-2 text-left sm:col-span-3">
+          <div class="flex flex-col gap-2 text-left sm:col-span-2">
             <label for="clothName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Name</label>
             <input
               type="text" id="clothName" name="clothName" required
@@ -120,6 +126,13 @@
             <label for="clothPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Price</label>
             <input
               type="number" id="clothPrice" name="clothPrice" min="0" step="0.01" required
+              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            />
+          </div>
+          <div class="flex flex-col gap-2 text-left sm:col-span-1">
+            <label for="clothDiscount" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Discount %</label>
+            <input
+              type="number" id="clothDiscount" name="clothDiscount" min="0" max="90" step="1" value="0"
               class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
             />
           </div>
@@ -256,6 +269,7 @@
 
   <!-- VANTA GLOBE INITIALIZATION -->
   <script type="text/javascript" src="/js/home.js"></script>
+  <script type="text/javascript" src="/js/discount.js"></script>
   <script type="text/javascript" src="/js/clothes.js"></script>
 
 </body>
