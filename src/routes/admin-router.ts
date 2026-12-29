@@ -1,6 +1,7 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
 import productController from "../controllers/product.controller.js";
+import settingController from "../controllers/setting.controller.js";
 import makeUploader from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
@@ -85,6 +86,19 @@ adminRouter.post(
   "/collab/:id",
   adminController.verifyAdmin,
   productController.updateChosenCollab,
+);
+
+//* SETTINGS
+adminRouter.get(
+  "/settings",
+  adminController.verifyAdmin,
+  settingController.getSettingsPage,
+);
+
+adminRouter.post(
+  "/settings",
+  adminController.verifyAdmin,
+  settingController.updateSettings,
 );
 
 export default adminRouter;

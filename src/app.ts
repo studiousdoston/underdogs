@@ -12,6 +12,7 @@ import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
 import memberRouter from "./routes/user-routers.js";
 import productRouter from "./routes/product-routes.js";
+import settingRouter from "./routes/setting-router.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -91,5 +92,6 @@ app.set("view engine", "ejs");
 app.use("/admin", adminRouter);
 app.use("/member", memberRouter);
 app.use("/product", productRouter);
+app.use("/settings", settingRouter);
 
 export default app;

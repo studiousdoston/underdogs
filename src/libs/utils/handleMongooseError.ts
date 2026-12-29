@@ -9,3 +9,14 @@ export function HandleMongooseError(
     .join(" | ");
   throw new Errors(HttpCode.BAD_REQUEST, details);
 }
+
+//!----- withValidationErrors -----//
+//* Awaits a query; a schema ValidationError becomes a 400 via HandleMongooseError
+export async function withValidationErrors<R>(query: Promise<R>): Promise<R> {
+  try {
+    return await query;
+  } catch (err) {
+    if (err instanceof mongoose.Error.ValidationError) HandleMongooseError(err);
+    throw err;
+  }
+}

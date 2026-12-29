@@ -2,7 +2,10 @@ import mongoose from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Cloth, ClothInput, ClothUpdateInput } from "../libs/types/cloth.js";
 import ClothModel from "../schema/Cloth.model.js";
-import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
+import {
+  HandleMongooseError,
+  withValidationErrors,
+} from "../libs/utils/handleMongooseError.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import AccessoryModel from "../schema/Accessory.model.js";
 import {
@@ -65,7 +68,7 @@ class ProductService {
     input: ClothUpdateInput,
   ): Promise<Cloth> {
     const objectId = shapeIntoMongooseObjectId(id);
-    const result = await this.withValidationErrors(
+    const result = await withValidationErrors(
       this.clothModel
         .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
         .exec(),
@@ -104,7 +107,7 @@ class ProductService {
     input: AccessoryUpdateInput,
   ): Promise<Accessory> {
     const objectId = shapeIntoMongooseObjectId(id);
-    const result = await this.withValidationErrors(
+    const result = await withValidationErrors(
       this.accessoryModel
         .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
         .exec(),
@@ -154,18 +157,6 @@ class ProductService {
     if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
     return result;
-  }
-
-  //!----- withValidationErrors -----//
-  //* Awaits an update; a schema ValidationError becomes a 400, like createNewCloth
-  private async withValidationErrors<R>(update: Promise<R>): Promise<R> {
-    try {
-      return await update;
-    } catch (err) {
-      if (err instanceof mongoose.Error.ValidationError)
-        HandleMongooseError(err);
-      throw err;
-    }
   }
 
   //* ------- SPA --------
