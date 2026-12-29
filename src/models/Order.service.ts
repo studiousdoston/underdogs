@@ -1,4 +1,8 @@
-import mongoose, { ClientSession, UpdateWriteOpResult } from "mongoose";
+import mongoose, {
+  ClientSession,
+  HydratedDocument,
+  UpdateWriteOpResult,
+} from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import {
   AccessorySize,
@@ -122,6 +126,7 @@ class OrderService {
   }
 
   //!----- createOrderBulk -----//
+  //* Adds all items to the cart in one transaction; any error rolls everything back
   public async createOrderBulk(
     member: Member,
     items: OrderItemInput[],
@@ -130,84 +135,146 @@ class OrderService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
     }
 
-    //* 1. Find or create the member's active cart order once
-    let order = await this.orderModel
-      .findOne({ memberId: member._id, orderStatus: OrderStatus.IN_CART })
-      .exec();
+    return mongoose.connection.transaction(async (session) => {
+      const order = await this.getOrCreateCartOrder(member._id, session);
 
-    if (!order) {
-      order = await this.orderModel.create({
-        memberId: member._id,
-        orderStatus: OrderStatus.IN_CART,
-        orderTotal: 0,
-        orderDelivery: 0,
-      });
+      for (const input of items) {
+        const product = await this.findAvailableProduct(input, session);
+        await this.addItemToOrder(order._id, input, product, session);
+      }
+
+      return this.updateOrderTotal(order, session);
+    });
+  }
+
+  //!----- getOrCreateCartOrder -----//
+  //* Returns the member's IN_CART order, creating an empty one if needed
+  private async getOrCreateCartOrder(
+    memberId: Member["_id"],
+    session: ClientSession,
+  ): Promise<HydratedDocument<Order>> {
+    const order = await this.orderModel
+      .findOne({ memberId, orderStatus: OrderStatus.IN_CART })
+      .session(session)
+      .exec();
+    if (order) return order;
+
+    const [newOrder] = await this.orderModel.create(
+      [
+        {
+          memberId,
+          orderStatus: OrderStatus.IN_CART,
+          orderTotal: 0,
+          orderDelivery: 0,
+        },
+      ],
+      { session },
+    );
+    return newOrder;
+  }
+
+  //!----- findAvailableProduct -----//
+  //* Finds an ACTIVE product whose size has enough stock; returns its name and price
+  private async findAvailableProduct(
+    input: OrderItemInput,
+    session: ClientSession,
+  ): Promise<{ name: string; price: number }> {
+    const productObjectId = shapeIntoMongooseObjectId(input.productId);
+
+    const product: Cloth | Accessory | null =
+      input.itemType === ItemType.CLOTH
+        ? await this.clothModel
+            .findOne({ _id: productObjectId, clothStatus: ClothStatus.ACTIVE })
+            .session(session)
+            .lean()
+            .exec()
+        : await this.accessoryModel
+            .findOne({
+              _id: productObjectId,
+              accessoryStatus: AccessoryStatus.ACTIVE,
+            })
+            .session(session)
+            .lean()
+            .exec();
+    if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    const name =
+      "clothName" in product ? product.clothName : product.accessoryName;
+    const price =
+      "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
+    const variants: { size: string; stock: number }[] =
+      "clothVariants" in product
+        ? product.clothVariants
+        : product.accessoryVariants;
+
+    const matchedVariant = variants.find((v) => v.size === input.itemSize);
+    if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
+      throw new Errors(
+        HttpCode.BAD_REQUEST,
+        `${name} (${input.itemSize}) is not available in this quantity`,
+      );
     }
 
-    //* 2. Validate + upsert each item
-    for (const input of items) {
-      const productObjectId = shapeIntoMongooseObjectId(input.productId);
+    return { name, price };
+  }
 
-      let product: Cloth | Accessory | null = null;
-      if (input.itemType === ItemType.CLOTH) {
-        product = await this.clothModel.findById(productObjectId).lean().exec();
-      } else {
-        product = await this.accessoryModel
-          .findById(productObjectId)
-          .lean()
-          .exec();
-      }
-      if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+  //!----- addItemToOrder -----//
+  //* Bumps the quantity if this product + size is already in the order, else adds it
+  private async addItemToOrder(
+    orderId: Order["_id"],
+    input: OrderItemInput,
+    product: { name: string; price: number },
+    session: ClientSession,
+  ): Promise<void> {
+    const productObjectId = shapeIntoMongooseObjectId(input.productId);
 
-      const variants =
-        "clothVariants" in product
-          ? product.clothVariants
-          : product.accessoryVariants;
-      const matchedVariant = (
-        variants as { size: string; stock: number }[]
-      ).find((v) => v.size === input.itemSize);
-      if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
-        throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
-      }
+    const existingItem = await this.orderItemModel
+      .findOne({
+        orderId,
+        productId: productObjectId,
+        itemSize: input.itemSize,
+      })
+      .session(session)
+      .exec();
 
-      const price =
-        "clothPrice" in product ? product.clothPrice : product.accessoryPrice;
-      const name =
-        "clothName" in product ? product.clothName : product.accessoryName;
+    if (existingItem) {
+      existingItem.itemQuantity += input.itemQuantity;
+      await existingItem.save({ session });
+      return;
+    }
 
-      const existingItem = await this.orderItemModel
-        .findOne({
-          orderId: order._id,
-          productId: productObjectId,
-          itemSize: input.itemSize,
-        })
-        .exec();
-
-      if (existingItem) {
-        existingItem.itemQuantity += input.itemQuantity;
-        await existingItem.save();
-      } else {
-        await this.orderItemModel.create({
-          orderId: order._id,
+    await this.orderItemModel.create(
+      [
+        {
+          orderId,
           productId: productObjectId,
           itemType: input.itemType,
           itemSize: input.itemSize,
           itemQuantity: input.itemQuantity,
-          itemPriceAtPurchase: price,
-          itemName: name,
-        });
-      }
-    }
+          itemPriceAtPurchase: product.price,
+          itemName: product.name,
+        },
+      ],
+      { session },
+    );
+  }
 
-    //* 3. Recalculate total once, from all items
+  //!----- updateOrderTotal -----//
+  //* Recalculates the total from all items and returns the order with its items
+  private async updateOrderTotal(
+    order: HydratedDocument<Order>,
+    session: ClientSession,
+  ): Promise<Order & { items: OrderItem[] }> {
     const allItems = await this.orderItemModel
       .find({ orderId: order._id })
+      .session(session)
       .exec();
+
     order.orderTotal = allItems.reduce(
       (sum, i) => sum + i.itemPriceAtPurchase * i.itemQuantity,
       0,
     );
-    await order.save();
+    await order.save({ session });
 
     return { ...order.toObject(), items: allItems };
   }
