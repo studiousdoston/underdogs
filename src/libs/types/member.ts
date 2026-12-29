@@ -2,6 +2,7 @@ import { Session } from "express-session";
 import { Request } from "express";
 import { MemberStatus, MemberType } from "../enums/member.enum.js";
 import { ObjectId } from "mongoose";
+import { MemberAddress } from "./address.js";
 export interface Member {
   _id: ObjectId;
   memberType: MemberType;
@@ -11,6 +12,7 @@ export interface Member {
   memberEmail: string;
   memberPassword?: string;
   memberAddress?: string;
+  memberAddresses?: MemberAddress[];
   memberDescription?: string;
   memberImage?: string;
   memberPoints: number;

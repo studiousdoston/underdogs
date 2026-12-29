@@ -1,6 +1,7 @@
 import { Router } from "express";
 import memberController from "../controllers/member.controller.js";
 import orderController from "../controllers/order.controller.js";
+import addressController from "../controllers/address.controller.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { HttpCode } from "../libs/Errors.js";
 
@@ -16,6 +17,33 @@ memberRouter.post(
   "/logout",
   memberController.verifyMember,
   memberController.logout,
+);
+
+//* ADDRESS (registered before GET /:id, so "addresses" isn't read as an order id)
+memberRouter.get(
+  "/addresses",
+  memberController.verifyMember,
+  addressController.getAddresses,
+);
+memberRouter.post(
+  "/addresses",
+  memberController.verifyMember,
+  addressController.addAddress,
+);
+memberRouter.patch(
+  "/addresses/:addressId",
+  memberController.verifyMember,
+  addressController.updateAddress,
+);
+memberRouter.delete(
+  "/addresses/:addressId",
+  memberController.verifyMember,
+  addressController.deleteAddress,
+);
+memberRouter.patch(
+  "/addresses/:addressId/default",
+  memberController.verifyMember,
+  addressController.setDefaultAddress,
 );
 
 //* ORDER
