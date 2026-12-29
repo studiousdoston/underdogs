@@ -43,6 +43,10 @@ const orderSchema = new Schema<Order>(
       type: orderAddressSchema,
       required: false,
     },
+    orderPaidAt: {
+      type: Date,
+      required: false,
+    },
   },
   {
     timestamps: true,

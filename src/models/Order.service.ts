@@ -461,7 +461,7 @@ class OrderService {
   }
 
   //!----- markOrderAsPaid -----//
-  //* IN_CART -> PAID and saves the address copy in one query, so the same order can't be paid twice
+  //* IN_CART -> PAID, saves the address copy and payment time in one query, so the same order can't be paid twice
   private async markOrderAsPaid(
     orderId: string,
     memberId: string,
@@ -475,7 +475,11 @@ class OrderService {
           memberId: shapeIntoMongooseObjectId(memberId),
           orderStatus: OrderStatus.IN_CART,
         },
-        { orderStatus: OrderStatus.PAID, orderAddress: address },
+        {
+          orderStatus: OrderStatus.PAID,
+          orderAddress: address,
+          orderPaidAt: new Date(),
+        },
         { returnDocument: "after", session },
       )
       .exec();
