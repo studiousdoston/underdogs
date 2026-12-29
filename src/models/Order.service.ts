@@ -1,6 +1,10 @@
+import mongoose, { ClientSession, UpdateWriteOpResult } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
-import { AccessorySize } from "../libs/enums/accessory.enum.js";
-import { ClothSize } from "../libs/enums/cloth.enum.js";
+import {
+  AccessorySize,
+  AccessoryStatus,
+} from "../libs/enums/accessory.enum.js";
+import { ClothSize, ClothStatus } from "../libs/enums/cloth.enum.js";
 import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Accessory } from "../libs/types/accessory.js";
@@ -269,62 +273,135 @@ class OrderService {
   }
 
   //!----- payOrder -----//
+  //* Pays an order in one transaction; any error rolls everything back
   public async payOrder(orderId: string, memberId: string): Promise<Order> {
-    const orderObjectId = shapeIntoMongooseObjectId(orderId);
-    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+    return mongoose.connection.transaction(async (session) => {
+      const order = await this.markOrderAsPaid(orderId, memberId, session);
+      const items = await this.getItemsToPay(orderId, session);
 
+      for (const item of items) {
+        await this.reduceStock(item, session);
+      }
+
+      return order;
+    });
+  }
+
+  //!----- markOrderAsPaid -----//
+  //* IN_CART -> PAID in one query, so the same order can't be paid twice
+  private async markOrderAsPaid(
+    orderId: string,
+    memberId: string,
+    session: ClientSession,
+  ): Promise<Order> {
     const order = await this.orderModel
-      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .findOneAndUpdate(
+        {
+          _id: shapeIntoMongooseObjectId(orderId),
+          memberId: shapeIntoMongooseObjectId(memberId),
+          orderStatus: OrderStatus.IN_CART,
+        },
+        { orderStatus: OrderStatus.PAID },
+        { returnDocument: "after", session },
+      )
       .exec();
-    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    if (order.orderStatus !== OrderStatus.IN_CART) {
+    if (!order) {
       throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
     }
-
-    const items = await this.orderItemModel
-      .find({ orderId: orderObjectId })
-      .exec();
-
-    await Promise.all(
-      items.map((item) => {
-        if (item.itemType === ItemType.CLOTH) {
-          return this.clothModel
-            .updateOne(
-              {
-                _id: item.productId,
-                "clothVariants.size": item.itemSize as unknown as ClothSize,
-              },
-              {
-                $inc: {
-                  clothSoldNum: item.itemQuantity,
-                  "clothVariants.$.stock": -item.itemQuantity,
-                },
-              },
-            )
-            .exec();
-        }
-
-        return this.accessoryModel
-          .updateOne(
-            {
-              _id: item.productId,
-              "accessoryVariants.size":
-                item.itemSize as unknown as AccessorySize,
-            },
-            {
-              $inc: {
-                accessorySoldNum: item.itemQuantity,
-                "accessoryVariants.$.stock": -item.itemQuantity,
-              },
-            },
-          )
-          .exec();
-      }),
-    );
-
-    order.orderStatus = OrderStatus.PAID;
-    await order.save();
     return order;
+  }
+
+  //!----- getItemsToPay -----//
+  //* Loads the order's items; an empty order can't be paid
+  private async getItemsToPay(
+    orderId: string,
+    session: ClientSession,
+  ): Promise<OrderItem[]> {
+    const items = await this.orderItemModel
+      .find({ orderId: shapeIntoMongooseObjectId(orderId) })
+      .session(session)
+      .exec();
+    if (!items.length) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+    return items;
+  }
+
+  //!----- reduceStock -----//
+  //* Reduces stock for one item; fails if the size doesn't have enough left
+  private async reduceStock(
+    item: OrderItem,
+    session: ClientSession,
+  ): Promise<void> {
+    const result =
+      item.itemType === ItemType.CLOTH
+        ? await this.reduceClothStock(item, session)
+        : await this.reduceAccessoryStock(item, session);
+
+    if (result.modifiedCount === 0) {
+      throw new Errors(
+        HttpCode.BAD_REQUEST,
+        `${item.itemName} (${item.itemSize}) is not available in this quantity`,
+      );
+    }
+  }
+
+  //!----- reduceClothStock -----//
+  //* Matches only an ACTIVE cloth whose size has enough stock
+  private async reduceClothStock(
+    item: OrderItem,
+    session: ClientSession,
+  ): Promise<UpdateWriteOpResult> {
+    return this.clothModel
+      .updateOne(
+        {
+          _id: item.productId,
+          clothStatus: ClothStatus.ACTIVE,
+          clothVariants: {
+            $elemMatch: {
+              size: item.itemSize as unknown as ClothSize,
+              stock: { $gte: item.itemQuantity },
+            },
+          },
+        },
+        {
+          $inc: {
+            clothSoldNum: item.itemQuantity,
+            "clothVariants.$.stock": -item.itemQuantity,
+          },
+        },
+        { session },
+      )
+      .exec();
+  }
+
+  //!----- reduceAccessoryStock -----//
+  //* Matches only an ACTIVE accessory whose size has enough stock
+  private async reduceAccessoryStock(
+    item: OrderItem,
+    session: ClientSession,
+  ): Promise<UpdateWriteOpResult> {
+    return this.accessoryModel
+      .updateOne(
+        {
+          _id: item.productId,
+          accessoryStatus: AccessoryStatus.ACTIVE,
+          accessoryVariants: {
+            $elemMatch: {
+              size: item.itemSize as unknown as AccessorySize,
+              stock: { $gte: item.itemQuantity },
+            },
+          },
+        },
+        {
+          $inc: {
+            accessorySoldNum: item.itemQuantity,
+            "accessoryVariants.$.stock": -item.itemQuantity,
+          },
+        },
+        { session },
+      )
+      .exec();
   }
 
   //!----- cancelOrder -----//
