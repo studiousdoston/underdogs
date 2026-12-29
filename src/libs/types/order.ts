@@ -12,6 +12,7 @@ export interface OrderItem {
   itemPriceAtPurchase: number; // price actually paid per item, after discount
   itemOriginalPrice?: number; // missing on old order items
   itemDiscount?: number; // missing on old order items
+  itemImage?: string; // first product image; missing if the product had none
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,8 +24,16 @@ export interface Order {
   orderTotal: number;
   orderDelivery: number;
   orderLocation?: string;
+  orderAddress?: OrderAddress; // copy of the delivery address, saved on payment
   createdAt: Date;
   updatedAt: Date;
+}
+
+//* Delivery address copied onto the order (no _id, no isDefault)
+export interface OrderAddress {
+  postalCode: string;
+  address: string;
+  addressDetail?: string;
 }
 
 export interface OrderInquiry {
@@ -50,4 +59,5 @@ export interface AvailableProduct {
   price: number; // discounted price
   originalPrice: number;
   discount: number;
+  image?: string; // first product image, as the product stores it
 }

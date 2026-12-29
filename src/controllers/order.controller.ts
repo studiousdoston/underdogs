@@ -89,9 +89,12 @@ const orderController: T = {
         throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
 
       const { id } = req.params;
+      const { addressId } = req.body ?? {};
+      //* addressId is checked in the service against this member's own addresses
       const result = await orderService.payOrder(
         id as string,
         memberId.toString(),
+        addressId,
       );
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {

@@ -23,6 +23,25 @@ class AddressService {
     return this.findAddresses(memberId);
   }
 
+  //!----- getAddress -----//
+  //* One of the member's own addresses, or null (also for ids that aren't valid ObjectIds)
+  public async getAddress(
+    memberId: string,
+    addressId: string,
+    session?: ClientSession,
+  ): Promise<MemberAddress | null> {
+    if (!mongoose.isValidObjectId(addressId)) return null;
+
+    const member = await this.memberModel
+      .findOne(this.addressFilter(memberId, addressId))
+      .select({ "memberAddresses.$": 1 })
+      .session(session ?? null)
+      .lean()
+      .exec();
+
+    return member?.memberAddresses?.[0] ?? null;
+  }
+
   //!----- addAddress -----//
   //* Adds an address (limit checked in the same update); the first one becomes the default
   public async addAddress(

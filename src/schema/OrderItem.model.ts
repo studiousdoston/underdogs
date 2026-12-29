@@ -44,6 +44,10 @@ const orderItemSchema = new Schema<OrderItem>(
       max: 90,
       required: false,
     },
+    itemImage: {
+      type: String,
+      required: false,
+    },
     itemName: {
       type: String,
       required: true,

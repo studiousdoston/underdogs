@@ -17,6 +17,7 @@ import { Member } from "../libs/types/member.js";
 import {
   AvailableProduct,
   Order,
+  OrderAddress,
   OrderInquiry,
   OrderItem,
   OrderItemInput,
@@ -31,10 +32,12 @@ import {
   roundPrice,
 } from "../libs/utils/price.js";
 import SettingService from "./Setting.service.js";
+import AddressService from "./Address.service.js";
 
-type CurrentPrice = Omit<AvailableProduct, "name">;
+type CurrentPrice = Omit<AvailableProduct, "name" | "image">;
 
 const PRICES_CHANGED = "Prices have changed. Please refresh to see the new total.";
+const CHOOSE_ADDRESS = "Please choose a delivery address.";
 
 class OrderService {
   private readonly orderModel: typeof OrderModel;
@@ -42,6 +45,7 @@ class OrderService {
   private readonly clothModel: typeof ClothModel;
   private readonly accessoryModel: typeof AccessoryModel;
   private readonly settingService: SettingService;
+  private readonly addressService: AddressService;
 
   constructor() {
     this.orderModel = OrderModel;
@@ -49,6 +53,7 @@ class OrderService {
     this.clothModel = ClothModel;
     this.accessoryModel = AccessoryModel;
     this.settingService = new SettingService();
+    this.addressService = new AddressService();
   }
   //!----- createOrder -----//
   //* Single-item add to cart; reuses createOrderBulk so both share price rules
@@ -150,7 +155,19 @@ class OrderService {
       );
     }
 
-    return { name, ...this.getPriceInfo(product) };
+    return {
+      name,
+      image: this.getFirstImage(product),
+      ...this.getPriceInfo(product),
+    };
+  }
+
+  //!----- getFirstImage -----//
+  //* First product image as stored on the product, or undefined if it has none
+  private getFirstImage(product: Cloth | Accessory): string | undefined {
+    const images =
+      "clothImages" in product ? product.clothImages : product.accessoryImages;
+    return images?.[0];
   }
 
   //!----- getPriceInfo -----//
@@ -224,6 +241,7 @@ class OrderService {
       existingItem.itemPriceAtPurchase = product.price;
       existingItem.itemOriginalPrice = product.originalPrice;
       existingItem.itemDiscount = product.discount;
+      existingItem.itemImage = product.image;
       await existingItem.save({ session });
       return;
     }
@@ -240,6 +258,7 @@ class OrderService {
           itemOriginalPrice: product.originalPrice,
           itemDiscount: product.discount,
           itemName: product.name,
+          itemImage: product.image,
         },
       ],
       { session },
@@ -396,9 +415,19 @@ class OrderService {
 
   //!----- payOrder -----//
   //* Pays an order in one transaction; any error rolls everything back
-  public async payOrder(orderId: string, memberId: string): Promise<Order> {
+  public async payOrder(
+    orderId: string,
+    memberId: string,
+    addressId: unknown,
+  ): Promise<Order> {
     return mongoose.connection.transaction(async (session) => {
-      const order = await this.markOrderAsPaid(orderId, memberId, session);
+      const address = await this.getDeliveryAddress(memberId, addressId, session);
+      const order = await this.markOrderAsPaid(
+        orderId,
+        memberId,
+        address,
+        session,
+      );
       const items = await this.getItemsToPay(orderId, session);
       await this.ensurePricesUnchanged(items, session);
       await this.ensureShippingUnchanged(order);
@@ -411,11 +440,32 @@ class OrderService {
     });
   }
 
+  //!----- getDeliveryAddress -----//
+  //* Copy of one of the member's addresses; the same 400 for missing, invalid or someone else's id
+  private async getDeliveryAddress(
+    memberId: string,
+    addressId: unknown,
+    session: ClientSession,
+  ): Promise<OrderAddress> {
+    const address =
+      typeof addressId === "string"
+        ? await this.addressService.getAddress(memberId, addressId, session)
+        : null;
+    if (!address) throw new Errors(HttpCode.BAD_REQUEST, CHOOSE_ADDRESS);
+
+    return {
+      postalCode: address.postalCode,
+      address: address.address,
+      addressDetail: address.addressDetail,
+    };
+  }
+
   //!----- markOrderAsPaid -----//
-  //* IN_CART -> PAID in one query, so the same order can't be paid twice
+  //* IN_CART -> PAID and saves the address copy in one query, so the same order can't be paid twice
   private async markOrderAsPaid(
     orderId: string,
     memberId: string,
+    address: OrderAddress,
     session: ClientSession,
   ): Promise<Order> {
     const order = await this.orderModel
@@ -425,7 +475,7 @@ class OrderService {
           memberId: shapeIntoMongooseObjectId(memberId),
           orderStatus: OrderStatus.IN_CART,
         },
-        { orderStatus: OrderStatus.PAID },
+        { orderStatus: OrderStatus.PAID, orderAddress: address },
         { returnDocument: "after", session },
       )
       .exec();

@@ -1,6 +1,16 @@
 import mongoose, { Schema } from "mongoose";
 import { OrderStatus } from "../libs/enums/order.enum.js";
-import { Order } from "../libs/types/order.js";
+import { Order, OrderAddress } from "../libs/types/order.js";
+
+//* Copy of the member's address at payment time; no _id of its own
+const orderAddressSchema = new Schema<OrderAddress>(
+  {
+    postalCode: { type: String, required: true },
+    address: { type: String, required: true },
+    addressDetail: { type: String, required: false },
+  },
+  { _id: false },
+);
 
 const orderSchema = new Schema<Order>(
   {
@@ -27,6 +37,10 @@ const orderSchema = new Schema<Order>(
     },
     orderLocation: {
       type: String,
+      required: false,
+    },
+    orderAddress: {
+      type: orderAddressSchema,
       required: false,
     },
   },
