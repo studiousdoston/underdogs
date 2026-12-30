@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import Errors, { HttpCode } from "../libs/Errors.js";
+import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import {
   SessionRequest,
@@ -87,7 +87,9 @@ const memberController: T = {
       req.member = req.session.member;
       next();
     } else {
-      res.status(HttpCode.UNAUTHORIZED).json(Errors.standard);
+      res
+        .status(HttpCode.UNAUTHORIZED)
+        .json(new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED));
     }
   },
 };
