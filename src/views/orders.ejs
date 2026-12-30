@@ -35,7 +35,12 @@
   <main class="flex-1 px-6 py-10 max-w-7xl mx-auto w-full">
 
     <div class="mb-6">
-      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Orders</h1>
+      <% if (memberId) { %>
+        <h1 class="text-3xl font-black tracking-widest text-white break-words"><span class="uppercase">Orders of</span> <%= customerNick ?? "Deleted user" %></h1>
+        <a href="/admin/order/all" class="inline-block mt-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white transition-colors">Show all orders</a>
+      <% } else { %>
+        <h1 class="text-3xl font-black uppercase tracking-widest text-white">Orders</h1>
+      <% } %>
     </div>
 
     <!-- FILTERS (changing the filter goes back to page 1) -->
@@ -43,7 +48,7 @@
       <% filters.forEach(function(filter) { %>
         <% const isCurrent = filter.status === orderStatus; %>
         <a
-          href="<%= format.ordersPageUrl(filter.status, 1, limit) %>"
+          href="<%= format.ordersPageUrl(filter.status, 1, limit, memberId) %>"
           class="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-colors <%= isCurrent ? "text-white border-transparent" : "text-[var(--text-muted)] border-[var(--border-glass)] hover:text-white" %>"
           style="<%= isCurrent ? "background: var(--accent);" : "" %>"
           <%= isCurrent ? 'aria-current=page' : '' %>
@@ -107,13 +112,13 @@
       <!-- ================= PAGING ================= -->
       <nav class="flex items-center justify-center gap-6 mt-8 text-xs font-bold uppercase tracking-wider" aria-label="Pages">
         <% if (page > 1) { %>
-          <a href="<%= format.ordersPageUrl(orderStatus, page - 1, limit) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">&larr; Previous</a>
+          <a href="<%= format.ordersPageUrl(orderStatus, page - 1, limit, memberId) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">&larr; Previous</a>
         <% } else { %>
           <span class="text-white/20">&larr; Previous</span>
         <% } %>
         <span class="text-[var(--text-muted)]">Page <%= page %> of <%= totalPages %></span>
         <% if (page < totalPages) { %>
-          <a href="<%= format.ordersPageUrl(orderStatus, page + 1, limit) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">Next &rarr;</a>
+          <a href="<%= format.ordersPageUrl(orderStatus, page + 1, limit, memberId) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">Next &rarr;</a>
         <% } else { %>
           <span class="text-white/20">Next &rarr;</span>
         <% } %>

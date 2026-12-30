@@ -45,7 +45,7 @@
           <% users.forEach(function(user, index) { %>
             <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
               <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= index + 1 %></td>
-              <td class="px-5 py-3.5 font-semibold text-white"><%= user.memberNick %></td>
+              <td class="px-5 py-3.5 font-semibold text-white"><a href="/admin/user/<%= user._id %>" class="hover:text-[var(--accent)] transition-colors"><%= user.memberNick %></a></td>
               <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= user.memberPhone || "-" %></td>
               <td class="px-5 py-3.5 text-right">
                 <!--
@@ -87,43 +87,13 @@
   <!-- VANTA GLOBE INITIALIZATION -->
   <script type="text/javascript" src="/js/home.js"></script>
 
+  <!-- STATUS REQUEST + BANNER (shared with the customer page) -->
+  <script type="text/javascript" src="/js/member-status.js"></script>
+
   <!-- INLINE STATUS EDIT LOGIC -->
   <script>
     // WHY vanilla JS here: this page has no build step / bundler in play,
     // just plain EJS + a script tag, so no imports, no framework.
-
-    function showBanner(message, isError) {
-      const banner = document.getElementById("status-banner");
-      banner.textContent = message;
-      banner.classList.remove("hidden", "bg-green-500/10", "border-green-500/30", "text-green-400", "bg-red-500/10", "border-red-500/30", "text-red-400");
-      banner.classList.add("border");
-      if (isError) {
-        banner.classList.add("bg-red-500/10", "border-red-500/30", "text-red-400");
-      } else {
-        banner.classList.add("bg-green-500/10", "border-green-500/30", "text-green-400");
-      }
-      // WHY auto-hide: this is a lightweight confirmation, not something
-      // that needs to sit on screen — it'd clutter the page if it stacked.
-      setTimeout(function () {
-        banner.classList.add("hidden");
-      }, 2500);
-    }
-
-    // WHY the JSON check: verifyAdmin answers with HTML when the session has ended.
-    // The backend reads only _id and memberStatus; its error message goes to the banner.
-    async function postStatus(memberId, memberStatus) {
-      const response = await fetch("/admin/user/edit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ _id: memberId, memberStatus: memberStatus }),
-      });
-
-      const isJson = (response.headers.get("Content-Type") || "").includes("application/json");
-      if (!isJson) throw new Error("Please log in again.");
-
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
-    }
 
     document.querySelectorAll(".status-select").forEach(function (select) {
       select.addEventListener("change", function () {
@@ -143,7 +113,7 @@
           }
         }
 
-        postStatus(memberId, newStatus)
+        postMemberStatus(memberId, newStatus)
           .then(function () {
             select.dataset.prev = newStatus; // lock in the new baseline
             showBanner("Status updated to " + newStatus + ".", false);

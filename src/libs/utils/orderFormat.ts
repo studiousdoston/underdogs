@@ -1,8 +1,10 @@
 import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
 import { ItemSize, OrderStatus } from "../enums/order.enum.js";
 import { Order, OrderAddress, OrderItem } from "../types/order.js";
+import { Product } from "../types/product.js";
+import { getDiscountedPrice } from "./price.js";
 
-//* Display helpers for the admin orders page; passed to EJS as `format`
+//* Display helpers for the admin orders page and customer page; passed to EJS as `format`
 
 export const DEFAULT_PAGE_SIZE = 10;
 
@@ -29,10 +31,14 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   [OrderStatus.CANCELLED]: "bg-white/10 text-gray-400 border-white/15",
 };
 
+//!----- formatDate -----//
+//* Like "30 Dec 2026" (Seoul time)
+const formatDate = (date: Date): string => ORDER_DATE.format(new Date(date));
+
 //!----- formatOrderDate -----//
-//* Payment date, or the creation date for older orders, like "30 Dec 2026" (Seoul time)
+//* Payment date, or the creation date for older orders
 const formatOrderDate = (order: Order): string =>
-  ORDER_DATE.format(new Date(order.orderPaidAt ?? order.createdAt));
+  formatDate(order.orderPaidAt ?? order.createdAt);
 
 //!----- formatOrderNumber -----//
 //* "#" + last 6 characters of the id, in capitals
@@ -88,14 +94,27 @@ const addressLines = (address: OrderAddress): string[] =>
 const imageUrl = (path: string): string =>
   /^(https?:)?\//.test(path) ? path : `/${path}`;
 
+//!----- productName -----//
+const productName = (product: Product): string =>
+  "clothName" in product ? product.clothName : product.accessoryName;
+
+//!----- productPrice -----//
+//* What customers pay now, with the discount
+const productPrice = (product: Product): number =>
+  "clothName" in product
+    ? getDiscountedPrice(product.clothPrice, product.clothDiscount)
+    : getDiscountedPrice(product.accessoryPrice, product.accessoryDiscount);
+
 //!----- ordersPageUrl -----//
-//* Link to one page of the list; keeps the status filter, and a limit other than the default 10
+//* Link to one page of the list; keeps the status and customer filters, and a limit other than the default 10
 const ordersPageUrl = (
   status: OrderStatus | undefined,
   page: number,
   limit = DEFAULT_PAGE_SIZE,
+  memberId?: string,
 ): string => {
   const params = new URLSearchParams();
+  if (memberId) params.set("memberId", memberId);
   if (status) params.set("orderStatus", status);
   if (page > 1) params.set("page", String(page));
   if (limit !== DEFAULT_PAGE_SIZE) params.set("limit", String(limit));
@@ -103,7 +122,18 @@ const ordersPageUrl = (
   return query ? `/admin/order/all?${query}` : "/admin/order/all";
 };
 
+//!----- customerOrdersUrl -----//
+//* All orders of one customer; with an orderId, orders.js selects that order
+const customerOrdersUrl = (
+  memberId: Order["memberId"],
+  orderId?: Order["_id"],
+): string => {
+  const url = ordersPageUrl(undefined, 1, undefined, memberId.toString());
+  return orderId ? `${url}#order-${orderId}` : url;
+};
+
 const orderFormat = {
+  formatDate,
   formatOrderDate,
   formatOrderNumber,
   formatMoney,
@@ -115,7 +145,10 @@ const orderFormat = {
   orderGrandTotal,
   addressLines,
   imageUrl,
+  productName,
+  productPrice,
   ordersPageUrl,
+  customerOrdersUrl,
 };
 
 export default orderFormat;

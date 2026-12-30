@@ -61,7 +61,19 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `POST /admin/user/edit` gets `{ _id, memberStatus }` and saves only `memberStatus`; every other field in the body is ignored.
   `MemberService.updateMemberStatus` checks both values: an invalid id or status is 400.
 - It works only for customers. The check (`memberType: USER`) is part of the update itself, so an admin account is a 404 like an unknown id.
-- `users.ejs` shows the backend's error message in the banner. An HTML answer means the admin session has ended ("Please log in again.").
+- `users.ejs` and the customer page show the backend's error message in the banner. An HTML answer means the admin session has ended ("Please log in again.").
+
+## Customer page (admin)
+- `GET /admin/user/:id` (after `/user/all`): one customer (`MemberService.getCustomer`, `memberType: USER` only, loads only the fields it shows).
+  An invalid or unknown id, or an admin account, redirects to `/admin/user/all`.
+- `loadCustomerSections` in `admin.controller.ts` loads all sections in parallel. `customer.ejs` has one include per section
+  (`customer-profile`, `-orders`, `-addresses`, `-likes`). A new section = one more load there and one include (reviews: below the orders).
+- Orders: `AdminOrderService.getAllOrders` with a `memberId`, so the same visible orders as the orders page. `getTotalSpent` sums
+  `orderTotal + orderDelivery` of PAID and DELIVERED orders. `aggregate()` doesn't cast strings: `memberId` must be an ObjectId there.
+- Likes: only products on sale (`LikeService.getLikedProducts`), so the count can be lower than all saved likes.
+- `/admin/order/all?memberId=...` filters the list, the button counts and the paging; an invalid id is ignored. A valid id without
+  a member shows "Orders of Deleted user". Build links with `ordersPageUrl` / `customerOrdersUrl` in `orderFormat.ts`, they keep the filter.
+- `public/js/member-status.js` has the status request and the banner for both `users.ejs` and `customer.js`.
 
 ## Ending logins and deleting the account
 - `verifyMember` loads the member from the database on every request (`MemberService.verifyLogin`); `req.member` is always fresh and has no password.

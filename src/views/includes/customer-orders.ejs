@@ -1,0 +1,43 @@
+<%# Newest orders of one customer. Locals: customer, orders, total (all visible orders), totalSpent, format %>
+<section class="glass-card rounded-2xl p-6 shadow-2xl" aria-label="Orders">
+  <div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+    <h2 class="text-lg font-black uppercase tracking-widest text-white">Orders (<%= total %>)</h2>
+    <p class="text-sm text-[var(--text-muted)]">Total spent <span class="text-white font-bold"><%= format.formatMoney(totalSpent) %></span></p>
+  </div>
+
+  <% if (orders.length === 0) { %>
+    <p class="text-sm text-[var(--text-muted)]">This customer has no orders yet.</p>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead>
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+            <th class="pr-4 py-3 font-bold">Paid on</th>
+            <th class="px-4 py-3 font-bold">Order</th>
+            <th class="px-4 py-3 font-bold text-right">Items</th>
+            <th class="px-4 py-3 font-bold text-right">Total</th>
+            <th class="pl-4 py-3 font-bold text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach(function(order) { %>
+            <tr class="border-b" style="border-color: var(--border-glass);">
+              <td class="pr-4 py-3 text-[var(--text-muted)] whitespace-nowrap"><%= format.formatOrderDate(order) %></td>
+              <td class="px-4 py-3 font-semibold text-white whitespace-nowrap">
+                <a href="<%= format.customerOrdersUrl(customer._id, order._id) %>" class="hover:text-[var(--accent)] transition-colors"><%= format.formatOrderNumber(order._id) %></a>
+              </td>
+              <td class="px-4 py-3 text-right text-[var(--text-muted)]"><%= format.countItems(order.items) %></td>
+              <td class="px-4 py-3 text-right text-white whitespace-nowrap"><%= format.formatMoney(format.orderGrandTotal(order)) %></td>
+              <td class="pl-4 py-3 text-right"><%- include('order-status', { status: order.orderStatus, format }) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (total > orders.length) { %>
+      <a href="<%= format.customerOrdersUrl(customer._id) %>" class="inline-block mt-4 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white transition-colors">See all orders &rarr;</a>
+    <% } %>
+  <% } %>
+
+  <p class="text-xs text-[var(--text-muted)] mt-4">Cancelled orders are not counted in the total spent.</p>
+</section>

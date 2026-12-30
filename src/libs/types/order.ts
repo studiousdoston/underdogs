@@ -47,11 +47,13 @@ export interface OrderInquiry {
   orderStatus: OrderStatus;
 }
 
-//* Admin orders list: orderStatus is already checked against the allowed values
+//* Admin orders list: orderStatus is already checked against the allowed values,
+//* memberId is a valid id (only this customer's orders)
 export interface AdminOrderInquiry {
   page: number;
   limit: number;
   orderStatus?: OrderStatus;
+  memberId?: string;
 }
 
 //* Admin orders list row: the order, its items and the customer's nick (null if the member is gone)

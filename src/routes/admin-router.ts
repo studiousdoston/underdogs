@@ -24,6 +24,12 @@ adminRouter.get(
   adminController.getUsers,
 );
 
+adminRouter.get(
+  "/user/:id",
+  adminController.verifyAdmin,
+  adminController.getCustomerPage,
+);
+
 adminRouter.post(
   "/user/edit",
   adminController.verifyAdmin,

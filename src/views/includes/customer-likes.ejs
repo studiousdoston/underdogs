@@ -1,0 +1,17 @@
+<%# Newest liked products on sale. Locals: products, total (all liked products on sale), format %>
+<section class="glass-card rounded-2xl p-6 shadow-2xl" aria-label="Likes">
+  <h2 class="text-lg font-black uppercase tracking-widest text-white mb-4">Likes (<%= total %>)</h2>
+
+  <% if (products.length === 0) { %>
+    <p class="text-sm text-[var(--text-muted)]">No liked products.</p>
+  <% } else { %>
+    <ul class="flex flex-col gap-2 text-sm">
+      <% products.forEach(function(product) { %>
+        <li class="flex justify-between gap-4">
+          <span class="text-white min-w-0 break-words"><%= format.productName(product) %></span>
+          <span class="text-[var(--text-muted)] whitespace-nowrap"><%= format.formatMoney(format.productPrice(product)) %></span>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>

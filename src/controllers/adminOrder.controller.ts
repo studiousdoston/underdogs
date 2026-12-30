@@ -4,6 +4,7 @@ import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { AdminOrderInquiry } from "../libs/types/order.js";
+import { isObjectIdText } from "../libs/utils/objectId.js";
 import orderFormat, { DEFAULT_PAGE_SIZE } from "../libs/utils/orderFormat.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 
@@ -26,11 +27,13 @@ const toPositiveInt = (value: unknown, fallback: number): number => {
 };
 
 //!----- toAdminOrderInquiry -----//
-//* Only a known status gets through, as the enum value itself, never the raw query value
+//* Only a known status gets through, as the enum value itself, never the raw query value.
+//* An invalid memberId is ignored
 const toAdminOrderInquiry = (query: T): AdminOrderInquiry => ({
   page: toPositiveInt(query.page, 1),
   limit: Math.min(toPositiveInt(query.limit, DEFAULT_PAGE_SIZE), MAX_LIMIT),
   orderStatus: LIST_STATUSES.find((s) => s === query.orderStatus),
+  memberId: isObjectIdText(query.memberId) ? query.memberId : undefined,
 });
 
 //!----- countPages -----//
@@ -52,11 +55,15 @@ const adminOrderController: T = {
       const totalPages = countPages(total, inquiry.limit);
 
       if (inquiry.page > totalPages) {
-        const { orderStatus, limit } = inquiry;
+        const { orderStatus, limit, memberId } = inquiry;
         return res.redirect(
-          orderFormat.ordersPageUrl(orderStatus, totalPages, limit),
+          orderFormat.ordersPageUrl(orderStatus, totalPages, limit, memberId),
         );
       }
+
+      const customerNick =
+        inquiry.memberId &&
+        (await adminOrderService.getCustomerNick(inquiry.memberId));
 
       res.render("orders", {
         orders: data,
@@ -66,6 +73,8 @@ const adminOrderController: T = {
         limit: inquiry.limit,
         totalPages,
         orderStatus: inquiry.orderStatus,
+        memberId: inquiry.memberId,
+        customerNick,
         format: orderFormat,
       });
     } catch (err) {

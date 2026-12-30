@@ -9,9 +9,33 @@ import {
 import { MemberType } from "../libs/enums/member.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { ADMIN_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
+import orderFormat, { DEFAULT_PAGE_SIZE } from "../libs/utils/orderFormat.js";
+import AddressService from "../models/Address.service.js";
+import AdminOrderService from "../models/AdminOrder.service.js";
+import LikeService from "../models/Like.service.js";
 import MemberService from "../models/Member.service.js";
 
 const memberService = new MemberService();
+const adminOrderService = new AdminOrderService();
+const addressService = new AddressService();
+const likeService = new LikeService();
+
+const NEWEST_LIKES = 10;
+
+//!----- loadCustomerSections -----//
+//* Everything below the profile; a new section on the customer page starts here
+const loadCustomerSections = async (memberId: string) => {
+  //* The first page of the filtered orders page, so the #order-<id> links always find their order
+  const firstPage = { page: 1, limit: DEFAULT_PAGE_SIZE, memberId };
+  const [orders, totalSpent, addresses, likes] = await Promise.all([
+    adminOrderService.getAllOrders(firstPage),
+    adminOrderService.getTotalSpent(memberId),
+    addressService.getAddresses(memberId),
+    likeService.getLikedProducts(memberId, 1, NEWEST_LIKES),
+  ]);
+  return { orders, totalSpent, addresses, likes };
+};
+
 const adminController: T = {
   //!----- goHome -----//
   goHome: (req: SessionRequest, res: Response) => {
@@ -114,6 +138,21 @@ const adminController: T = {
     } catch (err) {
       console.log("Error, getUsers: ", err);
       res.redirect("/admin/login");
+    }
+  },
+
+  //!----- getCustomerPage -----//
+  //* An invalid or unknown id, or an admin account, goes back to the list
+  getCustomerPage: async (req: Request, res: Response) => {
+    try {
+      console.log("getCustomerPage");
+      const customer = await memberService.getCustomer(req.params.id);
+      const sections = await loadCustomerSections(customer._id.toString());
+
+      res.render("customer", { customer, ...sections, format: orderFormat });
+    } catch (err) {
+      console.log("Error, getCustomerPage: ", err);
+      res.redirect("/admin/user/all");
     }
   },
 

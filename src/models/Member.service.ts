@@ -11,6 +11,7 @@ import {
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import MemberModel from "../schema/Member.model.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
+import { isObjectIdText } from "../libs/utils/objectId.js";
 import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
 import { throwIfDuplicateMember } from "../libs/utils/duplicateKey.js";
 import {
@@ -21,6 +22,10 @@ import {
 
 //* Compared against when the email is unknown, so both cases take the same time
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
+
+//* All the admin's customer page shows; the addresses come from AddressService
+const CUSTOMER_FIELDS =
+  "memberNick memberEmail memberPhone memberImage memberStatus createdAt";
 
 type LoginMember = {
   _id: unknown;
@@ -77,6 +82,21 @@ class MemberService {
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
     return result;
+  }
+  //!----- getCustomer -----//
+  //* One customer for the admin; an admin account is a 404, like an unknown id
+  public async getCustomer(memberId: unknown): Promise<Member> {
+    const customer = await this.memberModel
+      .findOne({
+        _id: this.toMemberObjectId(memberId),
+        memberType: MemberType.USER,
+      })
+      .select(CUSTOMER_FIELDS)
+      .lean<Member>()
+      .exec();
+    if (!customer)
+      throw new Errors(HttpCode.NOT_FOUND, Message.CUSTOMER_NOT_FOUND);
+    return customer;
   }
   //!----- updateMemberStatus -----//
   //* Raw values from the body. Only customers can be changed, and only their status
@@ -162,10 +182,7 @@ class MemberService {
   //*     HELPERS     *//
   //!----- toMemberObjectId -----//
   private toMemberObjectId(memberId: unknown): Member["_id"] {
-    if (
-      typeof memberId !== "string" ||
-      !mongoose.isObjectIdOrHexString(memberId)
-    )
+    if (!isObjectIdText(memberId))
       throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_MEMBER_ID);
     return shapeIntoMongooseObjectId(memberId);
   }

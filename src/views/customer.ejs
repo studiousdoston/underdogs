@@ -1,0 +1,64 @@
+<%- include('includes/header') %>
+
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/user/all" class="text-[var(--accent)]">Users</a>
+      <a href="/admin/cloth/all" class="hover:text-white transition-colors">Clothes</a>
+      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
+      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
+      <a href="/admin/order/all" class="hover:text-white transition-colors">Orders</a>
+      <a href="/admin/settings" class="hover:text-white transition-colors">Settings</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-7xl mx-auto w-full">
+
+    <a href="/admin/user/all" class="inline-block mb-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white transition-colors">&larr; All users</a>
+
+    <!-- FEEDBACK BANNER -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium" role="status"></div>
+
+    <%- include('includes/customer-profile', { customer, format }) %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start mt-6">
+
+      <!-- ================= LEFT (new sections go below the orders) ================= -->
+      <div class="flex flex-col gap-6 min-w-0">
+        <%- include('includes/customer-orders', { customer, orders: orders.data, total: orders.total, totalSpent, format }) %>
+      </div>
+
+      <!-- ================= RIGHT ================= -->
+      <div class="flex flex-col gap-6 min-w-0">
+        <%- include('includes/customer-addresses', { addresses, format }) %>
+        <%- include('includes/customer-likes', { products: likes.data, total: likes.total, format }) %>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <!-- STATUS REQUEST + BANNER (shared with the Users list) -->
+  <script type="text/javascript" src="/js/member-status.js"></script>
+
+  <!-- CUSTOMER FRONTEND SCRIPT -->
+  <script type="text/javascript" src="/js/customer.js"></script>
+
+</body>
+</html>
