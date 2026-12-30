@@ -28,6 +28,10 @@ export enum Message {
   BLOCKED_USER = "Your account is blocked. Please contact us.",
   NOT_AUTHENTICATED = "You are not authenticated, Please login first!",
 
+  WRONG_MEMBER_STATUS = "Please choose ACTIVE or BLOCK.",
+  WRONG_MEMBER_ID = "This user id is not valid.",
+  CUSTOMER_NOT_FOUND = "This customer was not found.",
+
   PHOTO_MISSING = "Please choose a photo.",
   PHOTO_WRONG_TYPE = "Only JPG, PNG and WebP photos are allowed.",
   PHOTO_TOO_LARGE = "The photo can be at most 5 MB.",

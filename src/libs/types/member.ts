@@ -49,18 +49,6 @@ export interface PasswordInput {
   newPassword?: unknown;
 }
 
-export interface MemberUpdateInput {
-  _id: ObjectId;
-  memberType?: MemberType;
-  memberStatus?: MemberStatus;
-  memberNick?: string;
-  memberPhone?: string;
-  memberPassword?: string;
-  memberAddress?: string;
-  memberDescription?: string;
-  memberImage?: string;
-}
-
 //* Raw values from the body; ProfileService checks them
 export interface ProfileInput {
   memberNick?: unknown;

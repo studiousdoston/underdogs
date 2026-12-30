@@ -6,7 +6,6 @@ import {
   LoginResult,
   Member,
   MemberInput,
-  MemberUpdateInput,
   PasswordInput,
 } from "../libs/types/member.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
@@ -79,18 +78,15 @@ class MemberService {
 
     return result;
   }
-  //!----- updateChosenUser -----//
-  public async updateChosenUser(input: MemberUpdateInput): Promise<Member> {
-    input._id = shapeIntoMongooseObjectId(input._id);
-    const result = await this.memberModel
-      .findByIdAndUpdate({ _id: input._id }, input, {
-        new: true,
-        runValidators: true,
-      })
-      .exec();
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
-    return result;
+  //!----- updateMemberStatus -----//
+  //* Raw values from the body. Only customers can be changed, and only their status
+  public async updateMemberStatus(
+    memberId: unknown,
+    status: unknown,
+  ): Promise<Member> {
+    const customerId = this.toMemberObjectId(memberId);
+    const memberStatus = this.toMemberStatus(status);
+    return this.saveCustomerStatus(customerId, memberStatus);
   }
 
   //*     SPA     *//
@@ -113,9 +109,7 @@ class MemberService {
   //* during a password change can't stay valid
   public async login(input: LoginInput): Promise<LoginResult> {
     this.assertLoginInput(input);
-    const found = await this.findMemberForLogin(input.memberEmail, {
-      memberStatus: { $ne: MemberStatus.DELETE },
-    });
+    const found = await this.findMemberForLogin(input.memberEmail);
     const member = await this.checkPassword(found, input.memberPassword);
     this.assertNotBlocked(member);
 
@@ -141,7 +135,7 @@ class MemberService {
       .select("+memberPasswordChangedAt")
       .lean<Member>()
       .exec();
-    if (!found || found.memberStatus === MemberStatus.DELETE)
+    if (!found)
       throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
     if (found.memberStatus === MemberStatus.BLOCK)
       throw new Errors(HttpCode.UNAUTHORIZED, Message.BLOCKED_USER);
@@ -166,6 +160,43 @@ class MemberService {
   }
 
   //*     HELPERS     *//
+  //!----- toMemberObjectId -----//
+  private toMemberObjectId(memberId: unknown): Member["_id"] {
+    if (
+      typeof memberId !== "string" ||
+      !mongoose.isObjectIdOrHexString(memberId)
+    )
+      throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_MEMBER_ID);
+    return shapeIntoMongooseObjectId(memberId);
+  }
+
+  //!----- toMemberStatus -----//
+  //* Only the exact enum values get through, never the raw body value
+  private toMemberStatus(status: unknown): MemberStatus {
+    const memberStatus = Object.values(MemberStatus).find((s) => s === status);
+    if (!memberStatus)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_MEMBER_STATUS);
+    return memberStatus;
+  }
+
+  //!----- saveCustomerStatus -----//
+  //* The customer check is part of the update itself: an admin account is a 404, like an unknown id
+  private async saveCustomerStatus(
+    customerId: Member["_id"],
+    memberStatus: MemberStatus,
+  ): Promise<Member> {
+    const result = await this.memberModel
+      .findOneAndUpdate(
+        { _id: customerId, memberType: MemberType.USER },
+        { $set: { memberStatus } },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!result)
+      throw new Errors(HttpCode.NOT_FOUND, Message.CUSTOMER_NOT_FOUND);
+    return result;
+  }
+
   //!----- toNewMember -----//
   //* Rules shared by both signups; returns a copy with the trimmed username and the hash
   private async toNewMember(input: MemberInput): Promise<MemberInput> {
@@ -249,11 +280,10 @@ class MemberService {
   //!----- findMemberForLogin -----//
   private async findMemberForLogin(
     memberEmail: string,
-    extraFilter: Record<string, unknown> = {},
   ): Promise<LoginMember | null> {
     return this.memberModel
       .findOne(
-        { memberEmail, ...extraFilter },
+        { memberEmail },
         { memberPassword: 1, memberPasswordChangedAt: 1, memberStatus: 1 },
       )
       .lean<LoginMember>()

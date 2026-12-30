@@ -118,10 +118,12 @@ const adminController: T = {
   },
 
   //!----- updateChosenUser -----//
+  //* Only _id and memberStatus are read from the body; the service checks them
   updateChosenUser: async (req: Request, res: Response) => {
     try {
       console.log("updateChosenUser");
-      const result = await memberService.updateChosenUser(req.body);
+      const { _id, memberStatus } = req.body ?? {};
+      const result = await memberService.updateMemberStatus(_id, memberStatus);
 
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {

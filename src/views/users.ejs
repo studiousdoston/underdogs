@@ -62,7 +62,6 @@
                 >
                   <option value="ACTIVE" <%= user.memberStatus === "ACTIVE" ? "selected" : "" %>>ACTIVE</option>
                   <option value="BLOCK" <%= user.memberStatus === "BLOCK" ? "selected" : "" %>>BLOCK</option>
-                  <option value="DELETE" <%= user.memberStatus === "DELETE" ? "selected" : "" %>>DELETE</option>
                 </select>
               </td>
             </tr>
@@ -110,15 +109,31 @@
       }, 2500);
     }
 
+    // WHY the JSON check: verifyAdmin answers with HTML when the session has ended.
+    // The backend reads only _id and memberStatus; its error message goes to the banner.
+    async function postStatus(memberId, memberStatus) {
+      const response = await fetch("/admin/user/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ _id: memberId, memberStatus: memberStatus }),
+      });
+
+      const isJson = (response.headers.get("Content-Type") || "").includes("application/json");
+      if (!isJson) throw new Error("Please log in again.");
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message);
+    }
+
     document.querySelectorAll(".status-select").forEach(function (select) {
       select.addEventListener("change", function () {
         const newStatus = select.value;
         const prevStatus = select.dataset.prev;
         const memberId = select.dataset.id;
 
-        // WHY confirm only for BLOCK/DELETE: ACTIVE is the safe/default
+        // WHY confirm only for BLOCK: ACTIVE is the safe/default
         // state, no need to gate it behind a popup every time.
-        if (newStatus === "BLOCK" || newStatus === "DELETE") {
+        if (newStatus === "BLOCK") {
           const confirmed = confirm(
             "Set this user's status to " + newStatus + "? This affects their access."
           );
@@ -128,18 +143,7 @@
           }
         }
 
-        // WHY matches MemberUpdateInput shape: updateChosenUser expects
-        // req.body to be the update payload directly (_id + changed fields),
-        // not a nested { user: {...} } wrapper.
-        fetch("/admin/user/edit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ _id: memberId, memberStatus: newStatus }),
-        })
-          .then(function (res) {
-            if (!res.ok) throw new Error("Update failed");
-            return res.json();
-          })
+        postStatus(memberId, newStatus)
           .then(function () {
             select.dataset.prev = newStatus; // lock in the new baseline
             showBanner("Status updated to " + newStatus + ".", false);
@@ -147,7 +151,7 @@
           .catch(function (err) {
             console.log("Error updating status: ", err);
             select.value = prevStatus; // revert on failure
-            showBanner("Failed to update status. Try again.", true);
+            showBanner(err.message || "Failed to update status. Try again.", true);
           });
       });
     });

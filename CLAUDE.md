@@ -56,10 +56,17 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   This device stays logged in, all other sessions of the member end (see "Ending logins").
 - `memberPhone` is saved without separators: Korean as `010...` (also when sent as `+82 10...`), others as `+998901234567`.
 
+## Member status (admin Users page)
+- `MemberStatus` has only ACTIVE and BLOCK. A deleted account is removed from the database, it has no status.
+- `POST /admin/user/edit` gets `{ _id, memberStatus }` and saves only `memberStatus`; every other field in the body is ignored.
+  `MemberService.updateMemberStatus` checks both values: an invalid id or status is 400.
+- It works only for customers. The check (`memberType: USER`) is part of the update itself, so an admin account is a 404 like an unknown id.
+- `users.ejs` shows the backend's error message in the banner. An HTML answer means the admin session has ended ("Please log in again.").
+
 ## Ending logins and deleting the account
 - `verifyMember` loads the member from the database on every request (`MemberService.verifyLogin`); `req.member` is always fresh and has no password.
   `GET /member/me` returns it. `req.session.member` can be old: use only its `_id`.
-- It ends the session (store + cookie) with a 401 when the member is gone or DELETE (`NOT_AUTHENTICATED`), BLOCK (`BLOCKED_USER`),
+- It ends the session (store + cookie) with a 401 when the member is gone (`NOT_AUTHENTICATED`), BLOCK (`BLOCKED_USER`),
   or the password was changed since this login (`PASSWORD_CHANGED`). A database error is a 500 and logs nobody out. The admin login has none of this.
 - `memberPasswordChangedAt` (`select: false`, never in an answer) is compared with `req.session.passwordChangedAt` (ms). Both are missing until the
   first password change. Login takes it from the same read as the hash; signup clears it in the session.
@@ -100,7 +107,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   `memberPassword` is `select: false` in schema and blanked (`""`) before returning.
 - Admin: `processSignup` forces `MemberType.ADMIN` and fails if an admin already exists (single admin). `verifyAdmin` requires
   `session.member.memberType === ADMIN`, else alert + redirect to `/admin/login`. Logout = `session.destroy` + redirect.
-- Storefront: `signup`/`login` return `{ member }`; `login` rejects DELETE status (401, like a wrong password) and BLOCK (403).
+- Storefront: `signup`/`login` return `{ member }`; `login` rejects BLOCK (403).
   `verifyMember` → 401 if no session, and checks the member in the database (see "Ending logins"). `verifyAdmin` copies `session.member` onto `req.member`.
 - Cookie names and options are in `libs/config.ts` (`MEMBER_COOKIE`, `ADMIN_COOKIE`, `SESSION_COOKIE_OPTIONS`); `app.ts` and both logouts use them.
 - After a slow request, never call `req.session.save()` directly: it would bring back a session that a logout deleted meanwhile.
