@@ -3,6 +3,8 @@ import memberController from "../controllers/member.controller.js";
 import orderController from "../controllers/order.controller.js";
 import addressController from "../controllers/address.controller.js";
 import likeController from "../controllers/like.controller.js";
+import profileController from "../controllers/profile.controller.js";
+import { uploadMemberPhoto } from "../libs/utils/uploader.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { HttpCode } from "../libs/Errors.js";
 
@@ -18,6 +20,24 @@ memberRouter.post(
   "/logout",
   memberController.verifyMember,
   memberController.logout,
+);
+
+//* PROFILE (verifyMember runs before the uploader, so nobody can upload without a login)
+memberRouter.patch(
+  "/profile",
+  memberController.verifyMember,
+  profileController.updateProfile,
+);
+memberRouter.put(
+  "/profile/photo",
+  memberController.verifyMember,
+  uploadMemberPhoto,
+  profileController.updatePhoto,
+);
+memberRouter.delete(
+  "/profile/photo",
+  memberController.verifyMember,
+  profileController.deletePhoto,
 );
 
 //* ADDRESS (registered before GET /:id, so "addresses" isn't read as an order id)

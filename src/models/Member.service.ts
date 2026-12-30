@@ -11,8 +11,8 @@ import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import MemberModel from "../schema/Member.model.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
+import { throwIfDuplicateMember } from "../libs/utils/duplicateKey.js";
 
-const DUPLICATE_KEY = 11000;
 //* Compared against when the email is unknown, so both cases take the same time
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
 
@@ -188,23 +188,9 @@ class MemberService {
   //!----- throwSignupError -----//
   //* Duplicate key → message for the taken field; validation → its own 400; anything else stays a 500
   private throwSignupError(err: unknown): never {
-    const duplicate = err as { code?: unknown; keyPattern?: object };
-    if (duplicate?.code === DUPLICATE_KEY) {
-      throw new Errors(
-        HttpCode.BAD_REQUEST,
-        this.duplicateFieldMessage(duplicate.keyPattern),
-      );
-    }
+    throwIfDuplicateMember(err);
     if (err instanceof mongoose.Error.ValidationError) HandleMongooseError(err);
     throw err;
-  }
-
-  //!----- duplicateFieldMessage -----//
-  //* keyPattern names the unique index that was hit, e.g. { memberEmail: 1 }
-  private duplicateFieldMessage(keyPattern: object = {}): Message {
-    if ("memberEmail" in keyPattern) return Message.USED_EMAIL;
-    if ("memberNick" in keyPattern) return Message.USED_NICK;
-    return Message.USED_NICK_EMAIL;
   }
 }
 

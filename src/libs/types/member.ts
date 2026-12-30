@@ -48,6 +48,12 @@ export interface MemberUpdateInput {
   memberImage?: string;
 }
 
+//* Raw values from the body; ProfileService checks them
+export interface ProfileInput {
+  memberNick?: unknown;
+  memberPhone?: unknown;
+}
+
 export interface SessionRequest extends Request {
   member: Member;
   session: Session & { member: Member };

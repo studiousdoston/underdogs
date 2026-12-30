@@ -18,11 +18,17 @@ export enum Message {
   USED_NICK_EMAIL = "This username or email is already taken.",
   USED_EMAIL = "You already have an account with this email. Please log in.",
   USED_NICK = "This username is taken. Please choose another one.",
+  USED_PHONE = "This phone number is already used.",
   WRONG_CREDENTIALS = "Wrong email or password.",
   MISSING_CREDENTIALS = "Please enter your email and password.",
   MISSING_PASSWORD = "Please enter a password.",
   BLOCKED_USER = "Your account is blocked. Please contact us.",
   NOT_AUTHENTICATED = "You are not authenticated, Please login first!",
+
+  PHOTO_MISSING = "Please choose a photo.",
+  PHOTO_WRONG_TYPE = "Only JPG, PNG and WebP photos are allowed.",
+  PHOTO_TOO_LARGE = "The photo can be at most 5 MB.",
+  PHOTO_UPLOAD_FAILED = "Upload failed. Send one photo in the field memberImage.",
 }
 
 class Errors extends Error {
