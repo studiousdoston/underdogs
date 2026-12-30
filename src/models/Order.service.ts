@@ -687,37 +687,58 @@ class OrderService {
   }
 
   //!----- cancelOrder -----//
+  //* The IN_CART check is part of the update, so an order paid meanwhile can't be cancelled
   public async cancelOrder(orderId: string, memberId: string): Promise<Order> {
-    const orderObjectId = toOrderObjectId(orderId);
-    const memberObjectId = shapeIntoMongooseObjectId(memberId);
-
+    const cart = this.cartFilter(orderId, memberId);
     const order = await this.orderModel
-      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+      .findOneAndUpdate(
+        cart,
+        { orderStatus: OrderStatus.CANCELLED },
+        { returnDocument: "after" },
+      )
       .exec();
-    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    if (order.orderStatus !== OrderStatus.IN_CART) {
-      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
-    }
-
-    order.orderStatus = OrderStatus.CANCELLED;
-    await order.save();
+    if (!order) throw await this.notInCartError(cart);
     return order;
   }
+
   //!----- deleteOrder -----//
+  //* One transaction: the unpaid order, then its items; a payment at the same moment makes one of the two retry
   public async deleteOrder(orderId: string, memberId: string): Promise<void> {
-    const orderObjectId = toOrderObjectId(orderId);
-    const memberObjectId = shapeIntoMongooseObjectId(memberId);
+    const cart = this.cartFilter(orderId, memberId);
 
-    const order = await this.orderModel
-      .findOne({ _id: orderObjectId, memberId: memberObjectId })
+    await mongoose.connection.transaction(async (session) => {
+      const result = await this.orderModel.deleteOne(cart, { session }).exec();
+      if (!result.deletedCount) throw await this.notInCartError(cart, session);
+
+      await this.orderItemModel
+        .deleteMany({ orderId: cart._id }, { session })
+        .exec();
+    });
+  }
+
+  //!----- cartFilter -----//
+  //* Matches the order only while it is unpaid and belongs to this member
+  private cartFilter(orderId: string, memberId: string) {
+    return {
+      _id: toOrderObjectId(orderId),
+      memberId: shapeIntoMongooseObjectId(memberId),
+      orderStatus: OrderStatus.IN_CART,
+    };
+  }
+
+  //!----- notInCartError -----//
+  //* 404 if the member has no such order, 400 if it isn't in the cart anymore
+  private async notInCartError(
+    { _id, memberId }: Pick<Order, "_id" | "memberId">,
+    session?: ClientSession,
+  ): Promise<Errors> {
+    const exists = await this.orderModel
+      .exists({ _id, memberId })
+      .session(session ?? null)
       .exec();
-    if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    if (order.orderStatus !== OrderStatus.IN_CART) {
-      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
-    }
-
-    await this.orderItemModel.deleteMany({ orderId: orderObjectId }).exec();
-    await this.orderModel.deleteOne({ _id: orderObjectId }).exec();
+    return exists
+      ? new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG)
+      : new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
   }
 }
 

@@ -69,6 +69,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `payOrder` first writes to the member (`lockMember`, `$inc: { __v: 1 }`, `updatedAt` unchanged), so paying and deleting at the same moment conflict
   and one retries. Don't remove it: a cart created and paid during the deletion would leave a PAID order without a member.
 
+## Cancelling and deleting unpaid orders
+- `cancelOrder` and `deleteOrder` work only on the member's own IN_CART order. That check (`cartFilter`) is part of the update or delete itself,
+  never a read before it: otherwise a payment in between would be cancelled or deleted without its stock coming back.
+- `deleteOrder` removes the order and its items in one transaction.
+- Not IN_CART anymore (also when paid at the same moment): 400 `SOMETHING_WENT_WRONG`, nothing changes. Not the member's order: 404.
+
 ## 4. Code style
 - Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.
 - Each handler/method is preceded by a banner: `//!----- methodName -----//`. Sections: `//* CLOTHES`, `//* ------- SSR --------`,
