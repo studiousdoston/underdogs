@@ -1,5 +1,6 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
+import adminOrderController from "../controllers/adminOrder.controller.js";
 import productController from "../controllers/product.controller.js";
 import settingController from "../controllers/setting.controller.js";
 import makeUploader from "../libs/utils/uploader.js";
@@ -86,6 +87,19 @@ adminRouter.post(
   "/collab/:id",
   adminController.verifyAdmin,
   productController.updateChosenCollab,
+);
+
+//* ORDERS
+adminRouter.get(
+  "/order/all",
+  adminController.verifyAdmin,
+  adminOrderController.getAllOrders,
+);
+
+adminRouter.post(
+  "/order/:id",
+  adminController.verifyAdmin,
+  adminOrderController.updateChosenOrder,
 );
 
 //* SETTINGS

@@ -31,6 +31,7 @@ import {
   getShippingFee,
   roundPrice,
 } from "../libs/utils/price.js";
+import { toOrderObjectId } from "../libs/utils/objectId.js";
 import SettingService from "./Setting.service.js";
 import AddressService from "./Address.service.js";
 
@@ -391,22 +392,13 @@ class OrderService {
     return { data, total };
   }
 
-  //!----- toOrderObjectId -----//
-  //* An order id from the URL that isn't a valid ObjectId can't match any order: 404
-  private toOrderObjectId(orderId: string): Order["_id"] {
-    if (!mongoose.isObjectIdOrHexString(orderId)) {
-      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    }
-    return shapeIntoMongooseObjectId(orderId);
-  }
-
   //!----- getOrderById -----//
   //* Only a cart gets current prices; PAID, DELIVERED and CANCELLED orders are returned as saved
   public async getOrderById(
     orderId: string,
     memberId: string,
   ): Promise<Order & { items: OrderItem[] }> {
-    const orderObjectId = this.toOrderObjectId(orderId);
+    const orderObjectId = toOrderObjectId(orderId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
 
     const order = await this.findOrderWithItems(orderObjectId, memberObjectId);
@@ -440,7 +432,7 @@ class OrderService {
   ): Promise<Order> {
     return mongoose.connection.transaction(async (session) => {
       const address = await this.getDeliveryAddress(memberId, addressId, session);
-      const orderObjectId = this.toOrderObjectId(orderId);
+      const orderObjectId = toOrderObjectId(orderId);
       const order = await this.markOrderAsPaid(
         orderObjectId,
         memberId,
@@ -625,7 +617,7 @@ class OrderService {
 
   //!----- cancelOrder -----//
   public async cancelOrder(orderId: string, memberId: string): Promise<Order> {
-    const orderObjectId = this.toOrderObjectId(orderId);
+    const orderObjectId = toOrderObjectId(orderId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
 
     const order = await this.orderModel
@@ -642,7 +634,7 @@ class OrderService {
   }
   //!----- deleteOrder -----//
   public async deleteOrder(orderId: string, memberId: string): Promise<void> {
-    const orderObjectId = this.toOrderObjectId(orderId);
+    const orderObjectId = toOrderObjectId(orderId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
 
     const order = await this.orderModel
