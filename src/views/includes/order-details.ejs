@@ -22,11 +22,9 @@
       <dt class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Delivery address</dt>
       <% if (order.orderAddress) { %>
         <dd class="text-white">
-          <div><%= order.orderAddress.postalCode %></div>
-          <div><%= order.orderAddress.address %></div>
-          <% if (order.orderAddress.addressDetail) { %>
-            <div><%= order.orderAddress.addressDetail %></div>
-          <% } %>
+          <% format.addressLines(order.orderAddress).forEach(function(line) { %>
+            <div><%= line %></div>
+          <% }) %>
         </dd>
       <% } else { %>
         <dd class="text-[var(--text-muted)]">No address was saved for this order.</dd>

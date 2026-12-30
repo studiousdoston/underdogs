@@ -1,5 +1,6 @@
+import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
 import { ItemSize, OrderStatus } from "../enums/order.enum.js";
-import { Order, OrderItem } from "../types/order.js";
+import { Order, OrderAddress, OrderItem } from "../types/order.js";
 
 //* Display helpers for the admin orders page; passed to EJS as `format`
 
@@ -11,6 +12,8 @@ const ORDER_DATE = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   timeZone: "Asia/Seoul",
 });
+
+const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 
 const STATUS_NAMES: Record<OrderStatus, string> = {
   [OrderStatus.IN_CART]: "In cart",
@@ -64,6 +67,22 @@ const countItems = (items: OrderItem[]): number =>
 const orderGrandTotal = (order: Order): number =>
   order.orderTotal + order.orderDelivery;
 
+//!----- countryName -----//
+//* "JP" -> "Japan"; older orders have no country and went to Korea
+const countryName = (country: Country = DEFAULT_COUNTRY): string =>
+  COUNTRY_NAMES.of(country) ?? country;
+
+//!----- addressLines -----//
+//* The delivery address line by line, without empty parts
+const addressLines = (address: OrderAddress): string[] =>
+  [
+    address.postalCode,
+    address.address,
+    address.addressDetail,
+    [address.city, address.region].filter(Boolean).join(", "),
+    countryName(address.country),
+  ].filter((line): line is string => Boolean(line));
+
 //!----- imageUrl -----//
 //* Stored paths look like "uploads/clothes/x.jpg"; the browser needs a leading "/"
 const imageUrl = (path: string): string =>
@@ -94,6 +113,7 @@ const orderFormat = {
   statusColor,
   countItems,
   orderGrandTotal,
+  addressLines,
   imageUrl,
   ordersPageUrl,
 };

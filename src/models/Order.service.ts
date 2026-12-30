@@ -465,9 +465,12 @@ class OrderService {
     if (!address) throw new Errors(HttpCode.BAD_REQUEST, CHOOSE_ADDRESS);
 
     return {
+      country: address.country,
       postalCode: address.postalCode,
       address: address.address,
       addressDetail: address.addressDetail,
+      city: address.city,
+      region: address.region,
     };
   }
 

@@ -1,15 +1,21 @@
 import { Schema, model } from "mongoose";
 import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
 import { Member } from "../libs/types/member.js";
+import { COUNTRY_CODES } from "../libs/enums/country.enum.js";
 import { MemberAddress } from "../libs/types/address.js";
 
-//* One saved delivery address; keeps its own _id so it can be edited or deleted
+//* One saved delivery address; keeps its own _id so it can be edited or deleted.
+//* AddressService checks the rules of each country. No default country here:
+//* old addresses have none, and the service returns them as KR
 const addressSchema = new Schema<MemberAddress>({
+  country: {
+    type: String,
+    enum: COUNTRY_CODES,
+  },
   postalCode: {
     type: String,
-    required: true,
     trim: true,
-    match: [/^\d{5}$/, "postalCode must be exactly 5 digits"],
+    maxlength: [12, "postalCode can be at most 12 characters"],
   },
   address: {
     type: String,
@@ -21,6 +27,16 @@ const addressSchema = new Schema<MemberAddress>({
     type: String,
     trim: true,
     maxlength: [100, "addressDetail can be at most 100 characters"],
+  },
+  city: {
+    type: String,
+    trim: true,
+    maxlength: [100, "city can be at most 100 characters"],
+  },
+  region: {
+    type: String,
+    trim: true,
+    maxlength: [100, "region can be at most 100 characters"],
   },
   isDefault: {
     type: Boolean,

@@ -30,11 +30,14 @@ const toText = (value: unknown, field: string): string | undefined => {
 };
 
 //!----- toAddressInput -----//
-//* Accepts only postalCode, address and addressDetail from the body
+//* Accepts only the address fields from the body
 const toAddressInput = (body: T = {}): AddressInput => ({
+  country: toText(body.country, "country"),
   postalCode: toText(body.postalCode, "postalCode"),
   address: toText(body.address, "address"),
   addressDetail: toText(body.addressDetail, "addressDetail"),
+  city: toText(body.city, "city"),
+  region: toText(body.region, "region"),
 });
 
 const addressController: T = {

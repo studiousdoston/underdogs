@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("shipping-form");
   const feeInput = document.getElementById("shippingFee");
+  const feeAbroadInput = document.getElementById("shippingFeeAbroad");
   const fromInput = document.getElementById("freeShippingFrom");
   const example = document.getElementById("shipping-example");
   const statusBanner = document.getElementById("status-banner");
@@ -17,32 +18,38 @@ document.addEventListener("DOMContentLoaded", () => {
     return value;
   }
 
-  // 2. Example sentence for the current fee and threshold
-  function describeShipping(fee, from) {
-    if (fee === 0 || from === 0) return "Every order ships free.";
+  // 2. Example sentences for the current amounts
+  function describeKorea(fee, from) {
+    if (fee === 0 || from === 0) return "In Korea, every order ships free.";
     const feeText = `$${fee.toFixed(2)}`;
     const fromText = `$${from.toFixed(2)}`;
-    return `Orders under ${fromText} pay ${feeText} shipping. Orders of ${fromText} or more ship free.`;
+    return `In Korea, orders under ${fromText} pay ${feeText} shipping. Orders of ${fromText} or more ship free.`;
+  }
+
+  function describeAbroad(feeAbroad) {
+    if (feeAbroad === 0) return "Abroad, every order ships free.";
+    return `Abroad, every order pays $${feeAbroad.toFixed(2)} shipping.`;
   }
 
   // 3. Live example under the inputs
   function renderExample() {
     const fee = readAmount(feeInput);
+    const feeAbroad = readAmount(feeAbroadInput);
     const from = readAmount(fromInput);
     example.textContent =
-      fee === null || from === null
-        ? "Enter both amounts (0 or more) to see an example."
-        : describeShipping(fee, from);
+      fee === null || feeAbroad === null || from === null
+        ? "Enter all three amounts (0 or more) to see an example."
+        : `${describeKorea(fee, from)} ${describeAbroad(feeAbroad)}`;
   }
 
   // 4. POST the settings; returns the saved (rounded) values
-  async function saveSettings(shippingFee, freeShippingFrom) {
+  async function saveSettings(amounts) {
     const response = await fetch("/admin/settings", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ shippingFee, freeShippingFrom }),
+      body: JSON.stringify(amounts),
     });
 
     const result = await response.json();
@@ -55,6 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 5. Show the saved values in the form
   function applySaved(saved) {
     feeInput.value = saved.shippingFee.toFixed(2);
+    feeAbroadInput.value = saved.shippingFeeAbroad.toFixed(2);
     fromInput.value = saved.freeShippingFrom.toFixed(2);
     renderExample();
   }
@@ -62,16 +70,23 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. Submit: validate, save, show result
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const fee = readAmount(feeInput);
-    const from = readAmount(fromInput);
+    const shippingFee = readAmount(feeInput);
+    const shippingFeeAbroad = readAmount(feeAbroadInput);
+    const freeShippingFrom = readAmount(fromInput);
 
-    if (fee === null || from === null) {
-      showBanner("Both amounts must be numbers, 0 or more.", ERROR_CSS);
+    if (
+      shippingFee === null ||
+      shippingFeeAbroad === null ||
+      freeShippingFrom === null
+    ) {
+      showBanner("All amounts must be numbers, 0 or more.", ERROR_CSS);
       return;
     }
 
     try {
-      applySaved(await saveSettings(fee, from));
+      applySaved(
+        await saveSettings({ shippingFee, shippingFeeAbroad, freeShippingFrom }),
+      );
       showBanner("Settings saved!", SUCCESS_CSS);
     } catch (err) {
       console.error(err);
@@ -80,6 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   feeInput.addEventListener("input", renderExample);
+  feeAbroadInput.addEventListener("input", renderExample);
   fromInput.addEventListener("input", renderExample);
   renderExample();
 

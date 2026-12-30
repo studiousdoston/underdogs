@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { COUNTRY_CODES } from "../libs/enums/country.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import { ShippingSettings } from "../libs/types/setting.js";
@@ -21,9 +22,10 @@ const toAmount = (value: unknown, field: string): number => {
 };
 
 //!----- toShippingInput -----//
-//* Accepts only shippingFee and freeShippingFrom from the request body
+//* Accepts only the three amounts from the request body
 const toShippingInput = (body: T): ShippingSettings => ({
   shippingFee: toAmount(body.shippingFee, "shippingFee"),
+  shippingFeeAbroad: toAmount(body.shippingFeeAbroad, "shippingFeeAbroad"),
   freeShippingFrom: toAmount(body.freeShippingFrom, "freeShippingFrom"),
 });
 
@@ -58,6 +60,12 @@ const settingController: T = {
   },
 
   //* ------- SPA --------
+
+  //!----- getCountries -----//
+  //* Codes only; the storefront writes the names itself
+  getCountries: (req: Request, res: Response) => {
+    res.status(HttpCode.OK).json({ data: COUNTRY_CODES });
+  },
 
   //!----- getShipping -----//
   getShipping: async (req: Request, res: Response) => {

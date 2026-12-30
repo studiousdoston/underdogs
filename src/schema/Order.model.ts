@@ -1,13 +1,17 @@
 import mongoose, { Schema } from "mongoose";
+import { COUNTRY_CODES } from "../libs/enums/country.enum.js";
 import { OrderStatus } from "../libs/enums/order.enum.js";
 import { Order, OrderAddress } from "../libs/types/order.js";
 
 //* Copy of the member's address at payment time; no _id of its own
 const orderAddressSchema = new Schema<OrderAddress>(
   {
-    postalCode: { type: String, required: true },
+    country: { type: String, enum: COUNTRY_CODES, required: false },
+    postalCode: { type: String, required: false },
     address: { type: String, required: true },
     addressDetail: { type: String, required: false },
+    city: { type: String, required: false },
+    region: { type: String, required: false },
   },
   { _id: false },
 );

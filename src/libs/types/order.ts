@@ -1,4 +1,5 @@
 import { ObjectId } from "mongoose";
+import { Country } from "../enums/country.enum.js";
 import { ItemSize, ItemType, OrderStatus } from "../enums/order.enum.js";
 
 export interface OrderItem {
@@ -32,9 +33,12 @@ export interface Order {
 
 //* Delivery address copied onto the order (no _id, no isDefault)
 export interface OrderAddress {
-  postalCode: string;
+  country?: Country; // missing on older orders, which means KR
+  postalCode?: string;
   address: string;
   addressDetail?: string;
+  city?: string;
+  region?: string;
 }
 
 export interface OrderInquiry {

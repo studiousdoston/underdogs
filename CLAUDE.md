@@ -11,7 +11,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 2. Folders (`src/`)
 - `server.ts` — connects Mongoose, then `app.listen` (PORT default 3030).
 - `app.ts` — middleware, sessions, view engine, router mounting.
-- `routes/` — Express routers: `admin-router.ts` (/admin), `user-routers.ts` (/member), `product-routes.ts` (/product).
+- `routes/` — Express routers: `admin-router.ts` (/admin), `member-routers.ts` (/member), `product-routes.ts` (/product).
 - `controllers/` — request handlers as plain objects typed `T`: admin, member, order, product.
 - `models/` — **service classes** (`*.service.ts`): business logic + DB queries.
 - `schema/` — **Mongoose schemas/models** (`*.model.ts`). Note: models/ = services, schema/ = Mongoose models.
@@ -34,6 +34,15 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `withLikeCounts()` in `product.controller.ts` is shared by `getAllClothes` / `getAllAccessories`; helpers in `libs/utils/adminSort.ts`
   (`parseAdminSort`: only `?sort=likes`, anything else is the normal order; `sortByLikes`: stable, ties keep the normal order; `getLikeCount`: 0 without likes).
 - The storefront API never sends like counts.
+
+## Addresses, countries and shipping settings
+- `libs/enums/country.enum.ts` is the only country list (`Country`, `COUNTRY_CODES`, `DEFAULT_COUNTRY` = KR); public `GET /settings/countries`.
+- `AddressService` checks the complete address with the rules of its country (`toValidAddress`). KR: 5-digit postal code. Others: city required, postal code optional.
+  PATCH merges the sent fields with the saved address in a transaction; empty optional fields are removed.
+- Old addresses have no country in the database. `withCountry()` returns them as KR; the schema has no default on purpose.
+  `memberAddresses` inside the member answers (`/me`, login, profile) is raw, without this.
+- Paying copies the address into `orderAddress`. Older orders have no country there, which means KR; the API returns them as saved.
+- Settings: `shippingFee` and `freeShippingFrom` are for Korea, `shippingFeeAbroad` (20 when missing) for other countries. Orders don't use `shippingFeeAbroad` yet.
 
 ## 4. Code style
 - Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.
@@ -88,7 +97,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - For admin routes, ask the user to test the logged-in part. Never ask for their password.
 
 ## Inconsistencies found
-- Router file names differ: `admin-router.ts`, `user-routers.ts`, `product-routes.ts`; product-routes also has a named export.
+- Router file names differ: `admin-router.ts`, `member-routers.ts`, `product-routes.ts`; product-routes also has a named export.
 - Order routes live on `memberRouter`, so orders are `/member/mine`, `/member/:id`, `/member/:id/pay` (not `/orders/...`), except POST `/member/orders`.
 - Banner variants: `//!----- x -----//`, `//! ----- x -----//`, `//! createOrder`; typo `verifAdmin`.
 - `member.controller` logout clears cookie `connection.sid`, but the cookie is named `user.sid`.

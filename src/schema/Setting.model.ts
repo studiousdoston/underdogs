@@ -16,6 +16,11 @@ const settingSchema = new Schema<Setting>(
       required: true,
       min: 0,
     },
+    //* Not required: older documents don't have it (SettingService uses the default)
+    shippingFeeAbroad: {
+      type: Number,
+      min: 0,
+    },
     freeShippingFrom: {
       type: Number,
       required: true,
