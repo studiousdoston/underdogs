@@ -11,6 +11,7 @@ export interface Member {
   memberPhone?: string;
   memberEmail: string;
   memberPassword?: string;
+  memberPasswordChangedAt?: Date;
   memberAddress?: string;
   memberAddresses?: MemberAddress[];
   memberDescription?: string;
@@ -34,6 +35,12 @@ export interface MemberInput {
 export interface LoginInput {
   memberEmail: string;
   memberPassword: string;
+}
+
+//* passwordChangedAt goes into the session, never into an answer
+export interface LoginResult {
+  member: Member;
+  passwordChangedAt?: number;
 }
 
 //* Raw values from the body; MemberService checks them
@@ -62,7 +69,8 @@ export interface ProfileInput {
 
 export interface SessionRequest extends Request {
   member: Member;
-  session: Session & { member: Member };
+  //* passwordChangedAt: time in ms, missing if the password was never changed
+  session: Session & { member: Member; passwordChangedAt?: number };
 }
 
 export interface ExtendedRequest extends Request {

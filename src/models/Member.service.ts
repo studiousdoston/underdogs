@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
 import {
   LoginInput,
+  LoginResult,
   Member,
   MemberInput,
   MemberUpdateInput,
@@ -25,6 +26,7 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
 type LoginMember = {
   _id: unknown;
   memberPassword?: string;
+  memberPasswordChangedAt?: Date;
   memberStatus?: MemberStatus;
 };
 
@@ -107,7 +109,9 @@ class MemberService {
   }
 
   //!----- login -----//
-  public async login(input: LoginInput): Promise<Member> {
+  //* passwordChangedAt comes from the same read as the hash, so a login with the old password
+  //* during a password change can't stay valid
+  public async login(input: LoginInput): Promise<LoginResult> {
     this.assertLoginInput(input);
     const found = await this.findMemberForLogin(input.memberEmail, {
       memberStatus: { $ne: MemberStatus.DELETE },
@@ -120,19 +124,45 @@ class MemberService {
       throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_CREDENTIALS);
 
     result.memberPassword = "";
-    return result;
+    return {
+      member: result,
+      passwordChangedAt: member.memberPasswordChangedAt?.getTime(),
+    };
+  }
+
+  //!----- verifyLogin -----//
+  //* The fresh member without the password, or a 401 that says why this login is over
+  public async verifyLogin(
+    memberId: string,
+    passwordChangedAt?: number,
+  ): Promise<Member> {
+    const found = await this.memberModel
+      .findById(shapeIntoMongooseObjectId(memberId))
+      .select("+memberPasswordChangedAt")
+      .lean<Member>()
+      .exec();
+    if (!found || found.memberStatus === MemberStatus.DELETE)
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+    if (found.memberStatus === MemberStatus.BLOCK)
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.BLOCKED_USER);
+
+    const { memberPasswordChangedAt, ...member } = found;
+    if (memberPasswordChangedAt?.getTime() !== passwordChangedAt)
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.PASSWORD_CHANGED);
+    return member;
   }
 
   //!----- changePassword -----//
+  //* Returns the time of the change, for the session of this device
   public async changePassword(
     memberId: string,
     input: PasswordInput,
-  ): Promise<void> {
+  ): Promise<number> {
     const newPassword = toValidNewPassword(input.newPassword);
     const currentHash = await this.getPasswordHash(memberId);
     await this.assertCurrentPassword(input.currentPassword, currentHash);
     await this.assertPasswordIsNew(newPassword, currentHash);
-    await this.savePassword(memberId, newPassword);
+    return this.savePassword(memberId, newPassword);
   }
 
   //*     HELPERS     *//
@@ -185,16 +215,18 @@ class MemberService {
   private async savePassword(
     memberId: string,
     newPassword: string,
-  ): Promise<void> {
+  ): Promise<number> {
     const memberPassword = await this.hashPassword(newPassword);
+    const memberPasswordChangedAt = new Date();
     const result = await this.memberModel
       .updateOne(
         { _id: shapeIntoMongooseObjectId(memberId) },
-        { $set: { memberPassword } },
+        { $set: { memberPassword, memberPasswordChangedAt } },
       )
       .exec();
     if (!result.matchedCount)
       throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    return memberPasswordChangedAt.getTime();
   }
 
   //!----- assertLoginInput -----//
@@ -222,7 +254,7 @@ class MemberService {
     return this.memberModel
       .findOne(
         { memberEmail, ...extraFilter },
-        { memberPassword: 1, memberStatus: 1 },
+        { memberPassword: 1, memberPasswordChangedAt: 1, memberStatus: 1 },
       )
       .lean<LoginMember>()
       .exec();

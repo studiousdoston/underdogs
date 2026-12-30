@@ -25,6 +25,7 @@ import {
 } from "../libs/types/order.js";
 import AccessoryModel from "../schema/Accessory.model.js";
 import ClothModel from "../schema/Cloth.model.js";
+import MemberModel from "../schema/Member.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
 import {
@@ -43,6 +44,7 @@ const CHOOSE_ADDRESS = "Please choose a delivery address.";
 const RELOAD_PAGE = "Please reload the page and try again.";
 
 class OrderService {
+  private readonly memberModel: typeof MemberModel;
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
   private readonly clothModel: typeof ClothModel;
@@ -51,6 +53,7 @@ class OrderService {
   private readonly addressService: AddressService;
 
   constructor() {
+    this.memberModel = MemberModel;
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
     this.clothModel = ClothModel;
@@ -424,6 +427,9 @@ class OrderService {
     this.assertShippingFeeSent(shippingFee);
 
     return mongoose.connection.transaction(async (session) => {
+      //* Writes to the member, so deleting the account at the same moment conflicts with this payment
+      //* and one of the two retries. Only reading the member would not conflict
+      await this.lockMember(memberId, session);
       const address = await this.getDeliveryAddress(memberId, addressId, session);
       const orderObjectId = toOrderObjectId(orderId);
       const cart = await this.getOrderToPay(orderObjectId, memberId, session);
@@ -457,6 +463,24 @@ class OrderService {
   private assertShippingFeeSent(shippingFee: unknown): void {
     if (!Number.isFinite(shippingFee))
       throw new Errors(HttpCode.BAD_REQUEST, RELOAD_PAGE);
+  }
+
+  //!----- lockMember -----//
+  //* $inc always changes the document (a write without a change would not conflict);
+  //* updatedAt stays as it is
+  private async lockMember(
+    memberId: string,
+    session: ClientSession,
+  ): Promise<void> {
+    const result = await this.memberModel
+      .updateOne(
+        { _id: shapeIntoMongooseObjectId(memberId) },
+        { $inc: { __v: 1 } },
+        { session, timestamps: false },
+      )
+      .exec();
+    if (result.matchedCount === 0)
+      throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
   }
 
   //!----- getDeliveryAddress -----//

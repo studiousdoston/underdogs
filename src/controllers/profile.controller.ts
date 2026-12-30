@@ -1,7 +1,8 @@
 import { Response } from "express";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
-import { Member, ProfileInput, SessionRequest } from "../libs/types/member.js";
+import { ProfileInput, SessionRequest } from "../libs/types/member.js";
+import { dropEndedSession } from "../libs/utils/memberSession.js";
 import ProfileService from "../models/Profile.service.js";
 
 const profileService = new ProfileService();
@@ -17,41 +18,6 @@ const toProfileInput = (body: T = {}): ProfileInput => ({
   memberPhone: body.memberPhone,
 });
 
-//!----- sessionExists -----//
-//* Asks the store, because req.session was loaded before a possible logout
-const sessionExists = (req: SessionRequest): Promise<boolean> =>
-  new Promise((resolve, reject) => {
-    req.sessionStore.get(req.sessionID, (err, session) =>
-      err ? reject(err) : resolve(Boolean(session)),
-    );
-  });
-
-//!----- saveSession -----//
-const saveSession = (req: SessionRequest): Promise<void> =>
-  new Promise((resolve, reject) => {
-    req.session.save((err) => (err ? reject(err) : resolve()));
-  });
-
-//!----- dropSession -----//
-//* Removes req.session, so express-session doesn't save or touch it when the response ends
-const dropSession = (req: SessionRequest): Promise<void> =>
-  new Promise((resolve, reject) => {
-    req.session.destroy((err) => (err ? reject(err) : resolve()));
-  });
-
-//!----- saveSessionMember -----//
-//* GET /member/me reads the member from the session, so it must be saved before we answer.
-//* After a logout during this request nothing is saved: save() would bring the login back
-const saveSessionMember = async (
-  req: SessionRequest,
-  member: Member,
-): Promise<void> => {
-  if (!(await sessionExists(req))) return dropSession(req);
-
-  req.session.member = member;
-  await saveSession(req);
-};
-
 const profileController: T = {
   //* ------- SPA --------
 
@@ -64,7 +30,7 @@ const profileController: T = {
         getMemberId(req),
         input,
       );
-      await saveSessionMember(req, result);
+      await dropEndedSession(req);
       res.status(HttpCode.OK).json({ member: result });
     } catch (err) {
       console.log("Error, updateProfile: ", err);
@@ -81,7 +47,7 @@ const profileController: T = {
         getMemberId(req),
         req.file?.buffer,
       );
-      await saveSessionMember(req, result);
+      await dropEndedSession(req);
       res.status(HttpCode.OK).json({ member: result });
     } catch (err) {
       console.log("Error, updatePhoto: ", err);
@@ -95,7 +61,7 @@ const profileController: T = {
     try {
       console.log("deletePhoto");
       const result = await profileService.deletePhoto(getMemberId(req));
-      await saveSessionMember(req, result);
+      await dropEndedSession(req);
       res.status(HttpCode.OK).json({ member: result });
     } catch (err) {
       console.log("Error, deletePhoto: ", err);

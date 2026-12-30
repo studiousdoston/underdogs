@@ -10,17 +10,50 @@ import {
   PasswordInput,
 } from "../libs/types/member.js";
 import { MEMBER_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
+import { endSession, savePasswordDate } from "../libs/utils/memberSession.js";
+import AccountService from "../models/Account.service.js";
 import MemberService from "../models/Member.service.js";
 import { MemberType } from "../libs/enums/member.enum.js";
 //* MemberType enum, used to force USER on storefront signup
 
 const memberService = new MemberService();
+const accountService = new AccountService();
 
 //!----- toPasswordInput -----//
 const toPasswordInput = (body: T = {}): PasswordInput => ({
   currentPassword: body.currentPassword,
   newPassword: body.newPassword,
 });
+
+//!----- endDeletedLogin -----//
+//* The account is already gone, so an error here is only logged; verifyMember refuses this session anyway
+const endDeletedLogin = async (
+  req: SessionRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    await endSession(req, res);
+  } catch (err) {
+    console.log("ERROR, endDeletedLogin:", err);
+  }
+};
+
+//!----- refuseLogin -----//
+//* Used by verifyMember: ends the session on a 401, but never on a database error
+const refuseLogin = async (
+  err: unknown,
+  req: SessionRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    if (!(err instanceof Errors)) throw err;
+    if (req.session?.member) await endSession(req, res);
+    res.status(err.code).json(err);
+  } catch (error) {
+    console.log("ERROR, verifyMember:", error);
+    res.status(Errors.standard.code).json(Errors.standard);
+  }
+};
 
 const memberController: T = {
   //!----- signup -----//
@@ -42,6 +75,7 @@ const memberController: T = {
 
       //* session store
       req.session.member = result;
+      req.session.passwordChangedAt = undefined; //* this session may have had another member before
       req.session.save(() => {
         res.status(HttpCode.CREATED).json({ member: result });
       });
@@ -57,12 +91,13 @@ const memberController: T = {
     try {
       console.log("login");
       const input: LoginInput = req.body;
-      const result = await memberService.login(input);
+      const { member, passwordChangedAt } = await memberService.login(input);
 
       //* session store
-      req.session.member = result;
+      req.session.member = member;
+      req.session.passwordChangedAt = passwordChangedAt;
       req.session.save(() => {
-        res.status(HttpCode.CREATED).json({ member: result });
+        res.status(HttpCode.CREATED).json({ member });
       });
     } catch (err) {
       console.log("ERROR: can't access the login", err);
@@ -96,7 +131,11 @@ const memberController: T = {
     try {
       console.log("changePassword");
       const input = toPasswordInput(req.body);
-      await memberService.changePassword(String(req.member._id), input);
+      const changedAt = await memberService.changePassword(
+        String(req.member._id),
+        input,
+      );
+      await savePasswordDate(req, changedAt);
       res.status(HttpCode.OK).json({ data: { changed: true } });
     } catch (err) {
       console.log("Error, changePassword: ", err);
@@ -105,16 +144,49 @@ const memberController: T = {
     }
   },
 
-  //! ----- verifyMember -----//
-  verifyMember: (req: SessionRequest, res: Response, next: NextFunction) => {
-    if (req.session?.member) {
-      req.member = req.session.member;
-      next();
-    } else {
-      res
-        .status(HttpCode.UNAUTHORIZED)
-        .json(new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED));
+  //!----- deleteAccount -----//
+  //* The member id comes only from the session
+  deleteAccount: async (req: SessionRequest, res: Response) => {
+    try {
+      console.log("deleteAccount");
+      await accountService.deleteAccount(
+        String(req.member._id),
+        req.body?.password,
+      );
+      await endDeletedLogin(req, res);
+      res.status(HttpCode.OK).json({ data: { deleted: true } });
+    } catch (err) {
+      console.log("Error, deleteAccount: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
     }
+  },
+
+  //!----- getMe -----//
+  getMe: (req: SessionRequest, res: Response) => {
+    res.status(HttpCode.OK).json({ member: req.member });
+  },
+
+  //! ----- verifyMember -----//
+  //* Checks the member in the database on every request; req.member is always fresh.
+  //* Only a 401 ends the session: a database error is a 500 and logs nobody out
+  verifyMember: async (
+    req: SessionRequest,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!req.session?.member)
+        throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
+
+      req.member = await memberService.verifyLogin(
+        String(req.session.member._id),
+        req.session.passwordChangedAt,
+      );
+    } catch (err) {
+      return refuseLogin(err, req, res);
+    }
+    next();
   },
 };
 

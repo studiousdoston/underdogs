@@ -22,6 +22,8 @@ export enum Message {
   WRONG_CREDENTIALS = "Wrong email or password.",
   MISSING_CREDENTIALS = "Please enter your email and password.",
   WRONG_CURRENT_PASSWORD = "Your current password is wrong.",
+  WRONG_PASSWORD = "Your password is wrong.",
+  PASSWORD_CHANGED = "Your password was changed. Please log in again.",
   SAME_PASSWORD = "Please choose a password you are not using now.",
   BLOCKED_USER = "Your account is blocked. Please contact us.",
   NOT_AUTHENTICATED = "You are not authenticated, Please login first!",

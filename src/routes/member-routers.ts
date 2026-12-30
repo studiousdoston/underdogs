@@ -5,17 +5,13 @@ import addressController from "../controllers/address.controller.js";
 import likeController from "../controllers/like.controller.js";
 import profileController from "../controllers/profile.controller.js";
 import { uploadMemberPhoto } from "../libs/utils/uploader.js";
-import { SessionRequest } from "../libs/types/member.js";
-import { HttpCode } from "../libs/Errors.js";
 
 const memberRouter = Router();
 
 //* MEMBER
 memberRouter.post("/signup", memberController.signup);
 memberRouter.post("/login", memberController.login);
-memberRouter.get("/me", memberController.verifyMember, (req, res) => {
-  res.status(HttpCode.OK).json({ member: (req as SessionRequest).member });
-});
+memberRouter.get("/me", memberController.verifyMember, memberController.getMe);
 memberRouter.post(
   "/logout",
   memberController.verifyMember,
@@ -44,6 +40,13 @@ memberRouter.patch(
   "/password",
   memberController.verifyMember,
   memberController.changePassword,
+);
+
+//* ACCOUNT (registered before DELETE /:id, so "account" isn't read as an order id)
+memberRouter.delete(
+  "/account",
+  memberController.verifyMember,
+  memberController.deleteAccount,
 );
 
 //* ADDRESS (registered before GET /:id, so "addresses" isn't read as an order id)

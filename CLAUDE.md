@@ -53,8 +53,21 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   at most 72 bytes, not trimmed, not only spaces). Both signups, the profile and the password change use it. Login never does:
   older members may have a shorter password or name.
 - `PATCH /member/password` gets `{ currentPassword, newPassword }` and returns `{ data: { changed: true } }`. A wrong current password is 400, not 401.
-  Other sessions of the member stay logged in.
+  This device stays logged in, all other sessions of the member end (see "Ending logins").
 - `memberPhone` is saved without separators: Korean as `010...` (also when sent as `+82 10...`), others as `+998901234567`.
+
+## Ending logins and deleting the account
+- `verifyMember` loads the member from the database on every request (`MemberService.verifyLogin`); `req.member` is always fresh and has no password.
+  `GET /member/me` returns it. `req.session.member` can be old: use only its `_id`.
+- It ends the session (store + cookie) with a 401 when the member is gone or DELETE (`NOT_AUTHENTICATED`), BLOCK (`BLOCKED_USER`),
+  or the password was changed since this login (`PASSWORD_CHANGED`). A database error is a 500 and logs nobody out. The admin login has none of this.
+- `memberPasswordChangedAt` (`select: false`, never in an answer) is compared with `req.session.passwordChangedAt` (ms). Both are missing until the
+  first password change. Login takes it from the same read as the hash; signup clears it in the session.
+- `DELETE /member/account` gets `{ password }` and returns `{ data: { deleted: true } }` (`Account.service.ts`). Wrong password 400, ADMIN 403, a PAID order 400.
+  One transaction deletes the cart with its items, the likes and the member; the photo file goes after it. Other orders stay unchanged,
+  and the admin orders page shows "Deleted user" for them.
+- `payOrder` first writes to the member (`lockMember`, `$inc: { __v: 1 }`, `updatedAt` unchanged), so paying and deleting at the same moment conflict
+  and one retries. Don't remove it: a cart created and paid during the deletion would leave a PAID order without a member.
 
 ## 4. Code style
 - Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.
@@ -81,11 +94,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   `memberPassword` is `select: false` in schema and blanked (`""`) before returning.
 - Admin: `processSignup` forces `MemberType.ADMIN` and fails if an admin already exists (single admin). `verifyAdmin` requires
   `session.member.memberType === ADMIN`, else alert + redirect to `/admin/login`. Logout = `session.destroy` + redirect.
-- Storefront: `signup`/`login` return `{ member }`; `login` rejects DELETE status (404) and BLOCK (403). `verifyMember` → 401 if no session.
-  `GET /member/me` returns the session member. Guards copy `session.member` onto `req.member`.
+- Storefront: `signup`/`login` return `{ member }`; `login` rejects DELETE status (401, like a wrong password) and BLOCK (403).
+  `verifyMember` → 401 if no session, and checks the member in the database (see "Ending logins"). `verifyAdmin` copies `session.member` onto `req.member`.
 - Cookie names and options are in `libs/config.ts` (`MEMBER_COOKIE`, `ADMIN_COOKIE`, `SESSION_COOKIE_OPTIONS`); `app.ts` and both logouts use them.
 - After a slow request, never call `req.session.save()` directly: it would bring back a session that a logout deleted meanwhile.
-  `saveSessionMember` in `profile.controller.ts` checks the store first; if the session is gone it saves nothing and still answers 200.
+  The helpers in `libs/utils/memberSession.ts` check the store first (`savePasswordDate`, `dropEndedSession`); if the session is gone nothing is saved
+  and the answer is still 200.
 - `res.locals.member` / `res.locals.session` are set for EJS views.
 
 ## 7. Commands

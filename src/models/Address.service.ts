@@ -160,7 +160,7 @@ class AddressService {
         )
         .exec(),
     );
-    //* Members are never removed (only status DELETE), so no match means the limit is reached
+    //* verifyMember already found the member, so no match means the limit is reached
     if (result.matchedCount === 0)
       throw new Errors(HttpCode.BAD_REQUEST, ADDRESS_LIMIT);
   }

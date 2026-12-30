@@ -70,6 +70,11 @@ const memberSchema = new Schema(
       required: true,
       select: false,
     },
+    //* Missing until the first password change; verifyMember compares it with the session
+    memberPasswordChangedAt: {
+      type: Date,
+      select: false,
+    },
     memberEmail: {
       type: String,
       required: true,
