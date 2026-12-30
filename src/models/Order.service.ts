@@ -38,7 +38,7 @@ import AddressService from "./Address.service.js";
 
 type CurrentPrice = Omit<AvailableProduct, "name" | "image">;
 
-const PRICES_CHANGED = "Prices have changed. Please refresh to see the new total.";
+const PRICES_CHANGED = "Prices have changed. Please check the new total.";
 const CHOOSE_ADDRESS = "Please choose a delivery address.";
 const RELOAD_PAGE = "Please reload the page and try again.";
 

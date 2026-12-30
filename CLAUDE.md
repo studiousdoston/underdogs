@@ -16,7 +16,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `models/` — **service classes** (`*.service.ts`): business logic + DB queries.
 - `schema/` — **Mongoose schemas/models** (`*.model.ts`). Note: models/ = services, schema/ = Mongoose models.
 - `libs/` — `Errors.ts`, `config.ts` (MORGAN_FORMAT, `shapeIntoMongooseObjectId`), `enums/`, `types/`
-  (interfaces: `X`, `XInput`, `XUpdateInput`, `SessionRequest`), `utils/` (uploader, mongoose-error handler, accessory size validator).
+  (interfaces: `X`, `XInput`, `XUpdateInput`, `SessionRequest`), `utils/` (uploader, mongoose-error handler, accessory size validator, member rules).
 - `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/accessories.js`).
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
 - `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
@@ -46,7 +46,15 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - The shipping fee depends on the delivery country, so it is decided on payment (`getShippingFee`). KR: 0 from `freeShippingFrom`, else `shippingFee`.
   Others: always `shippingFeeAbroad`. Unpaid orders have `orderDelivery` 0; an old cart with a saved fee goes back to 0 when it is loaded.
 - `PATCH /member/:id/pay` gets `{ addressId, shippingFee }`. `shippingFee` is the fee the customer saw: only compared with the real fee, never saved.
-  Different: 400 "Prices have changed..."; missing or not a JSON number: 400 "Please reload the page and try again."
+  Different: 400 "Prices have changed. Please check the new total."; missing or not a JSON number: 400 "Please reload the page and try again."
+
+## Member rules, password and phone
+- `libs/utils/memberRules.ts` has the username rule (trimmed, 2 to 20 characters) and the new-password rule (text, at least 8 characters,
+  at most 72 bytes, not trimmed, not only spaces). Both signups, the profile and the password change use it. Login never does:
+  older members may have a shorter password or name.
+- `PATCH /member/password` gets `{ currentPassword, newPassword }` and returns `{ data: { changed: true } }`. A wrong current password is 400, not 401.
+  Other sessions of the member stay logged in.
+- `memberPhone` is saved without separators: Korean as `010...` (also when sent as `+82 10...`), others as `+998901234567`.
 
 ## 4. Code style
 - Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.
@@ -75,6 +83,9 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   `session.member.memberType === ADMIN`, else alert + redirect to `/admin/login`. Logout = `session.destroy` + redirect.
 - Storefront: `signup`/`login` return `{ member }`; `login` rejects DELETE status (404) and BLOCK (403). `verifyMember` → 401 if no session.
   `GET /member/me` returns the session member. Guards copy `session.member` onto `req.member`.
+- Cookie names and options are in `libs/config.ts` (`MEMBER_COOKIE`, `ADMIN_COOKIE`, `SESSION_COOKIE_OPTIONS`); `app.ts` and both logouts use them.
+- After a slow request, never call `req.session.save()` directly: it would bring back a session that a logout deleted meanwhile.
+  `saveSessionMember` in `profile.controller.ts` checks the store first; if the session is gone it saves nothing and still answers 200.
 - `res.locals.member` / `res.locals.session` are set for EJS views.
 
 ## 7. Commands
@@ -104,7 +115,6 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Router file names differ: `admin-router.ts`, `member-routers.ts`, `product-routes.ts`; product-routes also has a named export.
 - Order routes live on `memberRouter`, so orders are `/member/mine`, `/member/:id`, `/member/:id/pay` (not `/orders/...`), except POST `/member/orders`.
 - Banner variants: `//!----- x -----//`, `//! ----- x -----//`, `//! createOrder`; typo `verifAdmin`.
-- `member.controller` logout clears cookie `connection.sid`, but the cookie is named `user.sid`.
 - `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
 - Order controllers re-check `req.session.member` even though `verifyMember` already ran.
 - Update failures use `HttpCode.NOT_MODIFIED` (304), which can't carry a JSON body.

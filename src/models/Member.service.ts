@@ -6,12 +6,18 @@ import {
   Member,
   MemberInput,
   MemberUpdateInput,
+  PasswordInput,
 } from "../libs/types/member.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import MemberModel from "../schema/Member.model.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
 import { throwIfDuplicateMember } from "../libs/utils/duplicateKey.js";
+import {
+  isFilledText,
+  toValidNewPassword,
+  toValidNick,
+} from "../libs/utils/memberRules.js";
 
 //* Compared against when the email is unknown, so both cases take the same time
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
@@ -37,11 +43,10 @@ class MemberService {
       .exec();
     if (exist) throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
 
-    this.assertSignupPassword(input.memberPassword);
-    input.memberPassword = await this.hashPassword(input.memberPassword);
+    const newMember = await this.toNewMember(input);
 
     try {
-      const result = await this.memberModel.create(input);
+      const result = await this.memberModel.create(newMember);
       result.memberPassword = "";
       return result;
     } catch (err) {
@@ -89,11 +94,10 @@ class MemberService {
   //*     SPA     *//
   //!----- signup -----//
   public async signup(input: MemberInput): Promise<Member> {
-    this.assertSignupPassword(input.memberPassword);
-    input.memberPassword = await this.hashPassword(input.memberPassword);
+    const newMember = await this.toNewMember(input);
 
     try {
-      const result = await this.memberModel.create(input); //CALL
+      const result = await this.memberModel.create(newMember); //CALL
       result.memberPassword = "";
       return result.toJSON();
     } catch (err) {
@@ -119,28 +123,89 @@ class MemberService {
     return result;
   }
 
+  //!----- changePassword -----//
+  public async changePassword(
+    memberId: string,
+    input: PasswordInput,
+  ): Promise<void> {
+    const newPassword = toValidNewPassword(input.newPassword);
+    const currentHash = await this.getPasswordHash(memberId);
+    await this.assertCurrentPassword(input.currentPassword, currentHash);
+    await this.assertPasswordIsNew(newPassword, currentHash);
+    await this.savePassword(memberId, newPassword);
+  }
+
   //*     HELPERS     *//
+  //!----- toNewMember -----//
+  //* Rules shared by both signups; returns a copy with the trimmed username and the hash
+  private async toNewMember(input: MemberInput): Promise<MemberInput> {
+    const memberNick = toValidNick(input.memberNick);
+    const password = toValidNewPassword(input.memberPassword);
+    return {
+      ...input,
+      memberNick,
+      memberPassword: await this.hashPassword(password),
+    };
+  }
+
+  //!----- getPasswordHash -----//
+  private async getPasswordHash(memberId: string): Promise<string> {
+    const member = await this.memberModel
+      .findById(shapeIntoMongooseObjectId(memberId), { memberPassword: 1 })
+      .lean<LoginMember>()
+      .exec();
+    if (!member?.memberPassword)
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+    return member.memberPassword;
+  }
+
+  //!----- assertCurrentPassword -----//
+  //* 400 and not 401, because the customer is logged in
+  private async assertCurrentPassword(
+    password: unknown,
+    currentHash: string,
+  ): Promise<void> {
+    const isMatch =
+      isFilledText(password) && (await bcrypt.compare(password, currentHash));
+    if (!isMatch)
+      throw new Errors(HttpCode.BAD_REQUEST, Message.WRONG_CURRENT_PASSWORD);
+  }
+
+  //!----- assertPasswordIsNew -----//
+  //* Compared with the hash, so an old password over 72 bytes can't be reused in its short form
+  private async assertPasswordIsNew(
+    newPassword: string,
+    currentHash: string,
+  ): Promise<void> {
+    if (await bcrypt.compare(newPassword, currentHash))
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SAME_PASSWORD);
+  }
+
+  //!----- savePassword -----//
+  private async savePassword(
+    memberId: string,
+    newPassword: string,
+  ): Promise<void> {
+    const memberPassword = await this.hashPassword(newPassword);
+    const result = await this.memberModel
+      .updateOne(
+        { _id: shapeIntoMongooseObjectId(memberId) },
+        { $set: { memberPassword } },
+      )
+      .exec();
+    if (!result.matchedCount)
+      throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+  }
+
   //!----- assertLoginInput -----//
   //* Only plain non-empty strings, so an object like { $ne: null } never reaches the query
   private assertLoginInput(input: LoginInput | undefined): void {
     if (
-      !this.isFilledText(input?.memberEmail) ||
-      !this.isFilledText(input?.memberPassword)
+      !isFilledText(input?.memberEmail) ||
+      !isFilledText(input?.memberPassword)
     ) {
       throw new Errors(HttpCode.BAD_REQUEST, Message.MISSING_CREDENTIALS);
     }
-  }
-
-  //!----- assertSignupPassword -----//
-  private assertSignupPassword(password: unknown): void {
-    if (!this.isFilledText(password)) {
-      throw new Errors(HttpCode.BAD_REQUEST, Message.MISSING_PASSWORD);
-    }
-  }
-
-  //!----- isFilledText -----//
-  private isFilledText(value: unknown): value is string {
-    return typeof value === "string" && value.trim() !== "";
   }
 
   //!----- hashPassword -----//

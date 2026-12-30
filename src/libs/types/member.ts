@@ -36,6 +36,12 @@ export interface LoginInput {
   memberPassword: string;
 }
 
+//* Raw values from the body; MemberService checks them
+export interface PasswordInput {
+  currentPassword?: unknown;
+  newPassword?: unknown;
+}
+
 export interface MemberUpdateInput {
   _id: ObjectId;
   memberType?: MemberType;

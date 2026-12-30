@@ -40,6 +40,12 @@ memberRouter.delete(
   profileController.deletePhoto,
 );
 
+memberRouter.patch(
+  "/password",
+  memberController.verifyMember,
+  memberController.changePassword,
+);
+
 //* ADDRESS (registered before GET /:id, so "addresses" isn't read as an order id)
 memberRouter.get(
   "/addresses",

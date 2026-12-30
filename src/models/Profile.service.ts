@@ -3,14 +3,16 @@ import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { Member, ProfileInput } from "../libs/types/member.js";
 import { throwIfDuplicateMember } from "../libs/utils/duplicateKey.js";
+import { toTrimmedText, toValidNick } from "../libs/utils/memberRules.js";
 import { deletePhotoFile, savePhotoFile } from "../libs/utils/memberPhoto.js";
 import MemberModel from "../schema/Member.model.js";
 
-const NICK_MIN = 2;
-const NICK_MAX = 20;
-const PHONE_FORMAT = /^0\d{8,10}$/;
-const NICK_RULE = `Username must be ${NICK_MIN} to ${NICK_MAX} characters.`;
-const PHONE_RULE = "Phone number must be 9 to 11 digits and start with 0.";
+const PHONE_SEPARATORS = /[\s\-.()[\]]/g;
+const KOREAN_PREFIX = /^\+820?/; //* the 0 is for "+82 (0)10..."
+const KOREAN_PHONE = /^0\d{8,10}$/;
+const FOREIGN_PHONE = /^\+[1-9]\d{7,14}$/; //* no country code starts with 0
+const PHONE_RULE =
+  "Enter a Korean number, or an international one starting with +.";
 const NOTHING_TO_UPDATE = "Send memberNick or memberPhone to update";
 
 class ProfileService {
@@ -74,7 +76,7 @@ class ProfileService {
       throw new Errors(HttpCode.BAD_REQUEST, NOTHING_TO_UPDATE);
 
     const set: { memberNick?: string; memberPhone?: string } = {};
-    if (memberNick !== undefined) set.memberNick = this.toNick(memberNick);
+    if (memberNick !== undefined) set.memberNick = toValidNick(memberNick);
 
     const phone = memberPhone === undefined ? "" : this.toPhone(memberPhone);
     if (phone) set.memberPhone = phone;
@@ -86,31 +88,23 @@ class ProfileService {
     };
   }
 
-  //!----- toNick -----//
-  private toNick(value: unknown): string {
-    const nick = this.toTrimmedText(value, "memberNick");
-    if (nick.length < NICK_MIN || nick.length > NICK_MAX)
-      throw new Errors(HttpCode.BAD_REQUEST, NICK_RULE);
-    return nick;
-  }
-
   //!----- toPhone -----//
-  //* "010-1234 5678" -> "01012345678"; empty text stays empty, which means: remove the phone
+  //* Empty text stays empty, which means: remove the phone
   private toPhone(value: unknown): string {
-    const text = this.toTrimmedText(value, "memberPhone");
+    const text = toTrimmedText(value, "memberPhone");
     if (!text) return "";
 
-    const digits = text.replace(/[\s-]/g, "");
-    if (!PHONE_FORMAT.test(digits))
+    const phone = this.normalizePhone(text);
+    if (!KOREAN_PHONE.test(phone) && !FOREIGN_PHONE.test(phone))
       throw new Errors(HttpCode.BAD_REQUEST, PHONE_RULE);
-    return digits;
+    return phone;
   }
 
-  //!----- toTrimmedText -----//
-  private toTrimmedText(value: unknown, field: string): string {
-    if (typeof value !== "string")
-      throw new Errors(HttpCode.BAD_REQUEST, `${field} must be text`);
-    return value.trim();
+  //!----- normalizePhone -----//
+  //* "010-1234 5678" and "+82 10-1234-5678" -> "01012345678", so one number can't be used twice.
+  //* "+998 (90) 123.45.67" -> "+998901234567"
+  private normalizePhone(text: string): string {
+    return text.replace(PHONE_SEPARATORS, "").replace(KOREAN_PREFIX, "0");
   }
 
   //!----- storeNewPhoto -----//

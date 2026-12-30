@@ -21,7 +21,8 @@ export enum Message {
   USED_PHONE = "This phone number is already used.",
   WRONG_CREDENTIALS = "Wrong email or password.",
   MISSING_CREDENTIALS = "Please enter your email and password.",
-  MISSING_PASSWORD = "Please enter a password.",
+  WRONG_CURRENT_PASSWORD = "Your current password is wrong.",
+  SAME_PASSWORD = "Please choose a password you are not using now.",
   BLOCKED_USER = "Your account is blocked. Please contact us.",
   NOT_AUTHENTICATED = "You are not authenticated, Please login first!",
 

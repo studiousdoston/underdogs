@@ -8,6 +8,7 @@ import {
 } from "../libs/types/member.js";
 import { MemberType } from "../libs/enums/member.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
+import { ADMIN_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
 import MemberService from "../models/Member.service.js";
 
 const memberService = new MemberService();
@@ -93,7 +94,9 @@ const adminController: T = {
   logout: async (req: SessionRequest, res: Response) => {
     try {
       console.log("logout");
-      req.session.destroy(() => {
+      req.session.destroy((err) => {
+        if (err) console.log("Error destroying session:", err);
+        res.clearCookie(ADMIN_COOKIE, SESSION_COOKIE_OPTIONS);
         res.redirect("/admin");
       });
     } catch (err) {

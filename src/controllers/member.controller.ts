@@ -7,12 +7,21 @@ import {
   LoginInput,
   Member,
   MemberInput,
+  PasswordInput,
 } from "../libs/types/member.js";
+import { MEMBER_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
 import MemberService from "../models/Member.service.js";
 import { MemberType } from "../libs/enums/member.enum.js";
 //* MemberType enum, used to force USER on storefront signup
 
 const memberService = new MemberService();
+
+//!----- toPasswordInput -----//
+const toPasswordInput = (body: T = {}): PasswordInput => ({
+  currentPassword: body.currentPassword,
+  newPassword: body.newPassword,
+});
+
 const memberController: T = {
   //!----- signup -----//
   signup: async (req: SessionRequest, res: Response) => {
@@ -71,11 +80,26 @@ const memberController: T = {
           console.log("Error destroying session:", err);
           return res.status(Errors.standard.code).json(Errors.standard);
         }
-        res.clearCookie("connection.sid", { path: "/" });
+        res.clearCookie(MEMBER_COOKIE, SESSION_COOKIE_OPTIONS);
         res.status(HttpCode.OK).json({ logout: true });
       });
     } catch (err) {
       console.log("Error logout: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- changePassword -----//
+  //* The member id comes only from the session; the answer never contains the password or its hash
+  changePassword: async (req: SessionRequest, res: Response) => {
+    try {
+      console.log("changePassword");
+      const input = toPasswordInput(req.body);
+      await memberService.changePassword(String(req.member._id), input);
+      res.status(HttpCode.OK).json({ data: { changed: true } });
+    } catch (err) {
+      console.log("Error, changePassword: ", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
     }

@@ -7,7 +7,12 @@ import cookieParser from "cookie-parser";
 import MongoStore from "connect-mongo";
 import { fileURLToPath } from "url";
 
-import { MORGAN_FORMAT } from "./libs/config.js";
+import {
+  ADMIN_COOKIE,
+  MEMBER_COOKIE,
+  MORGAN_FORMAT,
+  SESSION_COOKIE_OPTIONS,
+} from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
 import memberRouter from "./routes/member-routers.js";
@@ -40,14 +45,9 @@ app.use(morgan(MORGAN_FORMAT));
 app.use(
   "/admin",
   session({
-    name: "admin.sid",
+    name: ADMIN_COOKIE,
     secret: String(process.env.SESSION_SECRET),
-    cookie: {
-      maxAge: 1000 * 3600 * 6,
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    },
+    cookie: { ...SESSION_COOKIE_OPTIONS, maxAge: 1000 * 3600 * 6 },
     store: store,
     resave: false,
     saveUninitialized: false,
@@ -58,14 +58,9 @@ app.use(
 app.use(
   "/member",
   session({
-    name: "user.sid",
+    name: MEMBER_COOKIE,
     secret: String(process.env.SESSION_SECRET),
-    cookie: {
-      maxAge: 1000 * 3600 * 6,
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    },
+    cookie: { ...SESSION_COOKIE_OPTIONS, maxAge: 1000 * 3600 * 6 },
     store: store,
     resave: false,
     saveUninitialized: false,

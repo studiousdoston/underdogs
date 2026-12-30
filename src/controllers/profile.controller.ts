@@ -17,16 +17,39 @@ const toProfileInput = (body: T = {}): ProfileInput => ({
   memberPhone: body.memberPhone,
 });
 
+//!----- sessionExists -----//
+//* Asks the store, because req.session was loaded before a possible logout
+const sessionExists = (req: SessionRequest): Promise<boolean> =>
+  new Promise((resolve, reject) => {
+    req.sessionStore.get(req.sessionID, (err, session) =>
+      err ? reject(err) : resolve(Boolean(session)),
+    );
+  });
+
+//!----- saveSession -----//
+const saveSession = (req: SessionRequest): Promise<void> =>
+  new Promise((resolve, reject) => {
+    req.session.save((err) => (err ? reject(err) : resolve()));
+  });
+
+//!----- dropSession -----//
+//* Removes req.session, so express-session doesn't save or touch it when the response ends
+const dropSession = (req: SessionRequest): Promise<void> =>
+  new Promise((resolve, reject) => {
+    req.session.destroy((err) => (err ? reject(err) : resolve()));
+  });
+
 //!----- saveSessionMember -----//
-//* GET /member/me reads the member from the session, so it must be saved before we answer
-const saveSessionMember = (
+//* GET /member/me reads the member from the session, so it must be saved before we answer.
+//* After a logout during this request nothing is saved: save() would bring the login back
+const saveSessionMember = async (
   req: SessionRequest,
   member: Member,
 ): Promise<void> => {
+  if (!(await sessionExists(req))) return dropSession(req);
+
   req.session.member = member;
-  return new Promise((resolve, reject) => {
-    req.session.save((err) => (err ? reject(err) : resolve()));
-  });
+  await saveSession(req);
 };
 
 const profileController: T = {
