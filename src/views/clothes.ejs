@@ -51,6 +51,7 @@
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
             <th class="px-5 py-3.5 font-bold text-right">Discount</th>
             <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <%- include('includes/likes-header', { sortedByLikes, basePath: '/admin/cloth/all' }) %>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
             <th class="px-5 py-3.5 font-bold text-right">Status</th>
           </tr>
@@ -79,6 +80,7 @@
                 <% cloth.clothVariants.forEach(function(v, i) { %><%= v.size %>:<%= v.stock %><%= i < cloth.clothVariants.length - 1 ? ", " : "" %><% }) %>
                 <% if (cloth.clothVariants.length === 0) { %>-<% } %>
               </td>
+              <%- include('includes/likes-cell', { likeCount: getLikeCount(likeCounts, cloth._id) }) %>
               <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= cloth.clothSoldNum %></td>
               <td class="px-5 py-3.5 text-right">
                 <select
@@ -95,7 +97,7 @@
 
           <% if (clothes.length === 0) { %>
             <tr>
-              <td colspan="8" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="9" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
                 No clothes yet — add one below.
               </td>
             </tr>

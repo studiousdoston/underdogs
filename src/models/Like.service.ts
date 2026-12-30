@@ -6,6 +6,7 @@ import { ClothStatus } from "../libs/enums/cloth.enum.js";
 import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
 import { Like, LikeStatus } from "../libs/types/like.js";
 import { Product } from "../libs/types/product.js";
+import { LikeCounts } from "../libs/utils/adminSort.js";
 import LikeModel from "../schema/Likes.model.js";
 import ClothModel from "../schema/Cloth.model.js";
 import AccessoryModel from "../schema/Accessory.model.js";
@@ -79,6 +80,20 @@ class LikeService {
       ])
       .exec();
     return { data: result?.data ?? [], total: result?.total[0]?.count ?? 0 };
+  }
+
+  //!----- getLikeCounts -----//
+  //* productId -> number of likes for one product type, products in any status (admin only)
+  public async getLikeCounts(productType: ProductType): Promise<LikeCounts> {
+    const groups = await this.likeModel
+      .aggregate<{ _id: ObjectId; count: number }>([
+        { $match: { productType } },
+        { $group: { _id: "$productId", count: { $sum: 1 } } },
+      ])
+      .exec();
+    return Object.fromEntries(
+      groups.map((group) => [String(group._id), group.count]),
+    );
   }
 
   //!----- findActiveProductType -----//

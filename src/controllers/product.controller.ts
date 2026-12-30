@@ -13,8 +13,42 @@ import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
 import { getDiscountedPrice } from "../libs/utils/price.js";
+import LikeService from "../models/Like.service.js";
+import { ProductType } from "../libs/enums/like.enum.js";
+import {
+  getLikeCount,
+  LikeCounts,
+  parseAdminSort,
+  sortByLikes,
+} from "../libs/utils/adminSort.js";
 
 const productService = new ProductService();
+const likeService = new LikeService();
+
+type AdminProductList<P> = {
+  products: P[];
+  likeCounts: LikeCounts;
+  sortedByLikes: boolean;
+};
+
+//!----- withLikeCounts -----//
+//* Admin tables: the products with their like counts, most liked first only for ?sort=likes
+const withLikeCounts = async <P extends { _id: unknown }>(
+  loadProducts: () => Promise<P[]>,
+  productType: ProductType,
+  sort: unknown,
+): Promise<AdminProductList<P>> => {
+  const [products, likeCounts] = await Promise.all([
+    loadProducts(),
+    likeService.getLikeCounts(productType),
+  ]);
+  const sortedByLikes = parseAdminSort(sort) !== undefined;
+  return {
+    products: sortedByLikes ? sortByLikes(products, likeCounts) : products,
+    likeCounts,
+    sortedByLikes,
+  };
+};
 
 //!----- toDiscount -----//
 //* Form value -> number; an empty or missing discount becomes 0
@@ -50,11 +84,22 @@ const productController: T = {
   getAllClothes: async (req: Request, res: Response) => {
     try {
       console.log("getAllProducts");
-      const clothes = await productService.getAllClothes();
+      const { products, likeCounts, sortedByLikes } = await withLikeCounts(
+        () => productService.getAllClothes(),
+        ProductType.CLOTH,
+        req.query.sort,
+      );
       const collabs = await productService.getAllCollabs();
       //* Gets the data came service.getAllProducts.
 
-      res.render("clothes", { clothes, collabs, getDiscountedPrice });
+      res.render("clothes", {
+        clothes: products,
+        collabs,
+        getDiscountedPrice,
+        likeCounts,
+        sortedByLikes,
+        getLikeCount,
+      });
       //* Sends the data to EJS so that it can render as needed
     } catch (err) {
       console.log("ERROR: getAllClothes", err);
@@ -125,13 +170,20 @@ const productController: T = {
   getAllAccessories: async (req: Request, res: Response) => {
     try {
       console.log("getAllAccessories");
-      const data = await productService.getAllAccessories();
+      const { products, likeCounts, sortedByLikes } = await withLikeCounts(
+        () => productService.getAllAccessories(),
+        ProductType.ACCESSORY,
+        req.query.sort,
+      );
       const collabs = await productService.getAllCollabs();
 
       res.render("accessories", {
-        accessories: data,
+        accessories: products,
         collabs,
         getDiscountedPrice,
+        likeCounts,
+        sortedByLikes,
+        getLikeCount,
       });
     } catch (err) {
       console.log("ERROR: getAllAccessories", err);

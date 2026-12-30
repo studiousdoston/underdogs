@@ -51,6 +51,7 @@
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
             <th class="px-5 py-3.5 font-bold text-right">Discount</th>
             <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <%- include('includes/likes-header', { sortedByLikes, basePath: '/admin/accessory/all' }) %>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
             <th class="px-5 py-3.5 font-bold text-right">Status</th>
           </tr>
@@ -85,6 +86,7 @@
                     -
                   <% } %>
                 </td>
+                <%- include('includes/likes-cell', { likeCount: getLikeCount(likeCounts, accessory._id) }) %>
                 <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= accessory.accessorySoldNum %></td>
                 <td class="px-5 py-3.5 text-right">
                   <select
@@ -100,7 +102,7 @@
             <% }); %>
           <% } else { %>
             <tr>
-              <td colspan="8" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="9" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
                 No Accessories yet — add one above.
               </td>
             </tr>

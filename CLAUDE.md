@@ -1,0 +1,106 @@
+# CLAUDE.md
+
+## 1. Project & stack
+Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app serves two things:
+- **Admin panel (SSR)** — EJS pages under `/admin` (clothes, accessories, collabs, users).
+- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders) and `/product` (catalog).
+
+Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
+`express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), EJS, morgan, cors.
+
+## 2. Folders (`src/`)
+- `server.ts` — connects Mongoose, then `app.listen` (PORT default 3030).
+- `app.ts` — middleware, sessions, view engine, router mounting.
+- `routes/` — Express routers: `admin-router.ts` (/admin), `user-routers.ts` (/member), `product-routes.ts` (/product).
+- `controllers/` — request handlers as plain objects typed `T`: admin, member, order, product.
+- `models/` — **service classes** (`*.service.ts`): business logic + DB queries.
+- `schema/` — **Mongoose schemas/models** (`*.model.ts`). Note: models/ = services, schema/ = Mongoose models.
+- `libs/` — `Errors.ts`, `config.ts` (MORGAN_FORMAT, `shapeIntoMongooseObjectId`), `enums/`, `types/`
+  (interfaces: `X`, `XInput`, `XUpdateInput`, `SessionRequest`), `utils/` (uploader, mongoose-error handler, accessory size validator).
+- `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/accessories.js`).
+- `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
+- `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
+
+## 3. Request flow
+`route` → (`adminController.verifyAdmin` | `memberController.verifyMember` guard) → (optional `makeUploader(dir).array(field, 5)`)
+→ `controller` (reads `req.body/params/query`, builds typed input) → `service` method (`new XService()` at module top)
+→ `schema` model (`this.xModel.find(...).lean().exec()`) → controller responds:
+- SSR: `res.render("view", data)`, or `res.send('<script>alert(...); window.location.replace(...)</script>')` after form posts.
+- SPA/AJAX: `res.status(HttpCode.OK).json({ data: result })` (lists with paging return `{ data, total }`).
+
+## Admin like counts
+- The admin Clothes / Accessories tables have a "Likes" column before "Sold" (`views/includes/likes-header.ejs`, `likes-cell.ejs`).
+- `LikeService.getLikeCounts(productType)`: one aggregation (`$group` by `productId`) on every page load, products in any status; nothing is stored on the product.
+- `withLikeCounts()` in `product.controller.ts` is shared by `getAllClothes` / `getAllAccessories`; helpers in `libs/utils/adminSort.ts`
+  (`parseAdminSort`: only `?sort=likes`, anything else is the normal order; `sortByLikes`: stable, ties keep the normal order; `getLikeCount`: 0 without likes).
+- The storefront API never sends like counts.
+
+## 4. Code style
+- Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.
+- Each handler/method is preceded by a banner: `//!----- methodName -----//`. Sections: `//* CLOTHES`, `//* ------- SSR --------`,
+  `//* ------- SPA --------`; `//?` for app-level sections in `app.ts`.
+- Services: `class XService { private readonly xModel: typeof XModel; constructor() { this.xModel = XModel; } public async ...(): Promise<T> }`, `export default`.
+- Controllers: `const xController: T = { name: async (req, res) => { try { console.log("name"); ... } catch (err) { ... } } }`, `export default`.
+- Naming: fields prefixed by entity (`clothName`, `accessoryPrice`, `memberNick`, `orderStatus`, `itemSize`); enums in UPPER_CASE string values;
+  string ids converted with `shapeIntoMongooseObjectId`. Schemas use `timestamps: true` and an explicit `collection` name.
+- Sizes/stock are `variants: [{ size, stock }]` subdocs (`_id: false`).
+
+## 5. Errors
+`libs/Errors.ts`: `HttpCode` enum (200, 201, 304, 400, 401, 403, 404, 500), `Message` enum (user-facing strings),
+`class Errors extends Error { code; message }` with `Errors.standard = { code: 500, message: SOMETHING_WENT_WRONG }`.
+- Services `throw new Errors(HttpCode.X, Message.Y)`. Mongoose `ValidationError` → `HandleMongooseError(err)` rethrows as 400 with joined messages.
+- JSON controllers' catch block (repeated verbatim):
+  `if (err instanceof Errors) res.status(err.code).json(err); else res.status(Errors.standard.code).json(Errors.standard);`
+- SSR form handlers instead send an `alert("${message}")` script and redirect.
+
+## 6. Sessions & auth
+- One `MongoStore` (collection `sessions`), same secret; two `session()` middlewares mounted by path:
+  `/admin` → cookie `admin.sid`; `/member` → cookie `user.sid`. 6h maxAge, httpOnly, sameSite lax, secure false. `/product` has no session.
+- Login/signup store the member in `req.session.member`, then `req.session.save(...)`. Passwords hashed with bcrypt;
+  `memberPassword` is `select: false` in schema and blanked (`""`) before returning.
+- Admin: `processSignup` forces `MemberType.ADMIN` and fails if an admin already exists (single admin). `verifyAdmin` requires
+  `session.member.memberType === ADMIN`, else alert + redirect to `/admin/login`. Logout = `session.destroy` + redirect.
+- Storefront: `signup`/`login` return `{ member }`; `login` rejects DELETE status (404) and BLOCK (403). `verifyMember` → 401 if no session.
+  `GET /member/me` returns the session member. Guards copy `session.member` onto `req.member`.
+- `res.locals.member` / `res.locals.session` are set for EJS views.
+
+## 7. Commands
+- `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
+- `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
+- `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
+
+## 8. Method size
+- Each method or function does one job. If it does several, split it into small, clearly named helpers
+  (private methods in classes).
+- The main method reads like a list of steps — see `payOrder` in `src/models/Order.service.ts`.
+- Avoid deep nesting: return or throw early instead.
+- Don't split code that is already short and clear just to make more methods.
+- Apply this to new and changed code only. Don't refactor other code unless asked.
+
+## 9. API testing
+- After adding or changing an API route, test it with curl against `http://localhost:3030`.
+  If the server isn't running, ask the user to start it.
+- Test the normal case, invalid input, and the call without login if the route needs one.
+- Report a short table: request | expected status | actual status | pass/fail.
+- Use test accounts only. Never print passwords, cookies or session IDs.
+- The database is real: create as little test data as possible, restore every value you change,
+  and list anything left behind.
+- For admin routes, ask the user to test the logged-in part. Never ask for their password.
+
+## Inconsistencies found
+- Router file names differ: `admin-router.ts`, `user-routers.ts`, `product-routes.ts`; product-routes also has a named export.
+- Order routes live on `memberRouter`, so orders are `/member/mine`, `/member/:id`, `/member/:id/pay` (not `/orders/...`), except POST `/member/orders`.
+- Banner variants: `//!----- x -----//`, `//! ----- x -----//`, `//! createOrder`; typo `verifAdmin`.
+- `member.controller` logout clears cookie `connection.sid`, but the cookie is named `user.sid`.
+- `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
+- Order controllers re-check `req.session.member` even though `verifyMember` already ran.
+- Update failures use `HttpCode.NOT_MODIFIED` (304), which can't carry a JSON body.
+- SSR list handlers (`getAllClothes`, etc.) return JSON on error instead of rendering/redirecting.
+- `updateChosenCloth`/`updateChosenCollab` pass whole `req.body`; `updateChosenAccessory` only allows `accessoryStatus`.
+- Admin `processLogin` doesn't check `memberType` or `memberStatus` (only `verifyAdmin` checks type afterwards).
+- `Member.model.ts` uses `model()` with untyped `new Schema`; other schemas use `mongoose.model<T>` + `Schema<T>`.
+- `product.controller` imports `Product.service.js` twice (unused `ClothService`); unused `ExtendedRequest` imports; unused `AUTH_TIMER`,
+  `checkAuthSession` (no route), `LikeModel` (no service/route). `config.ts` has an import after exports.
+- `accessories.ejs` reads `collabs`, but `getAllAccessories` only passes `accessories`.
+- Accessory size rules are duplicated in `public/js/accessories.js` and `libs/utils/accessorySizeValidator.ts`; OTHERS differs (frontend subset vs all sizes).
+- `Message.BLOCKED_USER` says "contact the restaurant". README mentions `connect-mongodb-session`, code uses `connect-mongo`.
