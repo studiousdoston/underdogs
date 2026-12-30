@@ -1,0 +1,102 @@
+import { PipelineStage } from "mongoose";
+
+//* Shared query building for the storefront catalog pages (clothes, accessories)
+
+export const CATALOG_SORTS = [
+  "price_asc",
+  "price_desc",
+  "newest",
+  "popular",
+] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
+//* Product field names used for sorting (clothPrice, accessoryPrice, ...)
+export interface CatalogFields {
+  price: string;
+  discount: string;
+  soldNum: string;
+}
+
+export interface CatalogParams {
+  sort?: unknown;
+  page?: unknown;
+  limit?: unknown;
+}
+
+const DEFAULT_SORT: CatalogSort = "newest";
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 8;
+
+//* Temporary field: only lives inside the pipeline, never saved or returned
+const SORT_PRICE_FIELD = "sortPrice";
+
+//!----- resolveCatalogSort -----//
+//* Known sort value, otherwise newest
+export const resolveCatalogSort = (value: unknown): CatalogSort =>
+  CATALOG_SORTS.find((sort) => sort === value) ?? DEFAULT_SORT;
+
+//!----- resolvePositiveInt -----//
+//* Whole number (number or numeric text): below 1 becomes 1; anything else gets the default
+export const resolvePositiveInt = (value: unknown, fallback: number): number => {
+  if (typeof value === "string" && value.trim() === "") return fallback;
+  const parsed = typeof value === "string" ? Number(value) : value;
+  if (typeof parsed !== "number" || !Number.isSafeInteger(parsed))
+    return fallback;
+  return Math.max(parsed, 1);
+};
+
+//!----- discountedPriceExpr -----//
+//* Same math as getDiscountedPrice: round2(price * (100 - discount) / 100),
+//* rounding half up like Math.round (not $round, which rounds half to even)
+const discountedPriceExpr = (fields: CatalogFields) => {
+  const discount = { $ifNull: [`$${fields.discount}`, 0] };
+  const rawPrice = {
+    $divide: [
+      { $multiply: [`$${fields.price}`, { $subtract: [100, discount] }] },
+      100,
+    ],
+  };
+  const cents = {
+    $multiply: [{ $add: [rawPrice, Number.EPSILON] }, 100],
+  };
+  return { $divide: [{ $floor: { $add: [cents, 0.5] } }, 100] };
+};
+
+//!----- sortStage -----//
+//* _id is always the last key, so equal values keep a stable order across pages
+const sortStage = (
+  sort: CatalogSort,
+  fields: CatalogFields,
+): PipelineStage.Sort => {
+  const sortMap: Record<CatalogSort, Record<string, 1 | -1>> = {
+    price_asc: { [SORT_PRICE_FIELD]: 1, _id: 1 },
+    price_desc: { [SORT_PRICE_FIELD]: -1, _id: -1 },
+    newest: { createdAt: -1, _id: -1 },
+    popular: { [fields.soldNum]: -1, _id: -1 },
+  };
+  return { $sort: sortMap[sort] };
+};
+
+//!----- buildCatalogPipeline -----//
+//* filter -> calculate -> sort -> skip -> limit -> drop the temporary field
+export const buildCatalogPipeline = (
+  filter: Record<string, unknown>,
+  fields: CatalogFields,
+  params: CatalogParams,
+): PipelineStage[] => {
+  const sort = resolveCatalogSort(params.sort);
+  const page = resolvePositiveInt(params.page, DEFAULT_PAGE);
+  const limit = resolvePositiveInt(params.limit, DEFAULT_LIMIT);
+  const byPrice = sort === "price_asc" || sort === "price_desc";
+
+  return [
+    { $match: filter },
+    ...(byPrice
+      ? [{ $addFields: { [SORT_PRICE_FIELD]: discountedPriceExpr(fields) } }]
+      : []),
+    sortStage(sort, fields),
+    { $skip: (page - 1) * limit },
+    { $limit: limit },
+    ...(byPrice ? [{ $project: { [SORT_PRICE_FIELD]: 0 as const } }] : []),
+  ];
+};

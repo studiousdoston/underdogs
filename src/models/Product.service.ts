@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Model } from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Cloth, ClothInput, ClothUpdateInput } from "../libs/types/cloth.js";
 import ClothModel from "../schema/Cloth.model.js";
@@ -26,9 +26,27 @@ import {
   AccessoryCategory,
   AccessoryStatus,
 } from "../libs/enums/accessory.enum.js";
+import {
+  buildCatalogPipeline,
+  CatalogFields,
+  CatalogParams,
+  CatalogSort,
+} from "../libs/utils/catalogQuery.js";
 
 //* Update options: return the new doc and apply schema rules (e.g. discount 0-90)
 const VALIDATED_UPDATE = { returnDocument: "after", runValidators: true } as const;
+
+//* Catalog sort fields per product type
+const CLOTH_FIELDS: CatalogFields = {
+  price: "clothPrice",
+  discount: "clothDiscount",
+  soldNum: "clothSoldNum",
+};
+const ACCESSORY_FIELDS: CatalogFields = {
+  price: "accessoryPrice",
+  discount: "accessoryDiscount",
+  soldNum: "accessorySoldNum",
+};
 
 class ProductService {
   private readonly clothModel: typeof ClothModel;
@@ -298,67 +316,48 @@ class ProductService {
 
   //!----- getAccessories -----//
   public async getAccessories(params: {
-    sort?: "price_asc" | "price_desc" | "newest" | "popular";
+    sort?: CatalogSort;
     category?: AccessoryCategory;
     page?: number;
     limit?: number;
   }): Promise<{ data: Accessory[]; total: number }> {
-    const { sort = "newest", category, page = 1, limit = 8 } = params;
-
     const filter: Record<string, unknown> = {
       accessoryStatus: AccessoryStatus.ACTIVE,
     };
-    if (category) filter.accessoryCategory = category;
+    if (params.category) filter.accessoryCategory = params.category;
 
-    const sortMap: Record<string, Record<string, 1 | -1>> = {
-      price_asc: { accessoryPrice: 1 },
-      price_desc: { accessoryPrice: -1 },
-      newest: { createdAt: -1 },
-      popular: { accessorySoldNum: -1 },
-    };
-
-    const [data, total] = await Promise.all([
-      this.accessoryModel
-        .find(filter)
-        .sort(sortMap[sort])
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.accessoryModel.countDocuments(filter).exec(),
-    ]);
-
-    return { data, total };
+    return this.getCatalogPage(
+      this.accessoryModel,
+      filter,
+      ACCESSORY_FIELDS,
+      params,
+    );
   }
 
   //!----- getClothes -----//
   public async getClothes(params: {
-    sort?: "price_asc" | "price_desc" | "newest" | "popular";
+    sort?: CatalogSort;
     category?: ClothCategory;
     page?: number;
     limit?: number;
   }): Promise<{ data: Cloth[]; total: number }> {
-    const { sort = "newest", category, page = 1, limit = 8 } = params;
-
     const filter: Record<string, unknown> = { clothStatus: ClothStatus.ACTIVE };
-    if (category) filter.clothCategory = category;
+    if (params.category) filter.clothCategory = params.category;
 
-    const sortMap: Record<string, Record<string, 1 | -1>> = {
-      price_asc: { clothPrice: 1 },
-      price_desc: { clothPrice: -1 },
-      newest: { createdAt: -1 },
-      popular: { clothSoldNum: -1 },
-    };
+    return this.getCatalogPage(this.clothModel, filter, CLOTH_FIELDS, params);
+  }
 
+  //!----- getCatalogPage -----//
+  //* One page of products plus the total count for the same filter
+  private async getCatalogPage<T>(
+    model: Model<T>,
+    filter: Record<string, unknown>,
+    fields: CatalogFields,
+    params: CatalogParams,
+  ): Promise<{ data: T[]; total: number }> {
     const [data, total] = await Promise.all([
-      this.clothModel
-        .find(filter)
-        .sort(sortMap[sort])
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean()
-        .exec(),
-      this.clothModel.countDocuments(filter).exec(),
+      model.aggregate<T>(buildCatalogPipeline(filter, fields, params)).exec(),
+      model.countDocuments(filter).exec(),
     ]);
 
     return { data, total };
