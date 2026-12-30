@@ -42,7 +42,11 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Old addresses have no country in the database. `withCountry()` returns them as KR; the schema has no default on purpose.
   `memberAddresses` inside the member answers (`/me`, login, profile) is raw, without this.
 - Paying copies the address into `orderAddress`. Older orders have no country there, which means KR; the API returns them as saved.
-- Settings: `shippingFee` and `freeShippingFrom` are for Korea, `shippingFeeAbroad` (20 when missing) for other countries. Orders don't use `shippingFeeAbroad` yet.
+- Settings: `shippingFee` and `freeShippingFrom` are for Korea, `shippingFeeAbroad` (20 when missing) for other countries.
+- The shipping fee depends on the delivery country, so it is decided on payment (`getShippingFee`). KR: 0 from `freeShippingFrom`, else `shippingFee`.
+  Others: always `shippingFeeAbroad`. Unpaid orders have `orderDelivery` 0; an old cart with a saved fee goes back to 0 when it is loaded.
+- `PATCH /member/:id/pay` gets `{ addressId, shippingFee }`. `shippingFee` is the fee the customer saw: only compared with the real fee, never saved.
+  Different: 400 "Prices have changed..."; missing or not a JSON number: 400 "Please reload the page and try again."
 
 ## 4. Code style
 - Relative imports always end in `.js` (`import Errors from "../libs/Errors.js"`), required by NodeNext.

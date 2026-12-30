@@ -9,6 +9,7 @@ import {
   AccessoryStatus,
 } from "../libs/enums/accessory.enum.js";
 import { ClothSize, ClothStatus } from "../libs/enums/cloth.enum.js";
+import { DEFAULT_COUNTRY } from "../libs/enums/country.enum.js";
 import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Accessory } from "../libs/types/accessory.js";
@@ -39,6 +40,7 @@ type CurrentPrice = Omit<AvailableProduct, "name" | "image">;
 
 const PRICES_CHANGED = "Prices have changed. Please refresh to see the new total.";
 const CHOOSE_ADDRESS = "Please choose a delivery address.";
+const RELOAD_PAGE = "Please reload the page and try again.";
 
 class OrderService {
   private readonly orderModel: typeof OrderModel;
@@ -267,7 +269,7 @@ class OrderService {
   }
 
   //!----- updateOrderTotal -----//
-  //* Recalculates total and shipping from all items; returns the order with its items
+  //* Recalculates the total from all items; returns the order with its items
   private async updateOrderTotal(
     order: HydratedDocument<Order>,
     session: ClientSession,
@@ -283,15 +285,17 @@ class OrderService {
         0,
       ),
     );
-    //* orderTotal = products after discounts, without shipping; orderDelivery = shipping fee
-    order.orderDelivery = await this.getCurrentShippingFee(order.orderTotal);
+    //* orderTotal = products after discounts, without shipping.
+    //* The fee depends on the delivery country, so it stays 0 until payment
+    order.orderDelivery = 0;
     await order.save({ session });
 
     return { ...order.toObject(), items: allItems };
   }
 
   //!----- refreshCartPrices -----//
-  //* Moves the member's IN_CART order to current prices and shipping; other orders are never touched
+  //* Moves the member's IN_CART order to current prices; other orders are never touched.
+  //* Older carts still have a saved shipping fee, which goes back to 0 here
   private async refreshCartPrices(memberId: string): Promise<void> {
     await mongoose.connection.transaction(async (session) => {
       const order = await this.orderModel
@@ -308,7 +312,7 @@ class OrderService {
         .session(session)
         .exec();
       const pricesChanged = await this.refreshItemPrices(items, session);
-      if (!pricesChanged && !(await this.isShippingOutdated(order))) return;
+      if (!pricesChanged && order.orderDelivery === 0) return;
 
       // force a write on the order so a concurrent payOrder conflicts and retries
       order.markModified("orderTotal");
@@ -336,20 +340,6 @@ class OrderService {
     }
 
     return changed;
-  }
-
-  //!----- getCurrentShippingFee -----//
-  //* Shipping fee for a products total under the current store settings
-  private async getCurrentShippingFee(productsTotal: number): Promise<number> {
-    const settings = await this.settingService.getSettings();
-    return getShippingFee(productsTotal, settings);
-  }
-
-  //!----- isShippingOutdated -----//
-  //* True if the order's saved shipping fee differs from the current one
-  private async isShippingOutdated(order: Order): Promise<boolean> {
-    const currentFee = await this.getCurrentShippingFee(order.orderTotal);
-    return order.orderDelivery !== currentFee;
   }
 
   //!----- getMyOrders -----//
@@ -429,19 +419,30 @@ class OrderService {
     orderId: string,
     memberId: string,
     addressId: unknown,
+    shippingFee: unknown,
   ): Promise<Order> {
+    this.assertShippingFeeSent(shippingFee);
+
     return mongoose.connection.transaction(async (session) => {
       const address = await this.getDeliveryAddress(memberId, addressId, session);
       const orderObjectId = toOrderObjectId(orderId);
+      const cart = await this.getOrderToPay(orderObjectId, memberId, session);
+      const currentFee = await this.getCurrentShippingFee(
+        address,
+        cart.orderTotal,
+        session,
+      );
+      this.ensureShippingUnchanged(shippingFee, currentFee);
+
       const order = await this.markOrderAsPaid(
         orderObjectId,
         memberId,
         address,
+        currentFee,
         session,
       );
       const items = await this.getItemsToPay(orderObjectId, session);
       await this.ensurePricesUnchanged(items, session);
-      await this.ensureShippingUnchanged(order);
 
       for (const item of items) {
         await this.reduceStock(item, session);
@@ -449,6 +450,13 @@ class OrderService {
 
       return order;
     });
+  }
+
+  //!----- assertShippingFeeSent -----//
+  //* The fee the customer saw must be a real number; a numeric string is refused too
+  private assertShippingFeeSent(shippingFee: unknown): void {
+    if (!Number.isFinite(shippingFee))
+      throw new Errors(HttpCode.BAD_REQUEST, RELOAD_PAGE);
   }
 
   //!----- getDeliveryAddress -----//
@@ -474,12 +482,55 @@ class OrderService {
     };
   }
 
+  //!----- getOrderToPay -----//
+  //* The member's unpaid order; a parallel cart change makes the transaction retry
+  private async getOrderToPay(
+    orderId: Order["_id"],
+    memberId: string,
+    session: ClientSession,
+  ): Promise<Order> {
+    const order = await this.orderModel
+      .findOne({
+        _id: orderId,
+        memberId: shapeIntoMongooseObjectId(memberId),
+        orderStatus: OrderStatus.IN_CART,
+      })
+      .session(session)
+      .lean()
+      .exec();
+    if (!order) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRONG);
+    }
+    return order;
+  }
+
+  //!----- getCurrentShippingFee -----//
+  //* Real fee for this address and products total under the current store settings
+  private async getCurrentShippingFee(
+    address: OrderAddress,
+    productsTotal: number,
+    session: ClientSession,
+  ): Promise<number> {
+    const settings = await this.settingService.getSettings(session);
+    const country = address.country ?? DEFAULT_COUNTRY;
+    return getShippingFee(country, productsTotal, settings);
+  }
+
+  //!----- ensureShippingUnchanged -----//
+  //* Blocks payment if the fee the customer saw isn't the real one; it is only compared, never saved
+  private ensureShippingUnchanged(seenFee: unknown, currentFee: number): void {
+    if (seenFee !== currentFee) {
+      throw new Errors(HttpCode.BAD_REQUEST, PRICES_CHANGED);
+    }
+  }
+
   //!----- markOrderAsPaid -----//
-  //* IN_CART -> PAID, saves the address copy and payment time in one query, so the same order can't be paid twice
+  //* IN_CART -> PAID, saves the shipping fee, address copy and payment time in one query, so the same order can't be paid twice
   private async markOrderAsPaid(
     orderId: Order["_id"],
     memberId: string,
     address: OrderAddress,
+    shippingFee: number,
     session: ClientSession,
   ): Promise<Order> {
     const order = await this.orderModel
@@ -491,6 +542,7 @@ class OrderService {
         },
         {
           orderStatus: OrderStatus.PAID,
+          orderDelivery: shippingFee,
           orderAddress: address,
           orderPaidAt: new Date(),
         },
@@ -530,14 +582,6 @@ class OrderService {
       if (current && this.hasPriceChanged(item, current)) {
         throw new Errors(HttpCode.BAD_REQUEST, PRICES_CHANGED);
       }
-    }
-  }
-
-  //!----- ensureShippingUnchanged -----//
-  //* Blocks payment if the saved shipping fee no longer matches the store settings
-  private async ensureShippingUnchanged(order: Order): Promise<void> {
-    if (await this.isShippingOutdated(order)) {
-      throw new Errors(HttpCode.BAD_REQUEST, PRICES_CHANGED);
     }
   }
 

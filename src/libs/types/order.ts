@@ -23,7 +23,7 @@ export interface Order {
   memberId: ObjectId;
   orderStatus: OrderStatus;
   orderTotal: number;
-  orderDelivery: number;
+  orderDelivery: number; // shipping fee, saved on payment; 0 until then
   orderLocation?: string;
   orderAddress?: OrderAddress; // copy of the delivery address, saved on payment
   orderPaidAt?: Date; // set once on payment; missing on unpaid and older orders

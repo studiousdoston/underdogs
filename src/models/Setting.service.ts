@@ -1,3 +1,4 @@
+import { ClientSession } from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { SettingKey } from "../libs/enums/setting.enum.js";
 import { Setting, ShippingSettings } from "../libs/types/setting.js";
@@ -21,9 +22,11 @@ class SettingService {
 
   //!----- getSettings -----//
   //* Returns the saved shipping settings, or the defaults if none are saved yet
-  public async getSettings(): Promise<ShippingSettings> {
+  //* (inside the transaction when a session is given)
+  public async getSettings(session?: ClientSession): Promise<ShippingSettings> {
     const setting = await this.settingModel
       .findOne({ settingKey: SettingKey.STORE })
+      .session(session ?? null)
       .lean()
       .exec();
     if (!setting) return { ...DEFAULT_SHIPPING };

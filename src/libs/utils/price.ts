@@ -1,3 +1,4 @@
+import { Country } from "../enums/country.enum.js";
 import { ShippingSettings } from "../types/setting.js";
 
 //!----- roundPrice -----//
@@ -11,9 +12,13 @@ export const getDiscountedPrice = (price: number, discount?: number): number =>
   roundPrice((price * (100 - (discount ?? 0))) / 100);
 
 //!----- getShippingFee -----//
-//* 0 once the products total reaches freeShippingFrom, otherwise the shipping fee
+//* KR: 0 once the products total reaches freeShippingFrom, otherwise shippingFee.
+//* Other countries: always shippingFeeAbroad
 export const getShippingFee = (
+  country: Country,
   productsTotal: number,
   settings: ShippingSettings,
-): number =>
-  productsTotal >= settings.freeShippingFrom ? 0 : settings.shippingFee;
+): number => {
+  if (country !== Country.KR) return settings.shippingFeeAbroad;
+  return productsTotal >= settings.freeShippingFrom ? 0 : settings.shippingFee;
+};
