@@ -10,7 +10,7 @@ import { fileURLToPath } from "url";
 import { MORGAN_FORMAT } from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
-import memberRouter from "./routes/user-routers.js";
+import memberRouter from "./routes/member-routers.js";
 import productRouter from "./routes/product-routes.js";
 import settingRouter from "./routes/setting-router.js";
 
