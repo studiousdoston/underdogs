@@ -8,3 +8,8 @@ export interface Like {
   productType: ProductType;
   createdAt: Date;
 }
+
+export interface LikeStatus {
+  productId: string;
+  liked: boolean;
+}

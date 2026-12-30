@@ -2,6 +2,7 @@ import { Router } from "express";
 import memberController from "../controllers/member.controller.js";
 import orderController from "../controllers/order.controller.js";
 import addressController from "../controllers/address.controller.js";
+import likeController from "../controllers/like.controller.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { HttpCode } from "../libs/Errors.js";
 
@@ -44,6 +45,28 @@ memberRouter.patch(
   "/addresses/:addressId/default",
   memberController.verifyMember,
   addressController.setDefaultAddress,
+);
+
+//* LIKE (registered before GET /:id, so "likes" isn't read as an order id)
+memberRouter.get(
+  "/likes/ids",
+  memberController.verifyMember,
+  likeController.getLikedIds,
+);
+memberRouter.get(
+  "/likes",
+  memberController.verifyMember,
+  likeController.getLikedProducts,
+);
+memberRouter.put(
+  "/likes/:productId",
+  memberController.verifyMember,
+  likeController.likeProduct,
+);
+memberRouter.delete(
+  "/likes/:productId",
+  memberController.verifyMember,
+  likeController.unlikeProduct,
 );
 
 //* ORDER
