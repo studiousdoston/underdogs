@@ -15,12 +15,14 @@ export enum Message {
   CREATE_FAILED = "Create is failed",
   UPDATE_FAILED = "Update is failed",
 
-  USED_NICK_EMAIL = "You are inserting already used nick or email!",
-  NO_MEMBER_NICK = "No member with this member name!",
-  BLOCKED_USER = "You have been blocked, contact the restaurant",
-  WRONG_PASSWORD = "Wrong password inserted, please try again!",
+  USED_NICK_EMAIL = "This username or email is already taken.",
+  USED_EMAIL = "You already have an account with this email. Please log in.",
+  USED_NICK = "This username is taken. Please choose another one.",
+  WRONG_CREDENTIALS = "Wrong email or password.",
+  MISSING_CREDENTIALS = "Please enter your email and password.",
+  MISSING_PASSWORD = "Please enter a password.",
+  BLOCKED_USER = "Your account is blocked. Please contact us.",
   NOT_AUTHENTICATED = "You are not authenticated, Please login first!",
-  TOKEN_CREATION_FAILED = "Token creation error!",
 }
 
 class Errors extends Error {
