@@ -4,11 +4,11 @@ import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { AdminOrderInquiry } from "../libs/types/order.js";
+import orderFormat, { DEFAULT_PAGE_SIZE } from "../libs/utils/orderFormat.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 
 const adminOrderService = new AdminOrderService();
 
-const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
 //* Statuses the admin list can filter by
@@ -29,25 +29,52 @@ const toPositiveInt = (value: unknown, fallback: number): number => {
 //* Only a known status gets through, as the enum value itself, never the raw query value
 const toAdminOrderInquiry = (query: T): AdminOrderInquiry => ({
   page: toPositiveInt(query.page, 1),
-  limit: Math.min(toPositiveInt(query.limit, DEFAULT_LIMIT), MAX_LIMIT),
+  limit: Math.min(toPositiveInt(query.limit, DEFAULT_PAGE_SIZE), MAX_LIMIT),
   orderStatus: LIST_STATUSES.find((s) => s === query.orderStatus),
 });
 
+//!----- countPages -----//
+//* At least 1, so an empty filter still shows "Page 1 of 1"
+const countPages = (total: number, limit: number): number =>
+  Math.max(1, Math.ceil(total / limit));
+
 const adminOrderController: T = {
+  //* ------- SSR --------
+
   //!----- getAllOrders -----//
-  //* JSON for now; the admin orders page will render here
+  //* Renders the orders page; a page past the end redirects to the last page of the same filter
   getAllOrders: async (req: SessionRequest, res: Response) => {
     try {
       console.log("getAllOrders");
       const inquiry = toAdminOrderInquiry(req.query);
-      const result = await adminOrderService.getAllOrders(inquiry);
-      res.status(HttpCode.OK).json(result);
+      const { data, total, counts } =
+        await adminOrderService.getAllOrders(inquiry);
+      const totalPages = countPages(total, inquiry.limit);
+
+      if (inquiry.page > totalPages) {
+        const { orderStatus, limit } = inquiry;
+        return res.redirect(
+          orderFormat.ordersPageUrl(orderStatus, totalPages, limit),
+        );
+      }
+
+      res.render("orders", {
+        orders: data,
+        counts,
+        total,
+        page: inquiry.page,
+        limit: inquiry.limit,
+        totalPages,
+        orderStatus: inquiry.orderStatus,
+        format: orderFormat,
+      });
     } catch (err) {
       console.log("Error, getAllOrders: ", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
+      res.redirect("/admin/login");
     }
   },
+
+  //* ------- AJAX --------
 
   //!----- updateChosenOrder -----//
   //* Only orderStatus is read from the body; the service checks it

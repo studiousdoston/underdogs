@@ -1,0 +1,135 @@
+<%- include('includes/header') %>
+
+<%
+  const filters = [
+    { label: "All", status: undefined, count: counts.PAID + counts.DELIVERED + counts.CANCELLED },
+    { label: "Preparing", status: "PAID", count: counts.PAID },
+    { label: "Delivered", status: "DELIVERED", count: counts.DELIVERED },
+    { label: "Cancelled", status: "CANCELLED", count: counts.CANCELLED },
+  ];
+%>
+
+<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
+
+  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
+  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
+      Underdogs Admin
+    </a>
+    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+      <a href="/admin" class="hover:text-white transition-colors">Home</a>
+      <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
+      <a href="/admin/cloth/all" class="hover:text-white transition-colors">Clothes</a>
+      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
+      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
+      <a href="/admin/order/all" class="text-[var(--accent)]">Orders</a>
+      <a href="/admin/settings" class="hover:text-white transition-colors">Settings</a>
+      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-7xl mx-auto w-full">
+
+    <div class="mb-6">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Orders</h1>
+    </div>
+
+    <!-- FILTERS (changing the filter goes back to page 1) -->
+    <nav class="flex flex-wrap gap-2 mb-6" aria-label="Filter orders by status">
+      <% filters.forEach(function(filter) { %>
+        <% const isCurrent = filter.status === orderStatus; %>
+        <a
+          href="<%= format.ordersPageUrl(filter.status, 1, limit) %>"
+          class="px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-colors <%= isCurrent ? "text-white border-transparent" : "text-[var(--text-muted)] border-[var(--border-glass)] hover:text-white" %>"
+          style="<%= isCurrent ? "background: var(--accent);" : "" %>"
+          <%= isCurrent ? 'aria-current=page' : '' %>
+        >
+          <%= filter.label %> <span class="opacity-70">(<%= filter.count %>)</span>
+        </a>
+      <% }) %>
+    </nav>
+
+    <!-- FEEDBACK BANNER -->
+    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium" role="status"></div>
+
+    <% if (orders.length === 0) { %>
+      <div class="glass-card rounded-2xl p-10 text-center text-sm text-[var(--text-muted)] shadow-2xl">
+        No orders here yet.
+      </div>
+    <% } else { %>
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+
+        <!-- ================= LIST ================= -->
+        <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+                <th class="px-5 py-3.5 font-bold">Paid on</th>
+                <th class="px-5 py-3.5 font-bold">Order</th>
+                <th class="px-5 py-3.5 font-bold">Customer</th>
+                <th class="px-5 py-3.5 font-bold text-right">Items</th>
+                <th class="px-5 py-3.5 font-bold text-right">Total</th>
+                <th class="px-5 py-3.5 font-bold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% orders.forEach(function(order) { %>
+                <tr
+                  class="order-row border-b cursor-pointer hover:bg-white/[0.03] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] aria-[current=true]:bg-white/[0.07]"
+                  style="border-color: var(--border-glass);"
+                  data-order-id="<%= order._id %>"
+                  tabindex="0"
+                >
+                  <td class="px-5 py-3.5 text-[var(--text-muted)] whitespace-nowrap"><%= format.formatOrderDate(order) %></td>
+                  <td class="px-5 py-3.5 font-semibold text-white whitespace-nowrap"><%= format.formatOrderNumber(order._id) %></td>
+                  <td class="px-5 py-3.5 <%= order.memberNick ? "text-white" : "text-[var(--text-muted)] italic" %>"><%= order.memberNick ?? "Deleted user" %></td>
+                  <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= format.countItems(order.items) %></td>
+                  <td class="px-5 py-3.5 text-right text-white whitespace-nowrap"><%= format.formatMoney(format.orderGrandTotal(order)) %></td>
+                  <td class="px-5 py-3.5 text-right"><%- include('includes/order-status', { status: order.orderStatus, format }) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ================= DETAILS (first order shown until orders.js picks one) ================= -->
+        <div class="lg:sticky lg:top-6">
+          <% orders.forEach(function(order, index) { %>
+            <%- include('includes/order-details', { order, hidden: index !== 0, format }) %>
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- ================= PAGING ================= -->
+      <nav class="flex items-center justify-center gap-6 mt-8 text-xs font-bold uppercase tracking-wider" aria-label="Pages">
+        <% if (page > 1) { %>
+          <a href="<%= format.ordersPageUrl(orderStatus, page - 1, limit) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">&larr; Previous</a>
+        <% } else { %>
+          <span class="text-white/20">&larr; Previous</span>
+        <% } %>
+        <span class="text-[var(--text-muted)]">Page <%= page %> of <%= totalPages %></span>
+        <% if (page < totalPages) { %>
+          <a href="<%= format.ordersPageUrl(orderStatus, page + 1, limit) %>" class="text-[var(--text-muted)] hover:text-white transition-colors">Next &rarr;</a>
+        <% } else { %>
+          <span class="text-white/20">Next &rarr;</span>
+        <% } %>
+      </nav>
+    <% } %>
+  </main>
+
+  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
+    &copy; <%= new Date().getFullYear() %> Underdogs
+  </footer>
+
+  <!-- VANTA GLOBE INITIALIZATION -->
+  <script type="text/javascript" src="/js/home.js"></script>
+
+  <!-- ORDERS FRONTEND SCRIPT -->
+  <script type="text/javascript" src="/js/orders.js"></script>
+
+</body>
+</html>
