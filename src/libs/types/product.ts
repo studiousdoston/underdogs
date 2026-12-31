@@ -1,3 +1,4 @@
+import { ObjectId } from "mongoose";
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
 import { Accessory } from "./accessory.js";
 import { Cloth } from "./cloth.js";
@@ -68,4 +69,41 @@ export interface ProductPage {
   type: string;
   options: ProductOptions;
   product: Product | null;
+}
+
+//* What the admin list is showing. undefined: not filtered. The names are the ones in the address
+export interface ProductListQuery {
+  search?: string;
+  category?: string;
+  collab?: string; // an id, or "none"
+  for?: ProductGender;
+  discount?: string;
+  status?: string;
+  sort: string;
+  page: number;
+}
+
+//* One row of the admin list, the same for both types
+export interface ProductRow {
+  _id: ObjectId;
+  name: string;
+  image: string | null;
+  category: string;
+  collabId: ObjectId | null;
+  gender: ProductGender;
+  colors: ProductColor[];
+  price: number;
+  salePrice: number;
+  discount: number;
+  stock: number; // all colors and sizes together
+  sold: number;
+  likes: number;
+  status: string;
+}
+
+export interface ProductListPage {
+  rows: ProductRow[];
+  total: number;
+  page: number; // the last page if the asked one doesn't exist
+  totalPages: number;
 }

@@ -1,52 +1,28 @@
-// Status and discount in the Clothes and Accessories lists. Needs discount.js
+// Search, filters and sort of the Clothes and Accessories lists. The address decides what the page shows
 document.addEventListener("DOMContentLoaded", () => {
-  // "cloth" or "accessory": part of the URL and of the field names
-  const type = document.querySelector("main").dataset.productType;
+  const form = document.getElementById("product-filters");
+  const defaultSort = document.getElementById("sort").dataset.default;
 
-  // 1. Save one field; if it fails, the input shows its old value again
-  async function saveField(input, field, value) {
-    try {
-      await postJson(`/admin/${type}/${input.dataset.id}`, { [type + field]: value });
-      return true;
-    } catch (err) {
-      console.error(err);
-      input.value = input.dataset.prev;
-      showBanner(err.message || `Failed to update the ${field.toLowerCase()}. Try again.`, true);
-      return false;
-    }
+  // 1. Open the list with the chosen values, without empty ones. There is no page in it, so it starts at page 1
+  function openList() {
+    const params = new URLSearchParams();
+    new FormData(form).forEach((value, name) => {
+      const text = value.trim();
+      if (text && !(name === "sort" && text === defaultSort)) params.set(name, text);
+    });
+    const query = params.toString();
+    window.location.assign(window.location.pathname + (query && `?${query}`));
   }
 
-  // 2. DELETED asks first
-  async function onStatusChange(e) {
-    const select = e.currentTarget;
-    const status = select.value;
-    if (status === "DELETED" && !confirmProductRemoval(select.dataset.name)) {
-      select.value = select.dataset.prev;
-      return;
-    }
-    if (!(await saveField(select, "Status", status))) return;
-    select.dataset.prev = status;
-    showBanner(`Status updated to ${status}.`, false);
-  }
-
-  // 3. Discount, with the new price in the row
-  async function onDiscountChange(e) {
-    const input = e.currentTarget;
-    if (!AdminDiscount.isValidDiscount(input.value)) {
-      input.value = input.dataset.prev;
-      showBanner("Discount must be a whole number from 0 to 90.", true);
-      return;
-    }
-    const discount = Number(input.value);
-    if (!(await saveField(input, "Discount", discount))) return;
-    AdminDiscount.applySavedDiscount(input, discount);
-    showBanner(`Discount updated to ${discount}%.`, false);
-  }
-
-  document.querySelectorAll(".status-select").forEach((select) => {
-    select.addEventListener("change", onStatusChange);
+  // 2. A dropdown works at once, the search with Enter or its button
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    openList();
   });
-  document.querySelectorAll(".discount-input").forEach((input) => {
-    input.addEventListener("change", onDiscountChange);
+  form.querySelectorAll("select").forEach((select) => select.addEventListener("change", openList));
+
+  // 3. The back button can bring the page back as it was left, with the new choice in the dropdown
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) form.reset();
   });
 });

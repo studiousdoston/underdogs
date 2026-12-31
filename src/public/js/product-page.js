@@ -85,7 +85,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function showSaved(product, isStockChanged) {
     hasChanges = false;
     if (!ProductState.getId()) {
-      window.location.replace(`/admin/product/${ProductState.type}/${product._id}?${CREATED}`);
+      const params = new URLSearchParams(window.location.search); // keeps "back", the list the admin came from
+      params.set(CREATED, "1");
+      window.location.replace(`/admin/product/${ProductState.type}/${product._id}?${params}`);
       return;
     }
     ProductState.load(product);
@@ -146,8 +148,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 5. The message after a new product; the mark leaves the URL, so a reload doesn't show it again
   function showCreated() {
-    if (!new URLSearchParams(window.location.search).has(CREATED)) return;
-    history.replaceState(null, "", window.location.pathname);
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(CREATED)) return;
+    params.delete(CREATED);
+    const query = params.toString();
+    history.replaceState(null, "", window.location.pathname + (query && `?${query}`));
     showBanner("The product was created.", false);
   }
 

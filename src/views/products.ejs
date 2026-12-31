@@ -1,0 +1,135 @@
+<%# The list of clothes or accessories. Locals: rows, total, page, totalPages (AdminProductService), query (what is searched,
+    filtered and sorted), names, filters and sorts (the dropdowns), isFiltered, maxSearch, collabNames, links, format %>
+<%
+  const labelClass = "text-xs font-semibold text-[var(--text-soft)]";
+  const fieldClass = "w-full px-3 py-2.5 rounded-lg field text-sm";
+  const headClass = "px-4 py-3.5 font-bold";
+  const cellClass = "px-4 py-3";
+%>
+<%- include('includes/header') %>
+
+<%- include('includes/menu', { current: names.menu }) %>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-[1500px] mx-auto w-full">
+
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]"><%= names.list %></h1>
+      <a href="<%= links.product("new") %>" class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all">+ New <%= names.single %></a>
+    </div>
+
+    <!-- ================= SEARCH, FILTERS, SORT (product-list.js; autocomplete off: the address decides what is chosen) ================= -->
+    <form id="product-filters" autocomplete="off" class="flex flex-col gap-4 mb-6">
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="flex flex-col gap-1.5 flex-1 min-w-[14rem]">
+          <label for="search" class="<%= labelClass %>">Search by name</label>
+          <input type="search" id="search" name="search" value="<%= query.search ?? "" %>" maxlength="<%= maxSearch %>" class="<%= fieldClass %>" />
+        </div>
+        <button type="submit" class="btn-soft px-5 py-2.5 rounded-lg text-sm font-semibold">Search</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <% filters.forEach(function(filter) { %>
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <label for="<%= filter.name %>" class="<%= labelClass %>"><%= filter.label %></label>
+            <select id="<%= filter.name %>" name="<%= filter.name %>" class="<%= fieldClass %>">
+              <option value="">All</option>
+              <% filter.choices.forEach(function(choice) { %>
+                <option value="<%= choice.value %>" <%= choice.value === query[filter.name] ? "selected" : "" %>><%= choice.name %></option>
+              <% }) %>
+            </select>
+          </div>
+        <% }) %>
+        <div class="flex flex-col gap-1.5 min-w-0">
+          <label for="sort" class="<%= labelClass %>">Sort by</label>
+          <select id="sort" name="sort" data-default="<%= sorts[0].value %>" class="<%= fieldClass %>">
+            <% sorts.forEach(function(sort) { %>
+              <option value="<%= sort.value %>" <%= sort.value === query.sort ? "selected" : "" %>><%= sort.name %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+    </form>
+
+    <div class="flex items-center gap-4 mb-3 text-sm text-[var(--text)]">
+      <span id="product-count"><%= total %> <%= total === 1 ? "product" : "products" %></span>
+      <% if (isFiltered) { %>
+        <a href="<%= links.cleared %>" class="text-[var(--accent-text)] hover:underline underline-offset-4">Clear filters</a>
+      <% } %>
+    </div>
+
+    <% if (rows.length === 0) { %>
+      <div class="glass-card rounded-2xl p-10 text-center text-sm text-[var(--text-soft)] shadow-2xl">
+        No products found. Try another name or clear the filters.
+      </div>
+    <% } else { %>
+      <!-- ================= LIST ================= -->
+      <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl">
+        <table class="w-full text-sm text-left">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wider text-[var(--text-soft)] border-b border-[var(--line)]">
+              <th class="<%= headClass %>">Photo</th>
+              <th class="<%= headClass %>">Name</th>
+              <th class="<%= headClass %>">Category</th>
+              <th class="<%= headClass %>">Collab</th>
+              <th class="<%= headClass %>">For</th>
+              <th class="<%= headClass %>">Colors</th>
+              <th class="<%= headClass %> text-right">Price</th>
+              <th class="<%= headClass %> text-right">Stock</th>
+              <th class="<%= headClass %> text-right">Sold</th>
+              <th class="<%= headClass %> text-right">Likes</th>
+              <th class="<%= headClass %> text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function(row) { %>
+              <tr class="product-row border-b border-[var(--line)] hover:bg-[var(--row-hover)] transition-colors" data-id="<%= row._id %>">
+                <td class="<%= cellClass %>">
+                  <div class="w-12 h-12 rounded-md overflow-hidden border border-[var(--line)] bg-[var(--fill)]">
+                    <% if (row.image) { %><img src="<%= format.imageUrl(row.image) %>" alt="" loading="lazy" class="w-full h-full object-cover" /><% } %>
+                  </div>
+                </td>
+                <td class="<%= cellClass %> font-semibold text-[var(--text)] min-w-[10rem] [overflow-wrap:anywhere]"><a href="<%= links.product(row._id) %>" class="hover:text-[var(--accent-text)] hover:underline underline-offset-4"><%= row.name %></a></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)]"><%= row.category %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)] min-w-[6rem] [overflow-wrap:anywhere]"><%= collabNames.get(String(row.collabId)) ?? "-" %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)]"><%= format.formatGender(row.gender) %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)]">
+                  <% if (row.colors.length) { %>
+                    <span class="sr-only"><%= row.colors.map(format.formatColor).join(", ") %></span>
+                    <span class="flex flex-wrap gap-1.5 min-w-[4rem]" aria-hidden="true">
+                      <% row.colors.forEach(function(color) { %><span class="color-dot dot-<%= color.toLowerCase() %>" title="<%= format.formatColor(color) %>"></span><% }) %>
+                    </span>
+                  <% } else { %>-<% } %>
+                </td>
+                <td class="<%= cellClass %> text-right text-[var(--text)] whitespace-nowrap">
+                  <%= format.formatMoney(row.salePrice) %>
+                  <% if (row.discount > 0) { %>
+                    <div class="text-xs text-[var(--text-soft)]"><s><%= format.formatMoney(row.price) %></s> <span class="font-semibold text-[var(--success)]">-<%= row.discount %>%</span></div>
+                  <% } %>
+                </td>
+                <td class="<%= cellClass %> text-right text-[var(--text)]">
+                  <% if (row.stock === 0) { %><span class="inline-block px-2.5 py-1 rounded-full border text-xs font-semibold whitespace-nowrap tone-error">Sold out</span><% } else { %><%= row.stock %><% } %>
+                </td>
+                <td class="<%= cellClass %> text-right text-[var(--text-soft)]"><%= row.sold %></td>
+                <td class="<%= cellClass %> text-right text-[var(--text-soft)]"><%= row.likes %></td>
+                <td class="<%= cellClass %> text-right"><span class="inline-block px-2.5 py-1 rounded-full border text-xs font-semibold <%= row.status === "ACTIVE" ? "tone-success" : "tone-neutral" %>"><%= format.formatStatus(row.status) %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ================= PAGING ================= -->
+      <%- include('includes/pagination', {
+        page,
+        totalPages,
+        previousUrl: links.page(page - 1),
+        nextUrl: links.page(page + 1),
+      }) %>
+    <% } %>
+  </main>
+
+  <%- include('includes/footer') %>
+  <script src="/js/product-list.js"></script>
+
+</body>
+</html>

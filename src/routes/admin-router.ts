@@ -1,6 +1,7 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
+import adminProductController from "../controllers/adminProduct.controller.js";
 import productController from "../controllers/product.controller.js";
 import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
@@ -35,32 +36,6 @@ adminRouter.post(
   "/user/edit",
   adminController.verifyAdmin,
   adminController.updateChosenUser,
-);
-
-//* CLOTHES
-adminRouter.get(
-  "/cloth/all",
-  adminController.verifyAdmin,
-  productController.getAllClothes,
-);
-
-adminRouter.post(
-  "/cloth/:id",
-  adminController.verifyAdmin,
-  productController.updateChosenCloth,
-);
-
-//* ACCESSORIES
-adminRouter.get(
-  "/accessory/all",
-  adminController.verifyAdmin,
-  productController.getAllAccessories,
-);
-
-adminRouter.post(
-  "/accessory/:id",
-  adminController.verifyAdmin,
-  productController.updateChosenAccessory,
 );
 
 //* PRODUCTS (both types, :type is cloth or accessory)
@@ -134,6 +109,14 @@ adminRouter.post(
   "/settings",
   adminController.verifyAdmin,
   settingController.updateSettings,
+);
+
+//* PRODUCT LISTS (/cloth/all and /accessory/all)
+//* Last, so the other lists like /order/all are found first
+adminRouter.get(
+  "/:type/all",
+  adminController.verifyAdmin,
+  adminProductController.getProductList,
 );
 
 export default adminRouter;

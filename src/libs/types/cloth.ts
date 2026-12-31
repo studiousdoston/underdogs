@@ -24,18 +24,3 @@ export interface ClothVariant {
   size: ClothSize;
   stock: number;
 }
-
-export interface ClothUpdateInput {
-  collabId?: ObjectId;
-  clothStatus?: ClothStatus;
-  clothName?: string;
-  clothPrice?: number;
-  clothDiscount?: number;
-  clothCategory?: ClothCategory;
-  clothVariants?: ClothVariant[]; // [{size: enum, stock: int}]
-  clothDescription?: string;
-  clothImages?: string[];
-  clothSoldNum?: number;
-  createdAt?: Date;
-  updatedAt?: Date;
-}

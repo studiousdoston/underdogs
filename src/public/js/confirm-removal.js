@@ -7,7 +7,7 @@ function confirmRemoval(what, { stock = 0, note = "" } = {}) {
   return confirm(`Remove ${what}${inStock}?${note && ` ${note}`}`);
 }
 
-// For the status DELETED, in the lists and on the product page
+// For the status DELETED on the product page
 function confirmProductRemoval(name) {
   return confirmRemoval(name ? `"${name}" from the shop` : "this product from the shop", {
     note: "With the status DELETED customers can't see or buy it.",

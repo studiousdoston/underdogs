@@ -1,15 +1,4 @@
-import mongoose, { ClientSession, HydratedDocument, Model } from "mongoose";
-import {
-  AccessoryCategory,
-  AccessorySize,
-  AccessoryStatus,
-} from "../libs/enums/accessory.enum.js";
-import {
-  ClothCategory,
-  ClothSize,
-  ClothStatus,
-} from "../libs/enums/cloth.enum.js";
-import { ProductType } from "../libs/enums/like.enum.js";
+import mongoose, { ClientSession, HydratedDocument } from "mongoose";
 import {
   DEFAULT_GENDER,
   ProductGender,
@@ -23,11 +12,9 @@ import {
   Product,
   ProductOptions,
   ProductPage,
-  ProductRules,
   ProductSaveInput,
   SizeStock,
 } from "../libs/types/product.js";
-import { getAllowedAccessorySizes } from "../libs/utils/accessorySizeValidator.js";
 import { toCollabSlug } from "../libs/utils/collabSlug.js";
 import { withValidationErrors } from "../libs/utils/handleMongooseError.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
@@ -48,56 +35,10 @@ import {
   NewPhotoPaths,
   saveNewPhotos,
 } from "../libs/utils/productPhotos.js";
-import AccessoryModel from "../schema/Accessory.model.js";
-import ClothModel from "../schema/Cloth.model.js";
+import { getProductSource, ProductSource } from "../libs/utils/productSources.js";
 import CollabModel from "../schema/Collab.model.js";
 
-//* Everything that differs between the product types. prefix: of the field names, like clothName
-interface ProductSource {
-  type: ProductType;
-  model: Model<any>;
-  prefix: string;
-  folder: string;
-  rules: ProductRules;
-}
-
-const CLOTH_SIZES = Object.values(ClothSize);
 const IGNORE_CASE = { locale: "en", strength: 2 };
-
-//* The keys are the :type in the URL
-const SOURCES = new Map<string, ProductSource>([
-  [
-    "cloth",
-    {
-      type: ProductType.CLOTH,
-      model: ClothModel,
-      prefix: "cloth",
-      folder: "uploads/clothes",
-      rules: {
-        statuses: Object.values(ClothStatus),
-        categories: Object.values(ClothCategory),
-        sizes: CLOTH_SIZES,
-        getAllowedSizes: () => CLOTH_SIZES,
-      },
-    },
-  ],
-  [
-    "accessory",
-    {
-      type: ProductType.ACCESSORY,
-      model: AccessoryModel,
-      prefix: "accessory",
-      folder: "uploads/accessories",
-      rules: {
-        statuses: Object.values(AccessoryStatus),
-        categories: Object.values(AccessoryCategory),
-        sizes: Object.values(AccessorySize),
-        getAllowedSizes: (category) =>
-          getAllowedAccessorySizes(category as AccessoryCategory),
-      },
-    },
-  ],
-]);
 
 //* Creates or saves a whole product with its colors, for the admin
 class ProductSaveService {
@@ -110,7 +51,7 @@ class ProductSaveService {
   //!----- getPage -----//
   //* Everything the product page needs. Without an id: an empty form, product is null
   public async getPage(type: string, id?: string): Promise<ProductPage> {
-    const source = this.getSource(type);
+    const source = getProductSource(type);
     const product =
       id === undefined ? null : await this.findProduct(source, id);
     return { type, options: this.getOptions(source), product };
@@ -124,7 +65,7 @@ class ProductSaveService {
     files: Buffer[],
     id?: string,
   ): Promise<Product> {
-    const source = this.getSource(type);
+    const source = getProductSource(type);
     const input = toProductInput(json, source.rules);
     const newPhotos = findNewPhotos(input.colors, files);
 
@@ -138,14 +79,6 @@ class ProductSaveService {
   }
 
   //*     HELPERS     *//
-  //!----- getSource -----//
-  private getSource(type: string): ProductSource {
-    const source = SOURCES.get(type);
-    if (!source)
-      throw new Errors(HttpCode.NOT_FOUND, "This product type doesn't exist.");
-    return source;
-  }
-
   //!----- getOptions -----//
   //* All choices of the form, with their names as the admin reads them
   private getOptions({ type, rules }: ProductSource): ProductOptions {

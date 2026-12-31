@@ -28,7 +28,7 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 8;
 
 //* Temporary field: only lives inside the pipeline, never saved or returned
-const SORT_PRICE_FIELD = "sortPrice";
+export const SORT_PRICE_FIELD = "sortPrice";
 
 //!----- resolveCatalogSort -----//
 //* Known sort value, otherwise newest
@@ -48,7 +48,7 @@ export const resolvePositiveInt = (value: unknown, fallback: number): number => 
 //!----- discountedPriceExpr -----//
 //* Same math as getDiscountedPrice: round2(price * (100 - discount) / 100),
 //* rounding half up like Math.round (not $round, which rounds half to even)
-const discountedPriceExpr = (fields: CatalogFields) => {
+export const discountedPriceExpr = (fields: CatalogFields) => {
   const discount = { $ifNull: [`$${fields.discount}`, 0] };
   const rawPrice = {
     $divide: [
@@ -64,7 +64,7 @@ const discountedPriceExpr = (fields: CatalogFields) => {
 
 //!----- sortStage -----//
 //* _id is always the last key, so equal values keep a stable order across pages
-const sortStage = (
+export const sortStage = (
   sort: CatalogSort,
   fields: CatalogFields,
 ): PipelineStage.Sort => {

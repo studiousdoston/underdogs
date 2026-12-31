@@ -49,7 +49,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - New format: `clothColors` / `accessoryColors`, a list of `{ color, images, variants: [{ size, stock }] }` (`ColorEntry`, enum `ProductColor`).
   Price and discount stay on the product. Default `[]`; products that were not moved don't have the field in the database.
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
-- Orders and the admin stock columns use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
+- Orders and the admin stock column use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
   stay only because the storefront shows them. Saving a product with its colors copies the first color into them,
   but orders don't change them, so their stock is not reliable: never use it.
   They are removed at the end, after step 5 (storefront).
@@ -76,7 +76,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
 - Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
   `{ name, price, discount, category, gender, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
-- `ProductSaveService` does it once for both types (`SOURCES` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
+- `ProductSaveService` does it once for both types (`productSources.ts` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
 - `change` is added to the stock in the database inside a transaction, never a new number: a payment at the same moment is not lost. Below 0: 400.
 - A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
 - Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
@@ -86,7 +86,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 
 ## Product page (admin)
 - `GET /admin/product/:type/new` and `GET /admin/product/:type/:id`: one view (`product.ejs`) for both types. An unknown id goes back to the list.
-  The lists link to it; `product-list.js` has the status and discount of both lists (until step 4c).
+  The lists link to it, see "Product lists (admin)".
 - The page gets its data as JSON in `#product-data` (`ProductSaveService.getPage`): the product and all choices with their names, also the sizes
   per category. Never write such lists in the browser scripts.
 - Scripts, one job each: `product-state.js` (the edited colors and the request, draws nothing), `product-picker.js` ("Add size...", "Move to..."),
@@ -110,7 +110,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Old cart items without a color: on payment `addMissingColors` saves the only color of the product (400 with several colors);
   adding the same product and size gives the old item the color, so there is no second row.
 - Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
-- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatColorStock`) for the admin pages and the order messages.
+- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
 
 ## Admin pages: shared parts and themes
 - Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
@@ -129,12 +129,18 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   is drawn. `theme.js` switches it and sends the event `themechange`.
 - The globe is only decoration. Its two scripts load after the page, and the page must work without them.
 
-## Admin like counts
-- The admin Clothes / Accessories tables have a "Likes" column before "Sold" (`views/includes/likes-header.ejs`, `likes-cell.ejs`).
-- `LikeService.getLikeCounts(productType)`: one aggregation (`$group` by `productId`) on every page load, products in any status; nothing is stored on the product.
-- `withLikeCounts()` in `product.controller.ts` is shared by `getAllClothes` / `getAllAccessories`; helpers in `libs/utils/adminSort.ts`
-  (`parseAdminSort`: only `?sort=likes`, anything else is the normal order; `sortByLikes`: stable, ties keep the normal order; `getLikeCount`: 0 without likes).
-- The storefront API never sends like counts.
+## Product lists (admin)
+- `/admin/cloth/all` and `/admin/accessory/all`: one route (`/:type/all`, registered last), `adminProduct.controller.ts`, `products.ejs` and
+  `AdminProductService.getProducts` for both types. Products in any status. Nothing is edited there, only on the product page.
+- Everything is in the address: `search`, `category`, `collab` (id or `none`), `for`, `discount` (`sale`, `none`), `status`, `sort`, `page`.
+  `libs/utils/productList.ts` reads it (`readListQuery`, unknown values are ignored) and builds every link. A page past the end redirects to the last one.
+- One aggregation does filters, sort and paging. The search is escaped text, never a pattern. `_id` is always the last sort key. The price sorts, newest and
+  most sold come from `catalogQuery.ts`, shared with the storefront.
+- Total stock is the sum of all colors and sizes; without colors 0 ("Sold out"). A product without the "For" field counts as `DEFAULT_GENDER`.
+- Likes are counted with a `$lookup`, for the shown products only, or for all when sorting by likes. The storefront API never sends like counts.
+- `?back=` on the product page is the query of the list the admin came from. It is read with `readBackQuery`, so it can only lead to a list.
+- `libs/utils/productSources.ts` has everything that differs between the types (model, field prefix, folder, names, rules).
+- Color dots: `color-dot dot-<color>` in `style.css`; a new `ProductColor` needs a class there. Always with the name for screen readers.
 
 ## Addresses, countries and shipping settings
 - `libs/enums/country.enum.ts` is the only country list (`Country`, `COUNTRY_CODES`, `DEFAULT_COUNTRY` = KR); public `GET /settings/countries`.
@@ -258,11 +264,10 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
 - Order controllers re-check `req.session.member` even though `verifyMember` already ran.
 - Update failures use `HttpCode.NOT_MODIFIED` (304), which can't carry a JSON body.
-- SSR list handlers (`getAllClothes`, etc.) return JSON on error instead of rendering/redirecting.
-- `updateChosenCloth`/`updateChosenCollab` pass whole `req.body`; `updateChosenAccessory` only allows `accessoryStatus`.
+- The SSR list handler `getAllCollabs` returns JSON on error instead of rendering/redirecting.
+- `updateChosenCollab` passes the whole `req.body`.
 - Admin `processLogin` doesn't check `memberType` or `memberStatus` (only `verifyAdmin` checks type afterwards).
 - `Member.model.ts` uses `model()` with untyped `new Schema`; other schemas use `mongoose.model<T>` + `Schema<T>`.
 - `product.controller` imports `Product.service.js` twice (unused `ClothService`); unused `ExtendedRequest` imports; unused `AUTH_TIMER`,
   `checkAuthSession` (no route), `LikeModel` (no service/route). `config.ts` has an import after exports.
-- `accessories.ejs` reads `collabs`, but `getAllAccessories` only passes `accessories`.
 - `Message.BLOCKED_USER` says "contact the restaurant". README mentions `connect-mongodb-session`, code uses `connect-mongo`.

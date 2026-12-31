@@ -29,18 +29,3 @@ export interface AccessoryVariant {
   size: AccessorySize;
   stock: number;
 }
-
-export interface AccessoryUpdateInput {
-  collabId?: ObjectId;
-  accessoryStatus?: AccessoryStatus;
-  accessoryName?: string;
-  accessoryPrice?: number;
-  accessoryDiscount?: number;
-  accessoryCategory?: AccessoryCategory;
-  accessoryVariants?: AccessoryVariant[];
-  accessoryDescription?: string;
-  accessoryImages?: string[];
-  accessorySoldNum?: number;
-  createdAt?: Date;
-  updatedAt?: Date;
-}

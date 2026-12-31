@@ -3,161 +3,16 @@ import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
 import { SessionRequest } from "../libs/types/member.js";
-import { ClothUpdateInput } from "../libs/types/cloth.js";
-import { AccessoryUpdateInput } from "../libs/types/accessory.js";
 import ProductService from "../models/Product.service.js";
 import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
 import { toCollabSlug } from "../libs/utils/collabSlug.js";
-import { getDiscountedPrice } from "../libs/utils/price.js";
-import { formatColorStock } from "../libs/utils/productFormat.js";
-import LikeService from "../models/Like.service.js";
-import { ProductType } from "../libs/enums/like.enum.js";
-import {
-  getLikeCount,
-  LikeCounts,
-  parseAdminSort,
-  sortByLikes,
-} from "../libs/utils/adminSort.js";
 
 const productService = new ProductService();
-const likeService = new LikeService();
-
-type AdminProductList<P> = {
-  products: P[];
-  likeCounts: LikeCounts;
-  sortedByLikes: boolean;
-};
-
-//!----- withLikeCounts -----//
-//* Admin tables: the products with their like counts, most liked first only for ?sort=likes
-const withLikeCounts = async <P extends { _id: unknown }>(
-  loadProducts: () => Promise<P[]>,
-  productType: ProductType,
-  sort: unknown,
-): Promise<AdminProductList<P>> => {
-  const [products, likeCounts] = await Promise.all([
-    loadProducts(),
-    likeService.getLikeCounts(productType),
-  ]);
-  const sortedByLikes = parseAdminSort(sort) !== undefined;
-  return {
-    products: sortedByLikes ? sortByLikes(products, likeCounts) : products,
-    likeCounts,
-    sortedByLikes,
-  };
-};
-
-//!----- toClothUpdateInput -----//
-//* Admin may change only status and discount; fields not sent are left out
-const toClothUpdateInput = (body: T): ClothUpdateInput => {
-  const input: ClothUpdateInput = {};
-  if (body.clothStatus !== undefined) input.clothStatus = body.clothStatus;
-  if (body.clothDiscount !== undefined)
-    input.clothDiscount = Number(body.clothDiscount);
-  return input;
-};
-
-//!----- toAccessoryUpdateInput -----//
-//* Admin may change only status and discount; fields not sent are left out
-const toAccessoryUpdateInput = (body: T): AccessoryUpdateInput => {
-  const input: AccessoryUpdateInput = {};
-  if (body.accessoryStatus !== undefined)
-    input.accessoryStatus = body.accessoryStatus;
-  if (body.accessoryDiscount !== undefined)
-    input.accessoryDiscount = Number(body.accessoryDiscount);
-  return input;
-};
 
 const productController: T = {
   //* ------- SSR --------
-
-  //* ----CLOTH----
-  //!----- getAllClothes -----//
-  getAllClothes: async (req: Request, res: Response) => {
-    try {
-      console.log("getAllProducts");
-      const { products, likeCounts, sortedByLikes } = await withLikeCounts(
-        () => productService.getAllClothes(),
-        ProductType.CLOTH,
-        req.query.sort,
-      );
-      const collabs = await productService.getAllCollabs();
-      //* Gets the data came service.getAllProducts.
-
-      res.render("clothes", {
-        clothes: products,
-        collabs,
-        getDiscountedPrice,
-        formatColorStock,
-        likeCounts,
-        sortedByLikes,
-        getLikeCount,
-      });
-      //* Sends the data to EJS so that it can render as needed
-    } catch (err) {
-      console.log("ERROR: getAllClothes", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-  //!----- updateChosenCloth -----//
-  updateChosenCloth: async (req: Request, res: Response) => {
-    try {
-      console.log("updateChosenCloth");
-      const id = req.params.id as string;
-      const input = toClothUpdateInput(req.body);
-      const result = await productService.updateChosenCloth(id, input);
-      res.status(HttpCode.OK).json({ data: result });
-    } catch (err) {
-      console.log("ERROR: updateChosenCloth", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-
-  //* ----ACCESSORY----
-  //!----- getAllAccessories -----//
-  getAllAccessories: async (req: Request, res: Response) => {
-    try {
-      console.log("getAllAccessories");
-      const { products, likeCounts, sortedByLikes } = await withLikeCounts(
-        () => productService.getAllAccessories(),
-        ProductType.ACCESSORY,
-        req.query.sort,
-      );
-      const collabs = await productService.getAllCollabs();
-
-      res.render("accessories", {
-        accessories: products,
-        collabs,
-        getDiscountedPrice,
-        formatColorStock,
-        likeCounts,
-        sortedByLikes,
-        getLikeCount,
-      });
-    } catch (err) {
-      console.log("ERROR: getAllAccessories", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-  //!----- updateChosenAccessory -----//
-  updateChosenAccessory: async (req: Request, res: Response) => {
-    try {
-      console.log("updateChosenAccessory");
-      const id = req.params.id as string;
-      const input = toAccessoryUpdateInput(req.body);
-      const result = await productService.updateChosenAccessory(id, input);
-      res.status(HttpCode.OK).json({ data: result });
-    } catch (err) {
-      console.log("ERROR: updateChosenAccessory", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
 
   //* COLLABS
   //!----- getAllCollabs -----//

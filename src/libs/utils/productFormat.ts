@@ -1,7 +1,6 @@
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
-import { ColorEntry, SizeStock } from "../types/product.js";
 
-//* Colors, sizes and genders as text, for the admin pages and the order messages
+//* Colors, sizes, genders and statuses as text, for the admin pages and the order messages
 
 //!----- capitalize -----//
 const capitalize = (value: string): string =>
@@ -20,12 +19,6 @@ export const formatGender = (gender: ProductGender): string =>
 export const formatSize = (size: string): string =>
   size === "ONE_SIZE" ? "One size" : size;
 
-//!----- formatColorStock -----//
-//* Like "Black: S 5, M 3". The space before the stock never breaks, so a size and its stock stay on one line
-export const formatColorStock = ({
-  color,
-  variants,
-}: ColorEntry<SizeStock>): string => {
-  const sizes = variants.map(({ size, stock }) => `${formatSize(size)}\u00a0${stock}`);
-  return `${formatColor(color)}: ${sizes.join(", ") || "-"}`;
-};
+//!----- formatStatus -----//
+//* "ACTIVE" -> "Active"
+export const formatStatus = (status: string): string => capitalize(status);

@@ -1,17 +1,11 @@
 import mongoose, { Model } from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
-import { Cloth, ClothUpdateInput } from "../libs/types/cloth.js";
+import { Cloth } from "../libs/types/cloth.js";
 import ClothModel from "../schema/Cloth.model.js";
-import {
-  HandleMongooseError,
-  withValidationErrors,
-} from "../libs/utils/handleMongooseError.js";
+import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import AccessoryModel from "../schema/Accessory.model.js";
-import {
-  Accessory,
-  AccessoryUpdateInput,
-} from "../libs/types/accessory.js";
+import { Accessory } from "../libs/types/accessory.js";
 import CollabModel from "../schema/Collab.model.js";
 import {
   Collab,
@@ -30,9 +24,6 @@ import {
   CatalogParams,
   CatalogSort,
 } from "../libs/utils/catalogQuery.js";
-
-//* Update options: return the new doc and apply schema rules (e.g. discount 0-90)
-const VALIDATED_UPDATE = { returnDocument: "after", runValidators: true } as const;
 
 //* Catalog sort fields per product type
 const CLOTH_FIELDS: CatalogFields = {
@@ -57,53 +48,6 @@ class ProductService {
     this.collabModel = CollabModel;
   }
   //* ------- SSR --------
-
-  //* CLOTHES
-  //!----- getAllClothes -----//
-  public async getAllClothes(): Promise<Cloth[]> {
-    const result = await this.clothModel.find().exec();
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
-  }
-
-  //!----- updateChosenCloth -----//
-  public async updateChosenCloth(
-    id: string,
-    input: ClothUpdateInput,
-  ): Promise<Cloth> {
-    const objectId = shapeIntoMongooseObjectId(id);
-    const result = await withValidationErrors(
-      this.clothModel
-        .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
-        .exec(),
-    );
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
-    return result;
-  }
-
-  //* ACCESSORIES
-  //!----- getAllAccessories -----//
-  public async getAllAccessories(): Promise<Accessory[]> {
-    const result = await this.accessoryModel.find().exec();
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
-  }
-  //!----- updateChosenAccessory -----//
-  public async updateChosenAccessory(
-    id: string,
-    input: AccessoryUpdateInput,
-  ): Promise<Accessory> {
-    const objectId = shapeIntoMongooseObjectId(id);
-    const result = await withValidationErrors(
-      this.accessoryModel
-        .findOneAndUpdate({ _id: objectId }, input, VALIDATED_UPDATE)
-        .exec(),
-    );
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
-    return result;
-  }
 
   //* COLLABS
   //!----- getAllCollabs -----//

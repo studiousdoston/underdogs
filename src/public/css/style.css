@@ -179,6 +179,31 @@ body {
   color: var(--text);
 }
 
+/* ---------- Product Colors ----------
+   The real colors of the products, so they are the same in both themes. One class per ProductColor.
+   The border keeps black and white visible */
+.color-dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--text-soft);
+}
+.dot-black { background: #111111; }
+.dot-white { background: #ffffff; }
+.dot-grey { background: #8a8d93; }
+.dot-navy { background: #1b2a56; }
+.dot-blue { background: #2f6fed; }
+.dot-green { background: #2e9e57; }
+.dot-red { background: #d92b2b; }
+.dot-beige { background: #dcc9a3; }
+.dot-brown { background: #7a4a2a; }
+.dot-pink { background: #f48fb8; }
+.dot-purple { background: #8347c9; }
+.dot-yellow { background: #f5cf2e; }
+.dot-orange { background: #f0832a; }
+.dot-multi { background: conic-gradient(#d92b2b, #f5cf2e, #2e9e57, #2f6fed, #8347c9, #d92b2b); }
+
 /* ---------- Glassmorphic Cards ---------- */
 .glass-card {
   background: var(--card);
