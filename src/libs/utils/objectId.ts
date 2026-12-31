@@ -8,11 +8,14 @@ import { Order } from "../types/order.js";
 export const isObjectIdText = (value: unknown): value is string =>
   typeof value === "string" && mongoose.isObjectIdOrHexString(value);
 
-//!----- toOrderObjectId -----//
-//* An order id from the URL that isn't a valid ObjectId can't match any order: 404
-export const toOrderObjectId = (orderId: string): Order["_id"] => {
-  if (!mongoose.isObjectIdOrHexString(orderId)) {
+//!----- toIdOrNotFound -----//
+//* An id from the URL that isn't a valid ObjectId can't match anything: 404
+export const toIdOrNotFound = (id: unknown): Order["_id"] => {
+  if (!isObjectIdText(id))
     throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-  }
-  return shapeIntoMongooseObjectId(orderId);
+  return shapeIntoMongooseObjectId(id);
 };
+
+//!----- toOrderObjectId -----//
+export const toOrderObjectId = (orderId: string): Order["_id"] =>
+  toIdOrNotFound(orderId);

@@ -21,6 +21,8 @@ export interface Accessory {
   accessoryColors?: ColorEntry<AccessoryVariant>[]; // photos, sizes and stock per color
   accessorySizeGuide?: SizeGuideTable; // own size table, only loaded where it is needed
   accessorySoldNum: number;
+  accessoryRating: number; // average of the visible reviews, one decimal; 0 without reviews
+  accessoryReviewCount: number;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -11,6 +11,7 @@ import LikeModel from "../schema/Likes.model.js";
 import MemberModel from "../schema/Member.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
+import ReviewService from "./Review.service.js";
 
 const ONLY_CUSTOMERS = "Admin accounts can't be deleted here.";
 const ORDER_BEING_PREPARED =
@@ -18,43 +19,59 @@ const ORDER_BEING_PREPARED =
 
 type MemberId = Member["_id"];
 
+//* Paths of the files to delete after the transaction
+interface DeletedPhotos {
+  memberImage?: string;
+  reviewPhotos: string[];
+}
+
 class AccountService {
   private readonly memberModel: typeof MemberModel;
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
   private readonly likeModel: typeof LikeModel;
+  private readonly reviewService: ReviewService;
 
   constructor() {
     this.memberModel = MemberModel;
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
     this.likeModel = LikeModel;
+    this.reviewService = new ReviewService();
   }
 
   //!----- deleteAccount -----//
-  //* The photo file is deleted only after the transaction succeeded
+  //* The photo files are deleted only after the transaction succeeded
   public async deleteAccount(id: string, password: unknown): Promise<void> {
     const memberId: MemberId = shapeIntoMongooseObjectId(id);
     const member = await this.findMemberWithPassword(memberId);
     this.assertCustomer(member);
     await this.assertPassword(password, member);
 
-    const memberImage = await this.deleteMemberData(memberId);
+    const { memberImage, reviewPhotos } =
+      await this.deleteMemberData(memberId);
     await deletePhotoFile(memberImage);
+    await this.reviewService.deletePhotoFiles(reviewPhotos);
   }
 
   //*     HELPERS     *//
   //!----- deleteMemberData -----//
-  //* One transaction; returns the photo path. Paid, delivered and cancelled orders stay as they are.
-  //* payOrder also writes to the member, so a payment at the same moment makes one of the two retry
+  //* One transaction; returns the photo paths. Paid, delivered and cancelled orders stay as they are,
+  //* reviews stay with stars and text. payOrder and saving a review also write to the member (lockMember),
+  //* so one of them at the same moment makes one of the two retry
   private async deleteMemberData(
     memberId: MemberId,
-  ): Promise<string | undefined> {
+  ): Promise<DeletedPhotos> {
     return mongoose.connection.transaction(async (session) => {
       await this.assertNoOrderBeingPrepared(memberId, session);
       await this.deleteCart(memberId, session);
       await this.likeModel.deleteMany({ memberId }, { session }).exec();
-      return this.deleteMember(memberId, session);
+      const reviewPhotos = await this.reviewService.removePersonalData(
+        memberId,
+        session,
+      );
+      const memberImage = await this.deleteMember(memberId, session);
+      return { memberImage, reviewPhotos };
     });
   }
 

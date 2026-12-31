@@ -3,7 +3,7 @@ import fs from "fs/promises";
 import { v4 } from "uuid";
 import { fileURLToPath } from "url";
 
-//* Shared by member and product photos: the type of a photo, writing and deleting its file
+//* Shared by member, product and review photos: the type of a photo, writing and deleting its file
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +52,14 @@ export const deletePhoto = async (
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
     console.log("ERROR, deletePhoto:", err);
   }
+};
+
+//!----- deletePhotos -----//
+export const deletePhotos = async (
+  folder: string,
+  storedPaths: Iterable<string>,
+): Promise<void> => {
+  for (const storedPath of storedPaths) await deletePhoto(folder, storedPath);
 };
 
 //!----- detectExtension -----//

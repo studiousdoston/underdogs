@@ -4,7 +4,11 @@ import orderController from "../controllers/order.controller.js";
 import addressController from "../controllers/address.controller.js";
 import likeController from "../controllers/like.controller.js";
 import profileController from "../controllers/profile.controller.js";
-import { uploadMemberPhoto } from "../libs/utils/uploader.js";
+import reviewController from "../controllers/review.controller.js";
+import {
+  uploadMemberPhoto,
+  uploadReviewPhotos,
+} from "../libs/utils/uploader.js";
 
 const memberRouter = Router();
 
@@ -96,6 +100,30 @@ memberRouter.delete(
   "/likes/:productId",
   memberController.verifyMember,
   likeController.unlikeProduct,
+);
+
+//* REVIEW (registered before GET /:id, so "reviews" isn't read as an order id)
+memberRouter.get(
+  "/reviews",
+  memberController.verifyMember,
+  reviewController.getMyReviews,
+);
+memberRouter.post(
+  "/reviews",
+  memberController.verifyMember,
+  uploadReviewPhotos,
+  reviewController.createReview,
+);
+memberRouter.put(
+  "/reviews/:id",
+  memberController.verifyMember,
+  uploadReviewPhotos,
+  reviewController.updateReview,
+);
+memberRouter.delete(
+  "/reviews/:id",
+  memberController.verifyMember,
+  reviewController.deleteReview,
 );
 
 //* ORDER

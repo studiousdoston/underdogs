@@ -3,7 +3,7 @@
 ## 1. Project & stack
 Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app serves two things:
 - **Admin panel (SSR)** — EJS pages under `/admin` (clothes, accessories, collabs, users).
-- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders) and `/product` (catalog).
+- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews) and `/product` (catalog, reviews).
 
 Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
 `express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), EJS, morgan, cors.
@@ -21,6 +21,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
 - `scripts/products.ts` + `scripts/products/` — `clean` and `restore` for the products in the database (see "Product scripts").
 - `scripts/sizes.ts` + `scripts/sizes/start.ts` — the start values of the size guides (see "Size guides").
+- `scripts/reviews.ts` + `scripts/reviews/count.ts` — the stars on the products (see "Reviews").
 - `scripts/shared/` — parts of all scripts: `run.ts` (options, summary, errors), `database.ts`, `products.ts` (both types with their
   field names), `plan.ts` (`previewOrWrite`: preview, backup, one transaction), `backup.ts`, `output.ts`. A new script uses them, never a copy.
 
@@ -60,7 +61,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `npm run products:restore -- backups/<folder>`: puts back only the products in the backup (whole products, so also their old stock);
   all others stay and are listed. Refuses a backup of another database. Only before new orders or stock changes.
 - Backups from before `products:clean` (`move`, `gender`, `clean`) have products in the old format, with the old fields.
-  After restoring one, run `products:clean` again. The `gender` backup also has no "For" field: saving a product on its page sets it.
+  After restoring one, run `products:clean` again. After restoring any backup, run `reviews:count` (old stars). The `gender` backup also has no "For" field: saving a product on its page sets it.
 - **Never restore the `move` backup**: almost all of its products have no colors, so the colors with their current stock would be lost
   and those products couldn't be ordered.
 
@@ -73,14 +74,15 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
 - Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
   `{ name, price, discount, category, gender, description, status, collabId | newCollabName, sizeGuide, colors: [{ color, photos, sizes: [{ size, change }] }] }`
-- `ProductSaveService` does it once for both types (`productSources.ts` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
+- `ProductSaveService` does it once for both types (`productSources.ts` has the differences). `productInput.ts` checks the JSON, `newPhotos.ts` the new photos.
 - `change` is added to the stock in the database inside a transaction, never a new number: a payment at the same moment is not lost. Below 0: 400.
 - A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
 - Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
 - `discount`, `status`, `gender`, the collab and `sizeGuide` stay when they aren't sent; an empty `collabId` removes the collab, `sizeGuide: null` the own table. All other fields in the JSON are ignored.
 - `newCollabName` creates an active collab in the same transaction. A name that exists (upper and lower case are the same) is a 400 and nothing
   is saved: "There is already a collab called Marvel. Please choose it from the list." The existing collab is never used quietly.
-- `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
+- `photoFile.ts` has the file logic for all photos; a member photo can't be AVIF. `withNewPhotos` (`newPhotos.ts`, also for reviews) writes the new files and
+  deletes them again if the save fails.
 
 ## Product page (admin)
 - `GET /admin/product/:type/new` and `GET /admin/product/:type/:id`: one view (`product.ejs`) for both types. An unknown id goes back to the list.
@@ -109,7 +111,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   returns whole products for the storefront needs `WITHOUT_SIZE_GUIDE` (`catalogQuery.ts`). `ProductSaveService.findProduct` loads it.
 - `sizeGuideTable.ts` has the schema parts and `toShownTable`, `sizeGuideInput.ts` checks every sent table (1 to 8 measurements, a name once, above 0 with
   at most one decimal, at least one number), `sizeGuidePlace.ts` the address and the names ("Shirts, Men" for the admin, "Shirts for men" for customers).
-  `inputChecks.ts` has the small checks shared with `productInput.ts`.
+  `inputChecks.ts` has the small checks shared with `productInput.ts` and `reviewInput.ts`.
 - Page: `GET /admin/size-guide?type=cloth&category=SHIRTS&for=MEN` (`type`, because both types have OTHERS). Unknown values become the first choice.
   `POST /admin/size-guide` creates (201), `POST /admin/size-guide/:id` saves only the table, `POST /admin/size-guide/:id/delete` deletes. A table that exists: 400.
   "Create a table" saves nothing until Save. Two tabs that edit the same table: the last save wins.
@@ -133,6 +135,25 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   adding the same product and size gives the old item the color, so there is no second row.
 - Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
 - `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
+
+## Reviews
+- Collection `reviews` (`Review.model.ts`), one per member and product (unique index). `reviewInput.ts` has all limits and checks the JSON.
+  Color and size are copied from the order item, never from the request; items from before the colors have no color.
+- `GET /product/:id/reviews?page=&photos=true` (public): `{ data, total, summary: { average, count, stars } }`, 10 per page. `total` follows the photo filter,
+  the summary never does. Only the nick of the member; height and weight are public.
+- `GET /member/reviews` (`MyReviews.service.ts`): `{ data: { reviews, toReview } }`. Own hidden reviews are in it with `isHidden`. `toReview` has each delivered product
+  once, with the `orderItemId` of the newest order.
+- `POST /member/reviews` (201), `PUT` and `DELETE /member/reviews/:id`. Multipart: `review` (JSON) and at most 3 files in `photos`, `new:0` like on the product page.
+  `{ orderItemId, rating, text, height, weight, photos }`. PUT replaces everything: a text, height or weight that isn't sent is removed, but `photos` must be sent (400).
+  It never changes `isHidden`, `reviewReply`, color or size.
+- Only for an item of the member's own DELIVERED order (else 400; unknown or someone else's: 404). Products in any status can be reviewed.
+- A hidden review can't be deleted by the member (400): written again, it would be visible.
+- `clothRating` / `clothReviewCount` (and `accessory...`) on the product: average with one decimal and number, 0 and 0 without reviews. Hidden reviews count nowhere.
+  Every change of a review, also hiding it in the admin later, must go through `ReviewRatingService.changeReviews`: it writes to the product first, so two changes
+  at once conflict and one retries, then counts again in the same transaction.
+- `npm run reviews:count` (`-- --write` to save, with a backup): sets these fields where they are missing or wrong. Needed once for products from before the reviews.
+- Files in `uploads/reviews` are deleted after the transaction (removed photo, deleted review, deleted account). Orders never show them.
+- Deleted account: the review stays with its `memberId`, stars and text; photos, height and weight are removed. The API shows "Former customer" when the member is gone.
 
 ## Admin pages: shared parts and themes
 - Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
@@ -234,10 +255,11 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `memberPasswordChangedAt` (`select: false`, never in an answer) is compared with `req.session.passwordChangedAt` (ms). Both are missing until the
   first password change. Login takes it from the same read as the hash; signup clears it in the session.
 - `DELETE /member/account` gets `{ password }` and returns `{ data: { deleted: true } }` (`Account.service.ts`). Wrong password 400, ADMIN 403, a PAID order 400.
-  One transaction deletes the cart with its items, the likes and the member; the photo file goes after it. Other orders stay unchanged,
+  One transaction deletes the cart with its items, the likes and the member, and cleans the reviews; the photo files go after it. Other orders stay unchanged,
   and the admin orders page shows "Deleted user" for them.
-- `payOrder` first writes to the member (`lockMember`, `$inc: { __v: 1 }`, `updatedAt` unchanged), so paying and deleting at the same moment conflict
-  and one retries. Don't remove it: a cart created and paid during the deletion would leave a PAID order without a member.
+- `payOrder` and saving a review first write to the member (`libs/utils/lockMember.ts`, `$inc: { __v: 1 }`, `updatedAt` unchanged), so paying and deleting at the same moment conflict
+  and one retries. Don't remove it: a cart created and paid during the deletion would leave a PAID order without a member,
+  and a review saved then would keep its photos.
 
 ## Cancelling and deleting unpaid orders
 - `cancelOrder` and `deleteOrder` work only on the member's own IN_CART order. That check (`cartFilter`) is part of the update or delete itself,
@@ -281,7 +303,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 7. Commands
 - `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
 - `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
-- `npm run products:clean|restore` and `npm run sizes:start` — scripts. They use the real database of `.env`: the user runs them,
+- `npm run products:clean|restore`, `npm run reviews:count` and `npm run sizes:start` — scripts. They use the real database of `.env`: the user runs them,
   never run them there yourself.
 - `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
 

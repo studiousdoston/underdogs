@@ -92,6 +92,15 @@ const accessorySchema = new Schema<Accessory>(
       type: Number,
       default: 0,
     },
+    //* Only written by ReviewRatingService and the script reviews:count
+    accessoryRating: {
+      type: Number,
+      default: 0,
+    },
+    accessoryReviewCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

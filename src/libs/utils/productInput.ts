@@ -9,7 +9,7 @@ import {
 import { SizeGuideTable } from "../types/sizeGuide.js";
 import {
   badRequest,
-  isRecord,
+  parseRecord,
   toChoice,
   toGender,
   toList,
@@ -24,6 +24,7 @@ import { getGuideSizes } from "./sizeGuideTable.js";
 //* Checks the JSON of the admin product page. Every message is shown to the admin as it is
 
 const MAX_DISCOUNT = 90;
+const DATA_MISSING = "The product data is missing. Please reload the page.";
 
 //!----- toProductInput -----//
 //* Returns only the known fields. A discount, status, gender, collab or size guide that wasn't sent stays undefined
@@ -31,7 +32,7 @@ export const toProductInput = (
   json: unknown,
   rules: ProductRules,
 ): ProductSaveInput => {
-  const raw = parseProduct(json);
+  const raw = parseRecord(json, DATA_MISSING);
   const category = toChoice(raw.category, rules.categories, "category");
 
   return {
@@ -49,17 +50,6 @@ export const toProductInput = (
     colors: toColors(raw.colors, category, rules),
     sizeGuide: toOwnSizeGuide(raw.sizeGuide, category, rules),
   };
-};
-
-//!----- parseProduct -----//
-const parseProduct = (json: unknown): T => {
-  try {
-    const raw = JSON.parse(String(json));
-    if (isRecord(raw)) return raw;
-  } catch {
-    //* not JSON: same answer as below
-  }
-  throw badRequest("The product data is missing. Please reload the page.");
 };
 
 //!----- toText -----//

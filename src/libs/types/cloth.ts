@@ -17,6 +17,8 @@ export interface Cloth {
   clothColors?: ColorEntry<ClothVariant>[]; // photos, sizes and stock per color
   clothSizeGuide?: SizeGuideTable; // own size table, only loaded where it is needed
   clothSoldNum: number;
+  clothRating: number; // average of the visible reviews, one decimal; 0 without reviews
+  clothReviewCount: number;
   createdAt: Date;
   updatedAt: Date;
 }

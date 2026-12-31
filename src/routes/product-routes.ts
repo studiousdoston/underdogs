@@ -1,5 +1,6 @@
 import { Router } from "express";
 import productController from "../controllers/product.controller.js";
+import reviewController from "../controllers/review.controller.js";
 import sizeGuideController from "../controllers/sizeGuide.controller.js";
 
 export const productRouter = Router();
@@ -23,5 +24,6 @@ productRouter.get("/clothes", productController.getClothes);
 productRouter.get("/search", productController.searchProducts);
 productRouter.get("/:id", productController.getProductById);
 productRouter.get("/:id/related", productController.getRelatedProducts);
+productRouter.get("/:id/reviews", reviewController.getProductReviews);
 productRouter.get("/:id/size-guide", sizeGuideController.getProductSizeGuide);
 export default productRouter;

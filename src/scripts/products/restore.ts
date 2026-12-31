@@ -49,6 +49,7 @@ const planRestore = async (
       `Already the same: ${backup.length - toRestore.length}`,
       `Not in the backup, stay as they are: ${newer.length}`,
       ...newer.map((product) => `  ${describeProduct(product)}`),
+      "The stars are also from the time of the backup: run npm run reviews:count -- --write after it.",
       "The stock is also from the time of the backup: correct it for orders paid after it.",
     ],
   };

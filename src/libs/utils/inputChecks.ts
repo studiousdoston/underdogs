@@ -2,7 +2,7 @@ import { ProductGender } from "../enums/product.enum.js";
 import Errors, { HttpCode } from "../Errors.js";
 import { T } from "../types/common.js";
 
-//* Small checks of raw JSON from the admin pages, shared by productInput.ts and sizeGuideInput.ts
+//* Small checks of raw JSON, shared by productInput.ts, sizeGuideInput.ts and reviewInput.ts
 
 //!----- badRequest -----//
 export const badRequest = (message: string): Errors =>
@@ -11,6 +11,18 @@ export const badRequest = (message: string): Errors =>
 //!----- isRecord -----//
 export const isRecord = (value: unknown): value is T =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+//!----- parseRecord -----//
+//* The JSON text of a multipart form. message: the answer if it isn't an object
+export const parseRecord = (json: unknown, message: string): T => {
+  try {
+    const raw = JSON.parse(String(json));
+    if (isRecord(raw)) return raw;
+  } catch {
+    //* not JSON: same answer as below
+  }
+  throw badRequest(message);
+};
 
 //!----- toList -----//
 //* Anything that isn't a list of objects counts as empty

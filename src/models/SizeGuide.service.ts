@@ -20,6 +20,7 @@ import {
   formatSize,
 } from "../libs/utils/productFormat.js";
 import {
+  findSourceByType,
   getProductSource,
   PRODUCT_TYPES,
   ProductSource,
@@ -123,7 +124,7 @@ class SizeGuideService {
       : null;
     if (!guide) throw this.notFound();
 
-    const source = this.findSource(guide.productType);
+    const source = findSourceByType(guide.productType);
     const result = await this.sizeGuideModel
       .findByIdAndUpdate(
         id,
@@ -225,12 +226,6 @@ class SizeGuideService {
       .select("category gender measurements rows")
       .lean<CategorySizeGuide>()
       .exec();
-  }
-
-  //!----- findSource -----//
-  private findSource(productType: ProductType): ProductSource {
-    const sources = PRODUCT_TYPES.map(getProductSource);
-    return sources.find(({ type }) => type === productType)!;
   }
 
   //!----- findProduct -----//

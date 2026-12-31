@@ -31,11 +31,10 @@ import {
 } from "../libs/utils/productFormat.js";
 import { toProductInput } from "../libs/utils/productInput.js";
 import {
-  deleteNewPhotos,
   findNewPhotos,
   NewPhotoPaths,
-  saveNewPhotos,
-} from "../libs/utils/productPhotos.js";
+  withNewPhotos,
+} from "../libs/utils/newPhotos.js";
 import { getProductSource, ProductSource } from "../libs/utils/productSources.js";
 import {
   getGuideSizes,
@@ -78,15 +77,16 @@ class ProductSaveService {
   ): Promise<Product> {
     const source = getProductSource(type);
     const input = toProductInput(json, source.rules);
-    const newPhotos = findNewPhotos(input.colors, files);
+    const photoLists = input.colors.map(({ color, photos }) => ({
+      name: formatColor(color),
+      photos,
+    }));
 
-    const newPaths = await saveNewPhotos(source.folder, newPhotos);
-    try {
-      return await this.writeProduct(source, input, newPaths, id);
-    } catch (err) {
-      await deleteNewPhotos(source.folder, newPaths);
-      throw err;
-    }
+    return withNewPhotos(
+      source.folder,
+      findNewPhotos(photoLists, files),
+      (newPaths) => this.writeProduct(source, input, newPaths, id),
+    );
   }
 
   //*     HELPERS     *//

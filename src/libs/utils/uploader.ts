@@ -2,6 +2,7 @@ import multer from "multer";
 import type { RequestHandler } from "express";
 import Errors, { HttpCode, Message } from "../Errors.js";
 import { COLORS, MAX_COLOR_IMAGES } from "./productColors.js";
+import { MAX_REVIEW_PHOTOS } from "./reviewInput.js";
 
 //? PHOTO UPLOADERS IN MEMORY
 //* Kept in memory, so a rejected photo never reaches the disk
@@ -51,4 +52,11 @@ const MAX_PRODUCT_PHOTOS = COLORS.length * MAX_COLOR_IMAGES;
 export const uploadProductPhotos = withPhotoErrors(
   photoUpload(MAX_PRODUCT_PHOTOS).array("photos", MAX_PRODUCT_PHOTOS),
   Message.PRODUCT_UPLOAD_FAILED,
+);
+
+//!----- uploadReviewPhotos -----//
+//* Must run after verifyMember. Files in the field "photos"
+export const uploadReviewPhotos = withPhotoErrors(
+  photoUpload(MAX_REVIEW_PHOTOS).array("photos", MAX_REVIEW_PHOTOS),
+  Message.REVIEW_UPLOAD_FAILED,
 );

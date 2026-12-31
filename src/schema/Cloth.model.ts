@@ -92,6 +92,15 @@ const clothSchema = new Schema<Cloth>(
       type: Number,
       default: 0,
     },
+    //* Only written by ReviewRatingService and the script reviews:count
+    clothRating: {
+      type: Number,
+      default: 0,
+    },
+    clothReviewCount: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

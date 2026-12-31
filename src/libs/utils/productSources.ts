@@ -71,3 +71,8 @@ export const getProductSource = (type: string): ProductSource => {
     throw new Errors(HttpCode.NOT_FOUND, "This product type doesn't exist.");
   return source;
 };
+
+//!----- findSourceByType -----//
+//* By the type saved in the database, like CLOTH
+export const findSourceByType = (productType: ProductType): ProductSource =>
+  [...SOURCES.values()].find(({ type }) => type === productType)!;
