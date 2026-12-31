@@ -1,0 +1,74 @@
+<%# Copied by the scripts of the product page: one color box, one photo, one row of the stock table and one picker %>
+<template id="color-template">
+  <section class="color-box glass-card p-6 sm:p-8 flex flex-col gap-6">
+    <div class="flex items-center justify-between gap-4">
+      <h2 class="color-name text-xl font-black tracking-wide text-[var(--text)]"></h2>
+      <button type="button" class="remove-color btn-soft px-3 py-2 rounded-lg text-xs font-semibold">Remove color</button>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="photo-count text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]"></h3>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs text-[var(--text-soft)]">Drop photos here or</span>
+          <button type="button" class="add-photos btn-soft px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed">Add photos</button>
+        </div>
+        <input type="file" class="photo-input hidden" accept="image/jpeg,image/png,image/webp,image/avif" multiple />
+      </div>
+      <ul class="photo-list grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 list-none"></ul>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Stock</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead>
+            <tr class="text-xs text-[var(--text-soft)] border-b border-[var(--line)]">
+              <th class="py-2 pr-4 font-semibold">Size</th>
+              <th class="py-2 pr-4 font-semibold">In stock now</th>
+              <th class="py-2 pr-4 font-semibold">Add or remove</th>
+              <th class="py-2 pr-4 font-semibold">After saving</th>
+              <th class="py-2"><span class="sr-only">Remove size</span></th>
+            </tr>
+          </thead>
+          <tbody class="size-list"></tbody>
+        </table>
+      </div>
+      <div class="add-size"></div>
+    </div>
+  </section>
+</template>
+
+<template id="photo-template">
+  <li class="photo flex flex-col gap-2">
+    <div class="relative rounded-lg border border-[var(--line)] bg-[var(--fill)] overflow-hidden">
+      <img class="w-full aspect-square object-contain" />
+      <span class="main-label hidden absolute left-2 top-2 px-2 py-1 rounded-md border border-[var(--line)] bg-[var(--input)] text-[var(--text)] text-xs font-bold">Main photo</span>
+    </div>
+    <button type="button" class="make-main btn-soft px-2 py-1.5 rounded-md text-xs">Make main photo</button>
+    <div class="move-photo"></div>
+    <button type="button" class="remove-photo btn-soft px-2 py-1.5 rounded-md text-xs">Remove</button>
+  </li>
+</template>
+
+<template id="size-template">
+  <tr class="border-b border-[var(--line)]">
+    <td class="py-3 pr-4 font-semibold text-[var(--text)]">
+      <span class="size-name"></span>
+      <span class="wrong-size hidden ml-1 px-2 py-0.5 rounded-md border tone-error text-xs font-medium">Doesn't fit</span>
+    </td>
+    <td class="stock-now py-3 pr-4 text-[var(--text-soft)]"></td>
+    <td class="py-3 pr-4">
+      <%# Text and not number: a number field gives an empty value for wrong input like "2-" %>
+      <input type="text" placeholder="0" maxlength="9" class="stock-change field w-24 px-3 py-2 rounded-md text-sm" />
+    </td>
+    <td class="stock-after py-3 pr-4 font-semibold"></td>
+    <td class="py-3 text-right">
+      <button type="button" class="remove-size btn-soft px-2 py-1.5 rounded-md text-xs">Remove</button>
+    </td>
+  </tr>
+</template>
+
+<template id="picker-template">
+  <select class="picker field px-3 py-2 rounded-lg text-xs cursor-pointer max-w-full disabled:opacity-60 disabled:cursor-not-allowed"></select>
+</template>

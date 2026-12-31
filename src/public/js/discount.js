@@ -1,5 +1,5 @@
 // Shared discount helpers for the clothes and accessories admin pages.
-// Load before clothes.js / accessories.js.
+// Load before product-list.js.
 window.AdminDiscount = (function () {
   // A whole number from 0 to 90 (same rule as the schema)
   function isValidDiscount(raw) {

@@ -1,6 +1,6 @@
 import mongoose, { Model } from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
-import { Cloth, ClothInput, ClothUpdateInput } from "../libs/types/cloth.js";
+import { Cloth, ClothUpdateInput } from "../libs/types/cloth.js";
 import ClothModel from "../schema/Cloth.model.js";
 import {
   HandleMongooseError,
@@ -10,10 +10,8 @@ import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import AccessoryModel from "../schema/Accessory.model.js";
 import {
   Accessory,
-  AccessoryInput,
   AccessoryUpdateInput,
 } from "../libs/types/accessory.js";
-import { validateAccessorySizesForCategory } from "../libs/utils/accessorySizeValidator.js";
 import CollabModel from "../schema/Collab.model.js";
 import {
   Collab,
@@ -68,18 +66,6 @@ class ProductService {
     return result;
   }
 
-  //!----- createNewCloths -----//
-  public async createNewCloth(input: ClothInput): Promise<Cloth> {
-    try {
-      return await this.clothModel.create(input);
-    } catch (err) {
-      if (err instanceof mongoose.Error.ValidationError)
-        HandleMongooseError(err);
-      console.error("ERROR, model: createNewCloth:", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
-    }
-  }
-
   //!----- updateChosenCloth -----//
   public async updateChosenCloth(
     id: string,
@@ -102,22 +88,6 @@ class ProductService {
     const result = await this.accessoryModel.find().exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
     return result;
-  }
-  //!----- createNewAccessory -----//
-  public async createNewAccessory(input: AccessoryInput): Promise<Accessory> {
-    //* Size validator funtion for accessory categories
-    validateAccessorySizesForCategory(
-      input.accessoryCategory,
-      input.accessoryVariants,
-    );
-    try {
-      return await this.accessoryModel.create(input);
-    } catch (err) {
-      if (err instanceof mongoose.Error.ValidationError)
-        HandleMongooseError(err);
-      console.error("ERROR, model: createNewAccessory:", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
-    }
   }
   //!----- updateChosenAccessory -----//
   public async updateChosenAccessory(

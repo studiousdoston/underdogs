@@ -1,35 +1,7 @@
-import path from "path";
 import multer from "multer";
-import fs from "fs";
-import { v4 } from "uuid";
-import { fileURLToPath } from "url";
 import type { RequestHandler } from "express";
 import Errors, { HttpCode, Message } from "../Errors.js";
 import { COLORS, MAX_COLOR_IMAGES } from "./productColors.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-//? ➡️➡️ MULTER IMAGE UPLOADER ⬅️⬅️
-function getTargetImageStorage(address: any) {
-  return multer.diskStorage({
-    destination: (req, file, cb) => {
-      const dest = path.join(__dirname, "..", "..", "uploads", address);
-      console.log("DESTINATION:", dest);
-      fs.mkdirSync(dest, { recursive: true });
-      cb(null, dest);
-    },
-    filename: (req, file, cb) => {
-      const extension = path.parse(file.originalname).ext;
-      const random_name = v4() + extension;
-      cb(null, random_name);
-    },
-  });
-}
-const makeUploader = (address: string) => {
-  const storage = getTargetImageStorage(address);
-  return multer({ storage: storage });
-};
 
 //? PHOTO UPLOADERS IN MEMORY
 //* Kept in memory, so a rejected photo never reaches the disk
@@ -80,5 +52,3 @@ export const uploadProductPhotos = withPhotoErrors(
   photoUpload(MAX_PRODUCT_PHOTOS).array("photos", MAX_PRODUCT_PHOTOS),
   Message.PRODUCT_UPLOAD_FAILED,
 );
-
-export default makeUploader;

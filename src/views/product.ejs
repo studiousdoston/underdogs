@@ -1,0 +1,101 @@
+<%# Create or edit one product, clothes and accessories. Locals: page (type, options, product or null for a new one),
+    collabs, names (single, list, menu), listUrl. The scripts fill the fields from #product-data %>
+<%
+  const labelClass = "text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]";
+  const inputClass = "w-full px-4 py-3 rounded-lg field transition-all text-sm";
+%>
+<%- include('includes/header') %>
+
+<%- include('includes/menu', { current: names.menu }) %>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-5xl mx-auto w-full">
+
+    <div class="mb-8">
+      <a href="<%= listUrl %>" class="text-sm text-[var(--text-soft)] hover:text-[var(--text)] hover:underline underline-offset-4">&larr; <%= names.list %></a>
+      <h1 id="product-title" class="mt-2 text-3xl font-black tracking-wide break-words text-[var(--text)]">New <%= names.single %></h1>
+    </div>
+
+    <form id="product-form" autocomplete="off" novalidate>
+      <%# Off until product-page.js has filled it, and while it saves: else something typed could be overwritten %>
+      <fieldset id="product-fields" disabled class="min-w-0 flex flex-col gap-6">
+
+        <!-- ================= DETAILS ================= -->
+        <div class="glass-card p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-6 gap-5">
+          <div class="flex flex-col gap-2 sm:col-span-4">
+            <label for="name" class="<%= labelClass %>">Name</label>
+            <input type="text" id="name" class="<%= inputClass %>" />
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="status" class="<%= labelClass %>">Status</label>
+            <select id="status" class="<%= inputClass %>">
+              <% page.options.statuses.forEach(function(status) { %>
+                <option value="<%= status %>"><%= status %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="price" class="<%= labelClass %>">Price ($)</label>
+            <input type="number" id="price" min="0" step="0.01" class="<%= inputClass %>" />
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="discount" class="<%= labelClass %>">Discount %</label>
+            <input type="number" id="discount" min="0" max="90" step="1" class="<%= inputClass %>" />
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-2">
+            <label for="category" class="<%= labelClass %>">Category</label>
+            <select id="category" class="<%= inputClass %>">
+              <option value="">Choose a category</option>
+              <% page.options.categories.forEach(function(category) { %>
+                <option value="<%= category.value %>"><%= category.value %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-6">
+            <label for="description" class="<%= labelClass %>">Description</label>
+            <textarea id="description" rows="4" class="<%= inputClass %> resize-y"></textarea>
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-3">
+            <label for="collab" class="<%= labelClass %>">Collab</label>
+            <select id="collab" class="<%= inputClass %>">
+              <option value="">No collab</option>
+              <option value="new">New collab&hellip;</option>
+              <% collabs.forEach(function(collab) { %>
+                <option value="<%= collab._id %>"><%= collab.collabName %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div id="new-collab" class="hidden flex-col gap-2 sm:col-span-3">
+            <label for="newCollabName" class="<%= labelClass %>">Name of the new collab</label>
+            <input type="text" id="newCollabName" class="<%= inputClass %>" />
+          </div>
+        </div>
+
+        <!-- ================= COLORS (filled by product-colors.js) ================= -->
+        <div id="color-list" class="flex flex-col gap-6"></div>
+        <div id="add-color"></div>
+      </fieldset>
+
+      <!-- ================= SAVE (always visible) ================= -->
+      <div class="page-bar sticky bottom-0 z-10 mt-8 p-4 border rounded-t-xl">
+        <%- include('includes/status-banner') %>
+        <button type="submit" id="save-button" disabled class="btn-main w-full py-3.5 rounded-lg text-base font-bold transition-colors disabled:opacity-60 disabled:cursor-not-allowed">Save</button>
+      </div>
+    </form>
+  </main>
+
+  <%- include('includes/product-templates') %>
+  <%# "<" is escaped, so a text like "</script>" in a name can't end the script %>
+  <script type="application/json" id="product-data"><%- JSON.stringify(page).replace(/</g, "\\u003c") %></script>
+
+  <%- include('includes/footer') %>
+  <script src="/js/product-state.js"></script>
+  <script src="/js/product-picker.js"></script>
+  <script src="/js/product-drop.js"></script>
+  <script src="/js/product-photos.js"></script>
+  <script src="/js/product-sizes.js"></script>
+  <script src="/js/product-colors.js"></script>
+  <script src="/js/product-page.js"></script>
+
+</body>
+</html>

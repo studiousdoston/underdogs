@@ -50,3 +50,19 @@ export interface ProductSaveInput {
   newCollabName?: string;
   colors: ColorInput[];
 }
+
+//* The choices of the admin product page. sizes: in the order they are saved
+export interface ProductOptions {
+  statuses: string[];
+  categories: { value: string; sizes: string[] }[];
+  sizes: { value: string; name: string }[];
+  colors: { value: ProductColor; name: string }[];
+  maxPhotos: number;
+}
+
+//* product is null for a new one
+export interface ProductPage {
+  type: string;
+  options: ProductOptions;
+  product: Product | null;
+}

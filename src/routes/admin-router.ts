@@ -4,7 +4,7 @@ import adminOrderController from "../controllers/adminOrder.controller.js";
 import productController from "../controllers/product.controller.js";
 import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
-import makeUploader, { uploadProductPhotos } from "../libs/utils/uploader.js";
+import { uploadProductPhotos } from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
 
@@ -45,13 +45,6 @@ adminRouter.get(
 );
 
 adminRouter.post(
-  "/cloth/create",
-  adminController.verifyAdmin,
-  makeUploader("clothes").array("clothImages", 5),
-  productController.createNewCloth,
-);
-
-adminRouter.post(
   "/cloth/:id",
   adminController.verifyAdmin,
   productController.updateChosenCloth,
@@ -65,19 +58,25 @@ adminRouter.get(
 );
 
 adminRouter.post(
-  "/accessory/create",
-  adminController.verifyAdmin,
-  makeUploader("accessories").array("accessoryImages", 5),
-  productController.createNewAccessory,
-);
-
-adminRouter.post(
   "/accessory/:id",
   adminController.verifyAdmin,
   productController.updateChosenAccessory,
 );
 
 //* PRODUCTS (both types, :type is cloth or accessory)
+//* /new is registered before /:id, so "new" isn't read as a product id
+adminRouter.get(
+  "/product/:type/new",
+  adminController.verifyAdmin,
+  productSaveController.getProductPage,
+);
+
+adminRouter.get(
+  "/product/:type/:id",
+  adminController.verifyAdmin,
+  productSaveController.getProductPage,
+);
+
 adminRouter.post(
   "/product/:type",
   adminController.verifyAdmin,

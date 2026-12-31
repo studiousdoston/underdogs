@@ -17,7 +17,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `schema/` — **Mongoose schemas/models** (`*.model.ts`). Note: models/ = services, schema/ = Mongoose models.
 - `libs/` — `Errors.ts`, `config.ts` (MORGAN_FORMAT, `shapeIntoMongooseObjectId`), `enums/`, `types/`
   (interfaces: `X`, `XInput`, `XUpdateInput`, `SessionRequest`), `utils/` (uploader, mongoose-error handler, accessory size validator, member rules).
-- `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/accessories.js`).
+- `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/orders.js`).
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
 - `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
 - `scripts/product-colors.ts` + `scripts/product-colors/` — moves products to the color format (see "Product colors").
@@ -30,11 +30,13 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## Working rules
 - For every new step: first show a short plan and wait for the user's ok, before changing any file.
 - If a message looks cut off, ask for the missing part first.
+- Every action that deletes or removes something asks for confirmation first, and the question names what will be removed, for example
+  "Remove the color Black with 18 pieces in stock?". Always use `confirmRemoval` in `public/js/confirm-removal.js` (loaded by the footer).
 - Never touch the real database for development or tests, not even for reading (the server on port 3030 uses it too).
   Use only a temporary MongoDB (a replica set, because of the transactions) with a copy of the project, and remove both at the end.
 
 ## 3. Request flow
-`route` → (`adminController.verifyAdmin` | `memberController.verifyMember` guard) → (optional `makeUploader(dir).array(field, 5)`)
+`route` → (`adminController.verifyAdmin` | `memberController.verifyMember` guard) → (optional upload from `libs/utils/uploader.ts`, in memory)
 → `controller` (reads `req.body/params/query`, builds typed input) → `service` method (`new XService()` at module top)
 → `schema` model (`this.xModel.find(...).lean().exec()`) → controller responds:
 - SSR: `res.render("view", data)`, or `res.send('<script>alert(...); window.location.replace(...)</script>')` after form posts.
@@ -45,10 +47,10 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   Price and discount stay on the product. Default `[]`; products that were not moved don't have the field in the database.
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
 - Orders and the admin stock columns use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
-  stay only because the storefront shows them and the admin form fills them. Saving a product with its colors copies the first color into them,
+  stay only because the storefront shows them. Saving a product with its colors copies the first color into them,
   but orders don't change them, so their stock is not reliable: never use it.
   They are removed at the end, after step 5 (storefront).
-- Products created with the current admin form have no colors, so they can't be ordered (400). Until the new page (4b-2): `list`, a color, `move`.
+- A product without colors can't be ordered (400). The product page opens it without color boxes; its old photos can't be reused there.
 - Script (needs `.env`; prints the database name first and a summary at the end). `move` and `restore` only print without `-- --write`:
   - `npm run colors:list`: only reads. Writes `src/scripts/product-colors.json`; the colors are filled in there by hand and are never lost.
   - `npm run colors:move`: one color per product with a copy of its old images and variants. Stops if a color is missing or wrong.
@@ -60,7 +62,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   and those products couldn't be ordered. `sync-stock` was deleted after the switch, because it would overwrite the real stock; don't bring it back.
 
 ## Saving a product with its colors (admin)
-- `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page for it comes in 4b-2.
+- `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
 - Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
   `{ name, price, discount, category, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
 - `ProductSaveService` does it once for both types (`SOURCES` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
@@ -70,6 +72,23 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `discount`, `status` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
 - `newCollabName` finds the collab without upper and lower case, or creates it (active) in the same transaction. A different name with the same slug: 400.
 - `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
+
+## Product page (admin)
+- `GET /admin/product/:type/new` and `GET /admin/product/:type/:id`: one view (`product.ejs`) for both types. An unknown id goes back to the list.
+  The lists link to it; `product-list.js` has the status and discount of both lists (until step 4c).
+- The page gets its data as JSON in `#product-data` (`ProductSaveService.getPage`): the product and all choices with their names, also the sizes
+  per category. Never write such lists in the browser scripts.
+- Scripts, one job each: `product-state.js` (the edited colors and the request, draws nothing), `product-picker.js` ("Add size...", "Move to..."),
+  `product-drop.js` (files dropped on a color box),
+  `product-photos.js`, `product-sizes.js`, `product-colors.js` (draws all boxes again after a change), `product-page.js` (fields, saving, leaving).
+  The HTML of the boxes is in `includes/product-templates.ejs`.
+- The backend checks everything; the page shows its message and keeps what was typed.
+- `hasChanges` in `product-page.js` decides both the question before leaving and "Nothing to save." (no request). Something that can end without a
+  change (a question answered with no, a refused photo) must call `markChanged` itself, see `MARKS_ITSELF`.
+- Chosen and dropped photos both go through `addFiles` in `product-photos.js`, so the same rules apply.
+- While saving, the fields and Save are off: a second request would add the stock twice. For the same reason Save stays off when no answer came
+  (`err.noAnswer` of `request.js`), because the product may be saved.
+- A color or size that is removed and added again before saving shows its real stock from the database.
 
 ## Colors in orders
 - `itemColor` on the order item is optional in the schema: items from before the colors have none.
@@ -88,8 +107,9 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - More includes: `status-banner` (for `showBanner`), `pagination` (`page`, `totalPages`, `previousUrl`, `nextUrl`; for any list).
 - Tables: the card around a table has `overflow-x-auto`, never `overflow-hidden`, and cells never use `truncate`: long text wraps, a narrow window scrolls.
 - Paging in controllers: `readPaging(req.query)` and `countPages` in `libs/utils/pagination.ts` (10 per page, at most 50).
-- Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`), `request.js` (`postJson(url, body)`: returns the JSON
-  answer or throws an Error with the text for the banner, "Please log in again." when the session has ended), `theme.js`, `globe.js`, `logout.js`.
+- Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`, with `{ stays: true }` until the next message), `request.js` (`postJson(url, body)`: returns the JSON
+  answer or throws an Error with the text for the banner, "Please log in again." when the session has ended), `postForm(url, formData)`
+  (the same with files), `confirm-removal.js`, `theme.js`, `globe.js`, `logout.js`.
 - Colors: only the variables of `public/css/style.css`, named by meaning, each with a dark and a light value. Never a fixed color in views, scripts or
   `orderFormat.ts`. Classes: `field` (inputs), `btn-main`, `btn-soft`, `tone-success|error|info|neutral` (banners and labels, with `border`).
   Red text uses `--accent-text`, not `--accent`. Text needs a contrast of 4.5:1 in both themes, also on a selected row.
@@ -233,5 +253,4 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `product.controller` imports `Product.service.js` twice (unused `ClothService`); unused `ExtendedRequest` imports; unused `AUTH_TIMER`,
   `checkAuthSession` (no route), `LikeModel` (no service/route). `config.ts` has an import after exports.
 - `accessories.ejs` reads `collabs`, but `getAllAccessories` only passes `accessories`.
-- Accessory size rules are duplicated in `public/js/accessories.js` and `libs/utils/accessorySizeValidator.ts`; OTHERS differs (frontend subset vs all sizes).
 - `Message.BLOCKED_USER` says "contact the restaurant". README mentions `connect-mongodb-session`, code uses `connect-mongo`.

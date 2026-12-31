@@ -28,21 +28,6 @@ export interface AccessoryVariant {
   stock: number;
 }
 
-export interface AccessoryInput {
-  collabId?: ObjectId;
-  accessoryStatus?: AccessoryStatus;
-  accessoryName: string;
-  accessoryPrice: number;
-  accessoryDiscount?: number;
-  accessoryCategory: AccessoryCategory;
-  accessoryVariants: AccessoryVariant[];
-  accessoryDescription?: string;
-  accessoryImages?: string[];
-  accessorySoldNum?: number;
-  createdAt?: Date;
-  updatedAt?: Date;
-}
-
 export interface AccessoryUpdateInput {
   collabId?: ObjectId;
   accessoryStatus?: AccessoryStatus;

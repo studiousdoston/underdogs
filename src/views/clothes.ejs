@@ -3,17 +3,11 @@
 <%- include('includes/menu', { current: "clothes" }) %>
 
   <!-- MAIN -->
-  <main class="flex-1 px-6 py-10 max-w-[1500px] mx-auto w-full">
+  <main data-product-type="cloth" class="flex-1 px-6 py-10 max-w-[1500px] mx-auto w-full">
 
     <div class="mb-8 flex items-center justify-between">
       <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Clothes</h1>
-      <button
-        type="button"
-        id="toggle-add-cloth"
-        class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all"
-      >
-        + New Cloth
-      </button>
+      <a href="/admin/product/cloth/new" class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all">+ New Cloth</a>
     </div>
 
     <!-- FEEDBACK BANNER -->
@@ -38,7 +32,7 @@
         <tbody>
           <% clothes.forEach(function(cloth) { %>
             <tr class="border-b hover:bg-[var(--row-hover)] transition-colors" style="border-color: var(--line);">
-              <td class="px-5 py-3.5 font-semibold text-[var(--text)]"><%= cloth.clothName %></td>
+              <td class="px-5 py-3.5 font-semibold text-[var(--text)]"><a href="/admin/product/cloth/<%= cloth._id %>" class="hover:text-[var(--accent-text)] hover:underline underline-offset-4"><%= cloth.clothName %></a></td>
               <td class="px-5 py-3.5 text-[var(--text-soft)]"><%= cloth.clothCategory %></td>
               
               <!-- COLLAB CELL -->
@@ -61,6 +55,7 @@
                 <select
                   class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider field cursor-pointer"
                   data-id="<%= cloth._id %>"
+                  data-name="<%= cloth.clothName %>"
                   data-prev="<%= cloth.clothStatus %>"
                 >
                   <option value="ACTIVE" <%= cloth.clothStatus === "ACTIVE" ? "selected" : "" %>>ACTIVE</option>
@@ -73,176 +68,18 @@
           <% if (clothes.length === 0) { %>
             <tr>
               <td colspan="9" class="px-5 py-10 text-center text-[var(--text-soft)] text-sm">
-                No clothes yet — add one below.
+                No clothes yet. Add the first one with the button above.
               </td>
             </tr>
           <% } %>
         </tbody>
       </table>
     </div>
-
-    <!-- ================= ADD NEW CLOTH (hidden until toggled) ================= -->
-    <div id="add-cloth-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden">
-      <h2 class="text-xl font-black uppercase tracking-widest text-[var(--text)] mb-6">Add New Cloth</h2>
-
-      <form
-        id="add-cloth-form"
-        action="/admin/cloth/create"
-        method="POST"
-        enctype="multipart/form-data"
-        class="flex flex-col gap-5"
-      >
-        <!-- NAME + PRICE + CATEGORY -->
-        <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
-          <div class="flex flex-col gap-2 text-left sm:col-span-2">
-            <label for="clothName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Name</label>
-            <input
-              type="text" id="clothName" name="clothName" required
-              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
-            />
-          </div>
-          <div class="flex flex-col gap-2 text-left sm:col-span-1">
-            <label for="clothPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Price</label>
-            <input
-              type="number" id="clothPrice" name="clothPrice" min="0" step="0.01" required
-              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
-            />
-          </div>
-          <div class="flex flex-col gap-2 text-left sm:col-span-1">
-            <label for="clothDiscount" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Discount %</label>
-            <input
-              type="number" id="clothDiscount" name="clothDiscount" min="0" max="90" step="1" value="0"
-              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
-            />
-          </div>
-          <div class="flex flex-col gap-2 text-left sm:col-span-2">
-            <label for="clothCategory" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Category</label>
-            <select
-              id="clothCategory" name="clothCategory" required
-              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
-            >
-              <option value="SHIRTS">SHIRTS</option>
-              <option value="SLEEVES">SLEEVES</option>
-              <option value="TANKS">TANKS</option>
-              <option value="SHORTS">SHORTS</option>
-              <option value="PANTS">PANTS</option>
-              <option value="JOGGERS">JOGGERS</option>
-              <option value="HOODIES">HOODIES</option>
-              <option value="JACKETS">JACKETS</option>
-              <option value="COMPRESSIONS">COMPRESSIONS</option>
-              <option value="OTHERS">OTHERS</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- COLLAB (type to pick existing or create new) -->
-        <div class="flex flex-col gap-2 text-left sm:max-w-sm">
-          <label for="collabInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">
-            Collab (optional — type to search, or type a new name to create one)
-          </label>
-          <input
-            type="text" id="collabInput" list="collab-options" placeholder="e.g. Nike x Underdogs"
-            class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
-          />
-          <datalist id="collab-options">
-            <% if (typeof collabs !== "undefined") { %>
-              <% collabs.forEach(function(c) { %>
-                <option value="<%= c.collabName %>" data-id="<%= c._id %>"></option>
-              <% }); %>
-            <% } %>
-          </datalist>
-          <input type="hidden" name="collabId" id="collabId-hidden" />
-        </div>
-
-        <!-- DESCRIPTION -->
-        <div class="flex flex-col gap-2 text-left">
-          <label for="clothDescription" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Description</label>
-          <textarea
-            id="clothDescription" name="clothDescription" rows="3" required
-            class="w-full px-4 py-3 rounded-lg field transition-all text-sm resize-y"
-          ></textarea>
-        </div>
-
-        <!-- IMAGES + VARIANTS -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-          <!-- IMAGES -->
-          <div class="flex flex-col gap-2 text-left">
-            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Images (up to 5)</label>
-            <div
-              id="image-dropzone"
-              class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
-              style="border-color: var(--line);"
-            >
-              <p class="text-sm text-[var(--text-soft)]">
-                Drag and drop or <span class="text-[var(--accent-text)] underline">browse</span> your files
-              </p>
-              <input
-                type="file"
-                id="clothImages"
-                name="clothImages"
-                accept="image/*"
-                multiple
-                class="hidden"
-              />
-            </div>
-
-            <div id="image-preview-list" class="flex flex-col gap-2 mt-1"></div>
-            <span id="image-count-hint" class="text-[10px] text-[var(--text-soft)]"></span>
-          </div>
-
-          <!-- VARIANTS -->
-          <div class="flex flex-col gap-2 text-left">
-            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Size / Stock</label>
-            <div id="variant-rows" class="flex flex-col gap-2">
-              <div class="flex gap-2 variant-row">
-                <select
-                  class="variant-size w-32 px-3 py-3 rounded-lg field text-sm"
-                >
-                  <option value="ONE_SIZE">ONE_SIZE</option>
-                  <option value="S">S</option>
-                  <option value="M">M</option>
-                  <option value="L">L</option>
-                  <option value="XL">XL</option>
-                  <option value="XXL">XXL</option>
-                </select>
-                <input
-                  type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg field text-sm"
-                  min="0" placeholder="Stock" required
-                />
-                <button type="button" class="remove-variant-row px-3 rounded-lg bg-[var(--fill)] text-[var(--text-soft)] hover:text-[var(--error)] text-xs">✕</button>
-              </div>
-            </div>
-            <button type="button" id="add-variant-row" class="self-start text-xs font-bold uppercase tracking-wider text-[var(--accent-text)] hover:underline mt-1">
-              + Add Size
-            </button>
-          </div>
-        </div>
-
-        <input type="hidden" name="clothVariants" id="clothVariants-hidden" />
-
-        <div class="flex gap-3">
-          <button
-            type="button"
-            id="cancel-add-cloth"
-            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider btn-soft transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            class="btn-main flex-1 py-3.5 rounded-lg text-base font-bold transition-all active:scale-[0.99] shadow-lg cursor-pointer"
-          >
-            Add Cloth
-          </button>
-        </div>
-      </form>
-    </div>
   </main>
 
   <%- include('includes/footer') %>
   <script type="text/javascript" src="/js/discount.js"></script>
-  <script type="text/javascript" src="/js/clothes.js"></script>
+  <script type="text/javascript" src="/js/product-list.js"></script>
 
 </body>
 </html>

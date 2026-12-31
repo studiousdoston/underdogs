@@ -16,6 +16,8 @@ import {
   ColorEntry,
   ColorInput,
   Product,
+  ProductOptions,
+  ProductPage,
   ProductRules,
   ProductSaveInput,
   SizeStock,
@@ -24,7 +26,11 @@ import { getAllowedAccessorySizes } from "../libs/utils/accessorySizeValidator.j
 import { toCollabSlug } from "../libs/utils/collabSlug.js";
 import { withValidationErrors } from "../libs/utils/handleMongooseError.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
-import { getColors } from "../libs/utils/productColors.js";
+import {
+  COLORS,
+  getColors,
+  MAX_COLOR_IMAGES,
+} from "../libs/utils/productColors.js";
 import { formatColor, formatSize } from "../libs/utils/productFormat.js";
 import { toProductInput } from "../libs/utils/productInput.js";
 import {
@@ -89,6 +95,15 @@ class ProductSaveService {
     this.collabModel = CollabModel;
   }
 
+  //!----- getPage -----//
+  //* Everything the product page needs. Without an id: an empty form, product is null
+  public async getPage(type: string, id?: string): Promise<ProductPage> {
+    const source = this.getSource(type);
+    const product =
+      id === undefined ? null : await this.findProduct(source, id);
+    return { type, options: this.getOptions(source.rules), product };
+  }
+
   //!----- saveProduct -----//
   //* Without an id a new product is created. json: the raw text from the form; files: "new:0" is the first one
   public async saveProduct(
@@ -119,6 +134,21 @@ class ProductSaveService {
     return source;
   }
 
+  //!----- getOptions -----//
+  //* All choices of the form, with their names as the admin reads them
+  private getOptions(rules: ProductRules): ProductOptions {
+    return {
+      statuses: rules.statuses,
+      categories: rules.categories.map((value) => ({
+        value,
+        sizes: rules.getAllowedSizes(value),
+      })),
+      sizes: rules.sizes.map((value) => ({ value, name: formatSize(value) })),
+      colors: COLORS.map((value) => ({ value, name: formatColor(value) })),
+      maxPhotos: MAX_COLOR_IMAGES,
+    };
+  }
+
   //!----- writeProduct -----//
   //* Reads the stock and writes it in one transaction: a payment in between is a conflict, and this runs again
   private async writeProduct(
@@ -144,10 +174,10 @@ class ProductSaveService {
   private async findProduct(
     { model }: ProductSource,
     id: string,
-    session: ClientSession,
+    session?: ClientSession,
   ): Promise<HydratedDocument<any>> {
     const product = isObjectIdText(id)
-      ? await model.findById(id).session(session).exec()
+      ? await model.findById(id).session(session ?? null).exec()
       : null;
     if (!product)
       throw new Errors(HttpCode.NOT_FOUND, "This product was not found.");

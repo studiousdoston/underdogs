@@ -1,26 +1,33 @@
-// Sends JSON to the admin backend and returns its answer. Every failure is an Error with a text for the
-// banner; the text is empty if the backend sent none, so use: err.message || "own text"
-async function postJson(url, body) {
-  const response = await sendJson(url, body);
-  const isJson = (response.headers.get("Content-Type") || "").includes("application/json");
+// Both send a POST to the admin backend and return its JSON answer. Every failure is an Error with a text for
+// the banner; the text is empty if the backend sent none, so use: err.message || "own text".
+// err.noAnswer is true if no answer came: then nobody knows if the backend saved something
+function postJson(url, body) {
+  return post(url, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+// With files; the browser sets the Content-Type itself
+function postForm(url, formData) {
+  return post(url, { body: formData });
+}
+
+async function post(url, options) {
+  const { ok, isJson, result } = await fetchAnswer(url, options);
 
   // verifyAdmin answers with an HTML page (status 200) when the session has ended
-  if (response.ok && !isJson) throw new Error("Please log in again.");
-
-  const result = isJson ? await response.json() : {};
-  if (!response.ok) throw new Error(result.message);
+  if (ok && !isJson) throw new Error("Please log in again.");
+  if (!ok) throw new Error(result.message);
   return result;
 }
 
-async function sendJson(url, body) {
+async function fetchAnswer(url, options) {
   try {
-    return await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const response = await fetch(url, { method: "POST", ...options });
+    const isJson = (response.headers.get("Content-Type") || "").includes("application/json");
+    return { ok: response.ok, isJson, result: isJson ? await response.json() : {} };
   } catch (err) {
     console.error(err);
-    throw new Error("Can't reach the server. Please try again.");
+    const error = new Error("Can't reach the server. Please try again.");
+    error.noAnswer = true;
+    throw error;
   }
 }

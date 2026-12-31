@@ -3,11 +3,8 @@ import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
 import { SessionRequest } from "../libs/types/member.js";
-import { ClothInput, ClothUpdateInput } from "../libs/types/cloth.js";
-import {
-  AccessoryInput,
-  AccessoryUpdateInput,
-} from "../libs/types/accessory.js";
+import { ClothUpdateInput } from "../libs/types/cloth.js";
+import { AccessoryUpdateInput } from "../libs/types/accessory.js";
 import ProductService from "../models/Product.service.js";
 import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
@@ -51,11 +48,6 @@ const withLikeCounts = async <P extends { _id: unknown }>(
     sortedByLikes,
   };
 };
-
-//!----- toDiscount -----//
-//* Form value -> number; an empty or missing discount becomes 0
-const toDiscount = (value: unknown): number =>
-  value === undefined || value === "" ? 0 : Number(value);
 
 //!----- toClothUpdateInput -----//
 //* Admin may change only status and discount; fields not sent are left out
@@ -110,49 +102,6 @@ const productController: T = {
       else res.status(Errors.standard.code).json(Errors.standard);
     }
   },
-  //!----- createNewCloth -----//
-  createNewCloth: async (req: SessionRequest, res: Response) => {
-    try {
-      console.log("createNewCloth");
-
-      const files = req.files as Express.Multer.File[];
-      if (!files || files.length === 0)
-        throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
-
-      const clothImages = files.map((file) => {
-        const normalized = file.path.replace(/\\/g, "/");
-        const index = normalized.indexOf("/uploads/");
-        return index !== -1 ? normalized.slice(index + 1) : normalized;
-      });
-
-      const data: ClothInput = {
-        collabId: req.body.collabId || undefined,
-        clothName: req.body.clothName,
-        clothPrice: Number(req.body.clothPrice),
-        clothDiscount: toDiscount(req.body.clothDiscount),
-        clothCategory: req.body.clothCategory,
-        clothDescription: req.body.clothDescription,
-        clothVariants:
-          typeof req.body.clothVariants === "string"
-            ? JSON.parse(req.body.clothVariants)
-            : req.body.clothVariants,
-        clothImages: clothImages,
-      };
-
-      await productService.createNewCloth(data);
-
-      res.send(
-        `<script> alert("Successfully created!"); window.location.replace('/admin/cloth/all') </script>`,
-      );
-    } catch (err) {
-      console.log("ERROR: createNewProduct", err);
-      const message =
-        err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-      res.send(
-        `<script> alert("${message}"); window.location.replace('/admin/cloth/all') </script>`,
-      );
-    }
-  },
   //!----- updateChosenCloth -----//
   updateChosenCloth: async (req: Request, res: Response) => {
     try {
@@ -193,46 +142,6 @@ const productController: T = {
       console.log("ERROR: getAllAccessories", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-  //!----- createNewAccessory -----//
-  createNewAccessory: async (req: SessionRequest, res: Response) => {
-    try {
-      const files = req.files as Express.Multer.File[];
-      if (!files || files.length === 0)
-        throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
-
-      const accessoryImages = files.map((file) => {
-        const normalized = file.path.replace(/\\/g, "/");
-        const index = normalized.indexOf("/uploads/");
-        return index !== -1 ? normalized.slice(index + 1) : normalized;
-      });
-      const data: AccessoryInput = {
-        collabId: req.body.collabId || undefined,
-        accessoryName: req.body.accessoryName,
-        accessoryPrice: Number(req.body.accessoryPrice),
-        accessoryDiscount: toDiscount(req.body.accessoryDiscount),
-        accessoryCategory: req.body.accessoryCategory,
-        accessoryDescription: req.body.accessoryDescription,
-        accessoryVariants:
-          typeof req.body.accessoryVariants === "string"
-            ? JSON.parse(req.body.accessoryVariants)
-            : req.body.accessoryVariants,
-        accessoryImages: accessoryImages,
-      };
-
-      await productService.createNewAccessory(data);
-
-      res.send(
-        `<script> alert("Successfully created!"); window.location.replace('/admin/accessory/all') </script>`,
-      );
-    } catch (err) {
-      console.log("ERROR: createNewAccessory", err);
-      const message =
-        err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-      res.send(
-        `<script> alert("${message}"); window.location.replace('/admin/accessory/all') </script>`,
-      );
     }
   },
   //!----- updateChosenAccessory -----//

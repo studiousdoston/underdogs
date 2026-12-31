@@ -1,6 +1,4 @@
-// libs/utils/accessorySizeValidation.ts
 import { AccessoryCategory, AccessorySize } from "../enums/accessory.enum.js";
-import Errors, { HttpCode } from "../Errors.js";
 
 const CATEGORY_ALLOWED_SIZES: Record<AccessoryCategory, AccessorySize[]> = {
   [AccessoryCategory.SHOES]: [
@@ -37,19 +35,3 @@ const CATEGORY_ALLOWED_SIZES: Record<AccessoryCategory, AccessorySize[]> = {
 export const getAllowedAccessorySizes = (
   category: AccessoryCategory,
 ): AccessorySize[] => CATEGORY_ALLOWED_SIZES[category];
-
-export function validateAccessorySizesForCategory(
-  category: AccessoryCategory,
-  variants: { size: AccessorySize; stock: number }[],
-): void {
-  const allowed = getAllowedAccessorySizes(category);
-  const invalid = variants.filter((v) => !allowed.includes(v.size));
-
-  if (invalid.length > 0) {
-    const badSizes = invalid.map((v) => v.size).join(", ");
-    throw new Errors(
-      HttpCode.BAD_REQUEST,
-      `Invalid size(s) for category ${category}: ${badSizes}. Allowed: ${allowed.join(", ")}`,
-    );
-  }
-}
