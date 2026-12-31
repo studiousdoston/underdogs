@@ -6,3 +6,6 @@ export enum MemberStatus {
   ACTIVE = "ACTIVE",
   BLOCK = "BLOCK",
 }
+
+//* The name on a review when its member is gone
+export const FORMER_CUSTOMER = "Former customer";

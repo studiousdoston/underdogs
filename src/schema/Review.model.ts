@@ -4,6 +4,7 @@ import { ItemSize } from "../libs/enums/order.enum.js";
 import { Review, ReviewReply } from "../libs/types/review.js";
 import { COLORS } from "../libs/utils/productColors.js";
 import {
+  MAX_REPLY_TEXT,
   MAX_REVIEW_PHOTOS,
   MAX_REVIEW_TEXT,
   REVIEW_HEIGHT,
@@ -13,7 +14,12 @@ import {
 
 const reviewReplySchema = new Schema<ReviewReply>(
   {
-    text: { type: String, required: true, trim: true },
+    text: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: MAX_REPLY_TEXT,
+    },
     repliedAt: { type: Date, required: true },
   },
   { _id: false },

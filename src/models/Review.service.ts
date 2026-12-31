@@ -1,6 +1,7 @@
 import mongoose, { ClientSession, HydratedDocument } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { ProductType } from "../libs/enums/like.enum.js";
+import { FORMER_CUSTOMER } from "../libs/enums/member.enum.js";
 import { OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { OrderItem } from "../libs/types/order.js";
@@ -33,7 +34,6 @@ import ProductService from "./Product.service.js";
 import ReviewRatingService from "./ReviewRating.service.js";
 
 const PHOTO_FOLDER = "uploads/reviews";
-const FORMER_CUSTOMER = "Former customer";
 const NOT_DELIVERED = "You can review this product after it is delivered.";
 const ALREADY_REVIEWED = "You have already reviewed this product.";
 const HIDDEN_REVIEW =

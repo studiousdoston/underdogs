@@ -5,11 +5,12 @@ import { isFilledText } from "./memberRules.js";
 import { isObjectIdText } from "./objectId.js";
 import { hasNoRepeats } from "./productColors.js";
 
-//* Checks the JSON of the review form. Every message is shown to the customer as it is.
+//* Checks the JSON of the review form, and the reply of the admin. Every message is shown to the customer as it is.
 //* Everything else in the JSON (color, size, isHidden, ...) is ignored
 
 export const MAX_REVIEW_PHOTOS = 3;
 export const MAX_REVIEW_TEXT = 1000;
+export const MAX_REPLY_TEXT = 1000;
 export const REVIEW_RATING = { min: 1, max: 5 };
 export const REVIEW_HEIGHT = { min: 100, max: 250 };
 export const REVIEW_WEIGHT = { min: 30, max: 250 };
@@ -38,6 +39,17 @@ export const toNewReviewInput = (json: unknown): NewReviewInput => {
 //* The whole review again. photos must be sent, so photos are never deleted by accident
 export const toReviewInput = (json: unknown): ReviewInput =>
   toFields(parseRecord(json, DATA_MISSING));
+
+//!----- toReplyText -----//
+//* The reply of the admin
+export const toReplyText = (value: unknown): string => {
+  if (!isFilledText(value)) throw badRequest("Please write a reply.");
+
+  const text = value.trim();
+  if (text.length > MAX_REPLY_TEXT)
+    throw badRequest(`The reply can be at most ${MAX_REPLY_TEXT} characters.`);
+  return text;
+};
 
 //!----- toFields -----//
 const toFields = (raw: T): ReviewInput => ({

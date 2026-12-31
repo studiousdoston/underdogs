@@ -2,6 +2,7 @@ import { ObjectId } from "mongoose";
 import { ProductType } from "../enums/like.enum.js";
 import { ItemSize } from "../enums/order.enum.js";
 import { ProductColor } from "../enums/product.enum.js";
+import { AdminListQuery } from "../utils/adminList.js";
 
 export interface ReviewReply {
   text: string;
@@ -93,3 +94,25 @@ export interface ProductToReview {
   order: { _id: ObjectId; date: Date }; // date: see getOrderDate
   product: ReviewedProduct;
 }
+
+//* The address of the admin list; undefined: not filtered
+export interface ReviewListQuery extends AdminListQuery {
+  stars?: string;
+  reply?: string;
+}
+
+//* One review in the admin list
+export interface AdminReview extends Omit<Review, "updatedAt"> {
+  productName?: string; // missing if the product is gone
+  memberNick?: string; // missing if the account was deleted
+}
+
+export interface AdminReviewPage {
+  rows: AdminReview[];
+  total: number;
+  page: number; // the last page if the asked one doesn't exist
+  totalPages: number;
+}
+
+//* All the admin can change
+export type ReviewState = Pick<Review, "isHidden" | "reviewReply">;

@@ -2,7 +2,7 @@
 
 ## 1. Project & stack
 Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app serves two things:
-- **Admin panel (SSR)** — EJS pages under `/admin` (clothes, accessories, collabs, users).
+- **Admin panel (SSR)** — EJS pages under `/admin` (orders, reviews, clothes, accessories, collabs, users).
 - **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews) and `/product` (catalog, reviews).
 
 Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
@@ -160,11 +160,25 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Only for an item of the member's own DELIVERED order (else 400; unknown or someone else's: 404). Products in any status can be reviewed.
 - A hidden review can't be deleted by the member (400): written again, it would be visible.
 - `clothRating` / `clothReviewCount` (and `accessory...`) on the product: average with one decimal and number, 0 and 0 without reviews. Hidden reviews count nowhere.
-  Every change of a review, also hiding it in the admin later, must go through `ReviewRatingService.changeReviews`: it writes to the product first, so two changes
+  Every change of a review, also hiding it in the admin, must go through `ReviewRatingService.changeReviews`: it writes to the product first, so two changes
   at once conflict and one retries, then counts again in the same transaction.
 - `npm run reviews:count` (`-- --write` to save, with a backup): sets these fields where they are missing or wrong. Needed once for products from before the reviews.
 - Files in `uploads/reviews` are deleted after the transaction (removed photo, deleted review, deleted account). Orders never show them.
 - Deleted account: the review stays with its `memberId`, stars and text; photos, height and weight are removed. The API shows "Former customer" when the member is gone.
+
+## Reviews page (admin)
+- `/admin/review/all`: `adminReview.controller.ts`, `AdminReview.service.ts`, `reviews.ejs` with `includes/review-card` (one card per review) and `reviews.js`.
+  Address: `search` (product or customer name), `stars` (`1-2`, `3`, `4-5`), `reply` (`none`, `replied`), `status` (`visible`, `hidden`), `page`.
+  `REVIEW_FILTERS` in `libs/utils/reviewList.ts` has each choice with its database condition; a new filter goes there.
+- `POST /admin/review/:id/reply` `{ text }` (1 to 1000 characters, `toReplyText`), `POST /admin/review/:id/reply/delete`, `POST /admin/review/:id/hidden` `{ isHidden }`
+  (a real true or false, else 400). All answer `{ data: { isHidden, reply: { text, date } | null } }`, and only this card is drawn again. Unknown or deleted review: 404.
+- The admin can never change or delete the review itself. `updatedAt` stays the customer's last change. The same reply text again keeps `repliedAt`.
+- `setHidden` goes through `changeReviews`; a review that already is like this writes nothing. A product that is gone is no error.
+- "Hide" has its own question in `reviews.js`; "Remove ...?" of `confirmRemoval` would be wrong, because nothing is removed.
+- Without a member: `FORMER_CUSTOMER` (`member.enum.ts`, also in the storefront API) without a link, found only by the product name. Without a product: "Deleted product".
+- The photo window (`setUpPhotoWindow` in `reviews.js`) works like `PhotoViewer.tsx` in the storefront: always the same size, after the last photo comes the
+  first, arrow keys, and a click outside closes it. Change both together.
+- Customer texts and replies are only written escaped (`<%= %>`) or with `textContent`, never as HTML.
 
 ## Admin pages: shared parts and themes
 - Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
@@ -198,7 +212,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `libs/utils/productSources.ts` has everything that differs between the types (model, field prefix, folder, names, rules).
 - Color dots: `color-dot dot-<color>` in `style.css`; a new `ProductColor` needs a class there. Always with the name for screen readers.
 
-## Admin lists: shared parts (products, users, collabs)
+## Admin lists: shared parts (products, users, collabs, reviews)
 - `libs/utils/adminList.ts`: reads the address (`readStatusListQuery` for a search and a status, `findChoice`), builds every link (`buildUrl`,
   `toListLinks`, `buildUrlWithBack`, `parseBack`), `hasFilters`. Unknown values are ignored. `findPage` in `pagination.ts`: a page past the end
   is the last one, and the controller redirects there.

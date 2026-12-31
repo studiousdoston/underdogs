@@ -1,0 +1,60 @@
+<%# The list of reviews. Locals: rows, total, page, totalPages (AdminReviewService.getReviews), query, filters, isFiltered,
+    maxSearch, maxReply, formerCustomer (the name when the account is deleted), links, format %>
+<%- include('includes/header') %>
+
+<%- include('includes/menu', { current: "reviews" }) %>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-5xl mx-auto w-full">
+
+    <h1 class="mb-8 text-3xl font-black uppercase tracking-widest text-[var(--text)]">Reviews</h1>
+
+    <!-- FEEDBACK BANNER (stays in view, because the buttons are far down the page) -->
+    <div class="sticky top-4 z-10 rounded-lg bg-[var(--page)]">
+      <%- include('includes/status-banner') %>
+    </div>
+
+    <%- include('includes/list-filters', { searchLabel: "Search by product or customer name", query, maxSearch, filters }) %>
+    <%- include('includes/list-count', { total, one: "review", many: "reviews", isFiltered, clearedUrl: links.cleared }) %>
+
+    <% if (rows.length === 0) { %>
+      <%- include('includes/list-empty', { text: isFiltered ? "No reviews found. Try another search or clear the filters." : "No reviews yet." }) %>
+    <% } else { %>
+      <!-- ================= LIST ================= -->
+      <div class="flex flex-col gap-5">
+        <% rows.forEach(function(review) { %>
+          <%- include('includes/review-card', { review, productUrl: links.product(review), maxReply, formerCustomer, format }) %>
+        <% }) %>
+      </div>
+
+      <!-- ================= PAGING ================= -->
+      <%- include('includes/pagination', {
+        page,
+        totalPages,
+        previousUrl: links.page(page - 1),
+        nextUrl: links.page(page + 1),
+      }) %>
+    <% } %>
+  </main>
+
+  <!-- THE PHOTOS OF ONE REVIEW, BIG. Always the same size, so the buttons stay where they are. Filled by reviews.js -->
+  <dialog id="photo-dialog" class="m-auto w-[800px] max-w-[calc(100vw-32px)] p-4 rounded-2xl border border-[var(--line)] bg-[var(--page)] text-[var(--text)] backdrop:bg-[var(--bar)]">
+    <form method="dialog" class="flex justify-end mb-3">
+      <button type="submit" class="btn-soft px-4 py-2 rounded-lg text-sm font-semibold">Close</button>
+    </form>
+    <img id="photo-dialog-image" alt="" class="block w-full h-[calc(100dvh-220px)] object-contain" />
+    <div class="h-10 mt-3">
+      <div id="photo-controls" class="flex items-center justify-center gap-4">
+        <button type="button" id="photo-previous" class="btn-soft w-10 h-10 rounded-lg font-semibold" aria-label="Previous photo">&larr;</button>
+        <span id="photo-count" class="text-sm text-[var(--text-soft)]" role="status"></span>
+        <button type="button" id="photo-next" class="btn-soft w-10 h-10 rounded-lg font-semibold" aria-label="Next photo">&rarr;</button>
+      </div>
+    </div>
+  </dialog>
+
+  <%- include('includes/footer') %>
+  <script src="/js/list-filters.js"></script>
+  <script src="/js/reviews.js"></script>
+
+</body>
+</html>

@@ -3,6 +3,7 @@ import adminController from "../controllers/admin.controller.js";
 import adminCollabController from "../controllers/adminCollab.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
 import adminProductController from "../controllers/adminProduct.controller.js";
+import adminReviewController from "../controllers/adminReview.controller.js";
 import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
 import sizeGuideController from "../controllers/sizeGuide.controller.js";
@@ -122,6 +123,31 @@ adminRouter.post(
   "/order/:id",
   adminController.verifyAdmin,
   adminOrderController.updateChosenOrder,
+);
+
+//* REVIEWS
+adminRouter.get(
+  "/review/all",
+  adminController.verifyAdmin,
+  adminReviewController.getReviewList,
+);
+
+adminRouter.post(
+  "/review/:id/reply",
+  adminController.verifyAdmin,
+  adminReviewController.saveReply,
+);
+
+adminRouter.post(
+  "/review/:id/reply/delete",
+  adminController.verifyAdmin,
+  adminReviewController.deleteReply,
+);
+
+adminRouter.post(
+  "/review/:id/hidden",
+  adminController.verifyAdmin,
+  adminReviewController.setHidden,
 );
 
 //* SETTINGS
