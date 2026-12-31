@@ -90,5 +90,6 @@ export interface ProductToReview {
   orderItemId: ObjectId;
   itemColor?: ProductColor;
   itemSize: ItemSize;
+  order: { _id: ObjectId; date: Date }; // date: see getOrderDate
   product: ReviewedProduct;
 }

@@ -3,9 +3,12 @@ import { OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import { SessionRequest } from "../libs/types/member.js";
+import { resolvePositiveInt } from "../libs/utils/catalogQuery.js";
 import OrderService from "../models/Order.service.js";
+import OrderHistoryService from "../models/OrderHistory.service.js";
 
 const orderService = new OrderService();
+const orderHistoryService = new OrderHistoryService();
 const orderController: T = {
   //! createOrder
   createOrder: async (req: SessionRequest, res: Response) => {
@@ -56,6 +59,24 @@ const orderController: T = {
       res.status(HttpCode.OK).json(result);
     } catch (err) {
       console.log("Error, getMyOrders: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
+  //!----- getOrderHistory -----//
+  //* The page "My orders": ?page and ?status
+  getOrderHistory: async (req: SessionRequest, res: Response) => {
+    try {
+      console.log("getOrderHistory");
+      const result = await orderHistoryService.getOrderHistory(
+        String(req.member._id),
+        resolvePositiveInt(req.query.page, 1),
+        req.query.status,
+      );
+      res.status(HttpCode.OK).json(result);
+    } catch (err) {
+      console.log("Error, getOrderHistory: ", err);
       if (err instanceof Errors) res.status(err.code).json(err);
       else res.status(Errors.standard.code).json(Errors.standard);
     }

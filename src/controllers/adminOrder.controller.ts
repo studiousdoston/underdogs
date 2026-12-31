@@ -1,5 +1,4 @@
 import { Response } from "express";
-import { OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import { SessionRequest } from "../libs/types/member.js";
@@ -7,23 +6,17 @@ import { AdminOrderInquiry } from "../libs/types/order.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
 import orderFormat from "../libs/utils/orderFormat.js";
 import { countPages, readPaging } from "../libs/utils/pagination.js";
+import { VISIBLE_STATUSES } from "../libs/utils/visibleOrders.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 
 const adminOrderService = new AdminOrderService();
-
-//* Statuses the admin list can filter by
-const LIST_STATUSES = [
-  OrderStatus.PAID,
-  OrderStatus.DELIVERED,
-  OrderStatus.CANCELLED,
-];
 
 //!----- toAdminOrderInquiry -----//
 //* Only a known status gets through, as the enum value itself, never the raw query value.
 //* An invalid memberId is ignored
 const toAdminOrderInquiry = (query: T): AdminOrderInquiry => ({
   ...readPaging(query),
-  orderStatus: LIST_STATUSES.find((s) => s === query.orderStatus),
+  orderStatus: VISIBLE_STATUSES.find((s) => s === query.orderStatus),
   memberId: isObjectIdText(query.memberId) ? query.memberId : undefined,
 });
 

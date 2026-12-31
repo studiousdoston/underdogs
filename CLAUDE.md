@@ -153,7 +153,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `GET /product/:id/reviews?page=&photos=true` (public): `{ data, total, summary: { average, count, stars } }`, 10 per page. `total` follows the photo filter,
   the summary never does. Only the nick of the member; height and weight are public.
 - `GET /member/reviews` (`MyReviews.service.ts`): `{ data: { reviews, toReview } }`. Own hidden reviews are in it with `isHidden`. `toReview` has each delivered product
-  once, with the `orderItemId` of the newest order.
+  once, with the `orderItemId` of the newest order and `order: { _id, date }` (date: `getOrderDate`).
 - `POST /member/reviews` (201), `PUT` and `DELETE /member/reviews/:id`. Multipart: `review` (JSON) and at most 3 files in `photos`, `new:0` like on the product page.
   `{ orderItemId, rating, text, height, weight, photos }`. PUT replaces everything: a text, height or weight that isn't sent is removed, but `photos` must be sent (400).
   It never changes `isHidden`, `reviewReply`, color or size.
@@ -272,6 +272,14 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   and one retries. Don't remove it: a cart created and paid during the deletion would leave a PAID order without a member,
   and a review saved then would keep its photos.
 
+## My orders (storefront)
+- `GET /member/orders?page=&status=` (`OrderHistory.service.ts`): `{ data, total }`, 10 per page, orders with their items. `status` is PAID, DELIVERED or
+  CANCELLED; anything else, also an empty one, is a 400. Sorting and paging happen in the database, with `_id` as the last sort key.
+- `GET /member/mine` is for the cart and the checkout: it also returns the IN_CART order and refreshes its prices.
+- `libs/utils/visibleOrders.ts`: which orders the customer and the admin see (never carts, no CANCELLED orders without `orderPaidAt`) and the statuses to filter by.
+- `libs/utils/orderDate.ts`: the date of an order, `orderPaidAt` or else `createdAt`, for a loaded order (`getOrderDate`) and for the database (`ORDER_DATE_EXPR`).
+- `attachItems` (`libs/utils/orderItems.ts`) adds the items to a list of orders. Use these three, never a copy.
+
 ## Cancelling and deleting unpaid orders
 - `cancelOrder` and `deleteOrder` work only on the member's own IN_CART order. That check (`cartFilter`) is part of the update or delete itself,
   never a read before it: otherwise a payment in between would be cancelled or deleted without its stock coming back.
@@ -336,7 +344,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 
 ## Inconsistencies found
 - Router file names differ: `admin-router.ts`, `member-routers.ts`, `product-routes.ts`; product-routes also has a named export.
-- Order routes live on `memberRouter`, so orders are `/member/mine`, `/member/:id`, `/member/:id/pay` (not `/orders/...`), except POST `/member/orders`.
+- Order routes live on `memberRouter`, so orders are `/member/mine`, `/member/:id`, `/member/:id/pay` (not `/orders/...`), except GET and POST `/member/orders`.
 - Banner variants: `//!----- x -----//`, `//! ----- x -----//`, `//! createOrder`; typo `verifAdmin`.
 - `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
 - Order controllers re-check `req.session.member` even though `verifyMember` already ran.

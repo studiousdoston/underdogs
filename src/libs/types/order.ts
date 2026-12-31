@@ -33,6 +33,10 @@ export interface Order {
   updatedAt: Date;
 }
 
+export interface OrderWithItems extends Order {
+  items: OrderItem[];
+}
+
 //* Delivery address copied onto the order (no _id, no isDefault)
 export interface OrderAddress {
   country?: Country; // missing on older orders, which means KR
@@ -59,8 +63,7 @@ export interface AdminOrderInquiry {
 }
 
 //* Admin orders list row: the order, its items and the customer's nick (null if the member is gone)
-export interface AdminOrder extends Order {
-  items: OrderItem[];
+export interface AdminOrder extends OrderWithItems {
   memberNick: string | null;
 }
 

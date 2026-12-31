@@ -139,6 +139,13 @@ memberRouter.post(
   orderController.createOrderBulk,
 );
 
+//* Registered before GET /:id, so "orders" isn't read as an order id
+memberRouter.get(
+  "/orders",
+  memberController.verifyMember,
+  orderController.getOrderHistory,
+);
+
 memberRouter.get(
   "/mine",
   memberController.verifyMember,

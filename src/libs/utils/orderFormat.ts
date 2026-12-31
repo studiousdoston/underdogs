@@ -2,6 +2,7 @@ import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
 import { OrderStatus } from "../enums/order.enum.js";
 import { Order, OrderAddress, OrderItem } from "../types/order.js";
 import { Product } from "../types/product.js";
+import { getOrderDate } from "./orderDate.js";
 import { DEFAULT_PAGE_SIZE } from "./pagination.js";
 import { getDiscountedPrice } from "./price.js";
 import { formatColor, formatSize } from "./productFormat.js";
@@ -39,7 +40,7 @@ const formatDate = (date: Date): string => ORDER_DATE.format(new Date(date));
 //!----- formatOrderDate -----//
 //* Payment date, or the creation date for older orders
 const formatOrderDate = (order: Order): string =>
-  formatDate(order.orderPaidAt ?? order.createdAt);
+  formatDate(getOrderDate(order));
 
 //!----- formatOrderNumber -----//
 //* "#" + last 6 characters of the id, in capitals

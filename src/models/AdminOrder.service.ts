@@ -10,6 +10,9 @@ import {
   OrderStatusCounts,
 } from "../libs/types/order.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
+import { ORDER_DATE_EXPR } from "../libs/utils/orderDate.js";
+import { attachItems } from "../libs/utils/orderItems.js";
+import { visibleOrders } from "../libs/utils/visibleOrders.js";
 import MemberModel from "../schema/Member.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
@@ -20,18 +23,6 @@ const CHOOSE_NEW_STATUS = "orderStatus must be DELIVERED or CANCELLED";
 
 //* Statuses an admin can move a PAID order to
 const NEW_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED] as const;
-
-//!----- visibleOrders -----//
-//* Orders the admin sees: never carts, and no CANCELLED orders that were never paid.
-//* With a memberId only this customer's; it becomes an ObjectId, because aggregate() doesn't cast strings.
-//* A new object each call, because Mongoose casts filters in place.
-const visibleOrders = (memberId?: string): Record<string, unknown> => ({
-  ...(memberId && { memberId: shapeIntoMongooseObjectId(memberId) }),
-  $or: [
-    { orderStatus: { $in: [OrderStatus.PAID, OrderStatus.DELIVERED] } },
-    { orderStatus: OrderStatus.CANCELLED, orderPaidAt: { $exists: true } },
-  ],
-});
 
 class AdminOrderService {
   private readonly orderModel: typeof OrderModel;
@@ -53,7 +44,7 @@ class AdminOrderService {
   public async getAllOrders(
     inquiry: AdminOrderInquiry,
   ): Promise<{ data: AdminOrder[]; total: number; counts: OrderStatusCounts }> {
-    const filter = this.buildListFilter(inquiry);
+    const filter = visibleOrders(inquiry);
 
     const [orders, total, counts] = await Promise.all([
       this.findOrdersPage(filter, inquiry),
@@ -98,16 +89,6 @@ class AdminOrderService {
     return member?.memberNick ?? null;
   }
 
-  //!----- buildListFilter -----//
-  //* Visible orders, narrowed to one customer or one status when the admin picked a filter
-  private buildListFilter({
-    orderStatus,
-    memberId,
-  }: AdminOrderInquiry): Record<string, unknown> {
-    if (!orderStatus) return visibleOrders(memberId);
-    return { $and: [visibleOrders(memberId), { orderStatus }] };
-  }
-
   //!----- findOrdersPage -----//
   //* Newest payment first; older paid orders without orderPaidAt come after, by createdAt
   private async findOrdersPage(
@@ -128,7 +109,7 @@ class AdminOrderService {
   private async countByStatus(memberId?: string): Promise<OrderStatusCounts> {
     const groups = await this.orderModel
       .aggregate<{ _id: keyof OrderStatusCounts; count: number }>([
-        { $match: visibleOrders(memberId) },
+        { $match: visibleOrders({ memberId }) },
         { $group: { _id: "$orderStatus", count: { $sum: 1 } } },
       ])
       .exec();
@@ -145,24 +126,15 @@ class AdminOrderService {
   //!----- attachItemsAndNicks -----//
   //* Adds each order's items and its customer's memberNick (null if the member is gone)
   private async attachItemsAndNicks(orders: Order[]): Promise<AdminOrder[]> {
-    const [items, nicks] = await Promise.all([
-      this.findItemsOf(orders),
+    const [ordersWithItems, nicks] = await Promise.all([
+      attachItems(orders),
       this.findMemberNicks(orders),
     ]);
 
-    return orders.map((order) => ({
+    return ordersWithItems.map((order) => ({
       ...order,
-      items: items.filter((i) => i.orderId.toString() === order._id.toString()),
       memberNick: nicks.get(order.memberId.toString()) ?? null,
     }));
-  }
-
-  //!----- findItemsOf -----//
-  private async findItemsOf(orders: Order[]): Promise<OrderItem[]> {
-    return this.orderItemModel
-      .find({ orderId: { $in: orders.map((o) => o._id) } })
-      .lean()
-      .exec();
   }
 
   //!----- findMemberNicks -----//
@@ -239,7 +211,7 @@ class AdminOrderService {
           {
             $set: {
               orderStatus,
-              orderPaidAt: { $ifNull: ["$orderPaidAt", "$createdAt"] },
+              orderPaidAt: ORDER_DATE_EXPR,
             },
           },
         ],

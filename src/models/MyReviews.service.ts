@@ -3,7 +3,7 @@ import { ProductType } from "../libs/enums/like.enum.js";
 import { OrderStatus } from "../libs/enums/order.enum.js";
 import { ProductColor } from "../libs/enums/product.enum.js";
 import { T } from "../libs/types/common.js";
-import { OrderItem } from "../libs/types/order.js";
+import { Order, OrderItem } from "../libs/types/order.js";
 import { ColorEntry, SizeStock } from "../libs/types/product.js";
 import {
   MyReviews,
@@ -11,6 +11,7 @@ import {
   ProductToReview,
   ReviewedProduct,
 } from "../libs/types/review.js";
+import { getOrderDate } from "../libs/utils/orderDate.js";
 import { findSourceByType } from "../libs/utils/productSources.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
@@ -23,6 +24,9 @@ interface ProductInfo {
   colors: ColorEntry<SizeStock>[];
 }
 type Products = Map<string, ProductInfo>;
+
+//* An item with the date of its order
+type DeliveredItem = OrderItem & { orderDate: Date };
 
 //* The page "my reviews" of a customer: what is reviewed and what can be
 class MyReviewsService {
@@ -74,15 +78,17 @@ class MyReviewsService {
 
   //!----- findDeliveredItems -----//
   //* Items of the newest order first
-  private async findDeliveredItems(memberId: string): Promise<OrderItem[]> {
+  private async findDeliveredItems(
+    memberId: string,
+  ): Promise<DeliveredItem[]> {
     const orders = await this.orderModel
       .find({
         memberId: shapeIntoMongooseObjectId(memberId),
         orderStatus: OrderStatus.DELIVERED,
       })
-      .select("_id")
+      .select("orderPaidAt createdAt")
       .sort({ orderPaidAt: -1, createdAt: -1, _id: -1 })
-      .lean()
+      .lean<Order[]>()
       .exec();
     const items = await this.orderItemModel
       .find({ orderId: { $in: orders.map(({ _id }) => _id) } })
@@ -90,17 +96,19 @@ class MyReviewsService {
       .lean<OrderItem[]>()
       .exec();
 
-    const places = new Map(orders.map(({ _id }, index) => [String(_id), index]));
-    const getPlace = (item: OrderItem) => places.get(String(item.orderId)) ?? 0;
-    return items.sort((a, b) => getPlace(a) - getPlace(b));
+    return orders.flatMap((order) =>
+      items
+        .filter(({ orderId }) => String(orderId) === String(order._id))
+        .map((item) => ({ ...item, orderDate: getOrderDate(order) })),
+    );
   }
 
   //!----- keepNotReviewed -----//
   //* Each product once, with its newest item
   private keepNotReviewed(
-    items: OrderItem[],
+    items: DeliveredItem[],
     reviews: OwnReview[],
-  ): OrderItem[] {
+  ): DeliveredItem[] {
     const seen = new Set(reviews.map(({ productId }) => String(productId)));
     return items.filter(({ productId }) => {
       const id = String(productId);
@@ -157,10 +165,13 @@ class MyReviewsService {
   //* Empty if the product is gone: it can't be reviewed anymore
   private toProductToReview(
     products: Products,
-    { _id, productId, itemColor, itemSize }: OrderItem,
+    { _id, orderId, orderDate, productId, itemColor, itemSize }: DeliveredItem,
   ): ProductToReview[] {
     const product = this.toProduct(products, productId, itemColor);
-    return product ? [{ orderItemId: _id, itemColor, itemSize, product }] : [];
+    if (!product) return [];
+
+    const order = { _id: orderId, date: orderDate };
+    return [{ orderItemId: _id, itemColor, itemSize, order, product }];
   }
 }
 

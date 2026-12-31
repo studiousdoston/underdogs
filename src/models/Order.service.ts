@@ -14,6 +14,7 @@ import {
   OrderInquiry,
   OrderItem,
   OrderItemInput,
+  OrderWithItems,
 } from "../libs/types/order.js";
 import { ColorEntry, Product, SizeStock } from "../libs/types/product.js";
 import AccessoryModel from "../schema/Accessory.model.js";
@@ -27,6 +28,7 @@ import {
 } from "../libs/utils/price.js";
 import { lockMember } from "../libs/utils/lockMember.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
+import { attachItems } from "../libs/utils/orderItems.js";
 import { getColors } from "../libs/utils/productColors.js";
 import { formatColor, formatSize } from "../libs/utils/productFormat.js";
 import SettingService from "./Setting.service.js";
@@ -423,7 +425,7 @@ class OrderService {
   public async getMyOrders(
     memberId: string,
     inquiry: OrderInquiry,
-  ): Promise<{ data: (Order & { items: OrderItem[] })[]; total: number }> {
+  ): Promise<{ data: OrderWithItems[]; total: number }> {
     await this.refreshCartPrices(memberId);
     const memberObjectId = shapeIntoMongooseObjectId(memberId);
     const { page = 1, limit = 5, orderStatus } = inquiry;
@@ -445,18 +447,7 @@ class OrderService {
       this.orderModel.countDocuments(filter).exec(),
     ]);
 
-    const orderIds = orders.map((o) => o._id);
-    const items = await this.orderItemModel
-      .find({ orderId: { $in: orderIds } })
-      .lean()
-      .exec();
-
-    const data = orders.map((order) => ({
-      ...order,
-      items: items.filter((i) => i.orderId.toString() === order._id.toString()),
-    }));
-
-    return { data, total };
+    return { data: await attachItems(orders), total };
   }
 
   //!----- getOrderById -----//
