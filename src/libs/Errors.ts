@@ -34,6 +34,7 @@ export enum Message {
 
   PHOTO_MISSING = "Please choose a photo.",
   PHOTO_WRONG_TYPE = "Only JPG, PNG and WebP photos are allowed.",
+  PHOTO_UNREADABLE = "This photo can't be read. Please try another one.",
   PHOTO_TOO_LARGE = "The photo can be at most 5 MB.",
   PHOTO_UPLOAD_FAILED = "Upload failed. Send one photo in the field memberImage.",
   REVIEW_UPLOAD_FAILED = "The photos could not be uploaded. A review can have at most 3 photos.",

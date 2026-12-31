@@ -29,6 +29,7 @@
     "mongoose": "^9.9.2",
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
+    "sharp": "^0.35.6",
     "uuid": "^14.0.1"
   },
   "devDependencies": {

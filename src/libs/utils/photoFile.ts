@@ -2,6 +2,7 @@ import path from "path";
 import fs from "fs/promises";
 import { v4 } from "uuid";
 import { fileURLToPath } from "url";
+import { cleanPhoto } from "./cleanPhoto.js";
 
 //* Shared by member, product and review photos: the type of a photo, writing and deleting its file
 
@@ -16,17 +17,19 @@ const MAX_BRANDS_END = 256;
 export type PhotoExtension = ".jpg" | ".png" | ".webp" | ".avif";
 
 //!----- writePhoto -----//
+//* The only way to save a photo, so every photo is cleaned first.
 //* folder: like "uploads/members". Writes under a random name; returns the path to store, e.g. "uploads/members/x.jpg"
 export const writePhoto = async (
   folder: string,
   extension: PhotoExtension,
   content: Buffer,
 ): Promise<string> => {
+  const cleaned = await cleanPhoto(extension, content);
   const storedPath = `${folder}/${v4()}${extension}`;
 
   try {
     await fs.mkdir(path.join(APP_ROOT, folder), { recursive: true });
-    await fs.writeFile(path.join(APP_ROOT, storedPath), content);
+    await fs.writeFile(path.join(APP_ROOT, storedPath), cleaned);
   } catch (err) {
     await deletePhoto(folder, storedPath); //* a half-written file must not stay
     throw err;

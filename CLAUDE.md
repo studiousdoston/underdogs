@@ -6,7 +6,7 @@ Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app
 - **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews) and `/product` (catalog, reviews).
 
 Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
-`express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), EJS, morgan, cors.
+`express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), sharp (cleaning photos), EJS, morgan, cors.
 
 ## 2. Folders (`src/`)
 - `server.ts` — connects Mongoose, then `app.listen` (PORT default 3030).
@@ -81,8 +81,19 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `discount`, `status`, `gender`, the collab and `sizeGuide` stay when they aren't sent; an empty `collabId` removes the collab, `sizeGuide: null` the own table. All other fields in the JSON are ignored.
 - `newCollabName` creates an active collab in the same transaction. A name that exists (upper and lower case are the same) is a 400 and nothing
   is saved: "There is already a collab called Marvel. Please choose it from the list." The existing collab is never used quietly.
-- `photoFile.ts` has the file logic for all photos; a member photo can't be AVIF. `withNewPhotos` (`newPhotos.ts`, also for reviews) writes the new files and
+- `photoFile.ts` has the file logic for all photos (cleaning: see "Cleaning photos"); a member photo can't be AVIF. `withNewPhotos` (`newPhotos.ts`, also for reviews) writes the new files and
   deletes them again if the save fails.
+
+## Cleaning photos
+- `writePhoto` (`photoFile.ts`) is the only way to save a photo. It calls `cleanPhoto` (`cleanPhoto.ts`) first, so no upload can skip it.
+  A new upload must use `writePhoto` too, never `fs.writeFile`.
+- `cleanPhoto`: the right way up (EXIF orientation), at most 2000 px on the longest side (never bigger than before), colors in sRGB, the same type,
+  and no hidden data (GPS, phone, time, color profile). Never add `keepMetadata`, `keepExif` or `withMetadata`: review photos are public.
+- An animated photo becomes a still picture (the first one). This is wanted.
+- A photo that can't be read, or has more than 64 million pixels (checked before unpacking), is a 400 `PHOTO_UNREADABLE`.
+  For a product `writeNewPhoto` (`newPhotos.ts`) puts the color in front.
+- Photos of one save are cleaned one after another, and always before the transaction: it is slow work (70 AVIF photos of 12 MP: about 17 seconds).
+- Photos from before this step were not changed.
 
 ## Product page (admin)
 - `GET /admin/product/:type/new` and `GET /admin/product/:type/:id`: one view (`product.ejs`) for both types. An unknown id goes back to the list.

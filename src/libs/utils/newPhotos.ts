@@ -13,6 +13,7 @@ const NEW_PHOTO = /^new:(\d+)$/;
 interface NewPhoto {
   content: Buffer;
   extension: PhotoExtension;
+  name?: string;
 }
 
 //* photos: existing paths and "new:0". name: starts the error message, like "Black"
@@ -50,7 +51,7 @@ const toNewPhoto = (content?: Buffer, name?: string): NewPhoto => {
   const extension = detectExtension(content);
   if (!extension)
     throw photoError("Only JPG, PNG, WebP and AVIF photos are allowed.", name);
-  return { content, extension };
+  return { content, extension, name };
 };
 
 //!----- photoError -----//
@@ -61,8 +62,22 @@ const photoError = (message: string, name?: string): Errors =>
     name ? `${name}: ${message[0].toLowerCase()}${message.slice(1)}` : message,
   );
 
+//!----- writeNewPhoto -----//
+//* A photo that can't be read is found here, so the message gets its name here too
+const writeNewPhoto = async (
+  folder: string,
+  { content, extension, name }: NewPhoto,
+): Promise<string> => {
+  try {
+    return await writePhoto(folder, extension, content);
+  } catch (err) {
+    throw err instanceof Errors ? photoError(err.message, name) : err;
+  }
+};
+
 //!----- withNewPhotos -----//
-//* Writes the files, then does the work with their paths. If the work fails, the files are deleted again.
+//* Writes the files, one after another: a product can have up to 70, too many to unpack at once.
+//* Then does the work with their paths. If anything fails, the files are deleted again.
 //* Photos that a save removes are not deleted here: products keep them for old orders
 export const withNewPhotos = async <R>(
   folder: string,
@@ -71,8 +86,8 @@ export const withNewPhotos = async <R>(
 ): Promise<R> => {
   const paths: NewPhotoPaths = new Map();
   try {
-    for (const [reference, { content, extension }] of photos)
-      paths.set(reference, await writePhoto(folder, extension, content));
+    for (const [reference, photo] of photos)
+      paths.set(reference, await writeNewPhoto(folder, photo));
     return await work(paths);
   } catch (err) {
     await deletePhotos(folder, paths.values());
