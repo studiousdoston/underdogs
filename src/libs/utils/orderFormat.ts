@@ -1,8 +1,9 @@
 import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
-import { ItemSize, OrderStatus } from "../enums/order.enum.js";
+import { OrderStatus } from "../enums/order.enum.js";
 import { Order, OrderAddress, OrderItem } from "../types/order.js";
 import { Product } from "../types/product.js";
 import { getDiscountedPrice } from "./price.js";
+import { formatColor, formatSize } from "./productFormat.js";
 
 //* Display helpers for the admin orders page and customer page; passed to EJS as `format`
 
@@ -51,10 +52,6 @@ const formatMoney = (amount: number): string => `$${amount.toFixed(2)}`;
 //!----- formatShipping -----//
 const formatShipping = (amount: number): string =>
   amount === 0 ? "Free" : formatMoney(amount);
-
-//!----- formatSize -----//
-const formatSize = (size: ItemSize): string =>
-  size === ItemSize.ONE_SIZE ? "One size" : size;
 
 //!----- statusName -----//
 const statusName = (status: OrderStatus): string => STATUS_NAMES[status];
@@ -138,6 +135,7 @@ const orderFormat = {
   formatOrderNumber,
   formatMoney,
   formatShipping,
+  formatColor,
   formatSize,
   statusName,
   statusColor,

@@ -1,19 +1,11 @@
-import mongoose, {
-  ClientSession,
-  HydratedDocument,
-  UpdateWriteOpResult,
-} from "mongoose";
+import mongoose, { ClientSession, HydratedDocument } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
-import {
-  AccessorySize,
-  AccessoryStatus,
-} from "../libs/enums/accessory.enum.js";
-import { ClothSize, ClothStatus } from "../libs/enums/cloth.enum.js";
+import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
+import { ClothStatus } from "../libs/enums/cloth.enum.js";
 import { DEFAULT_COUNTRY } from "../libs/enums/country.enum.js";
 import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
+import { ProductColor } from "../libs/enums/product.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
-import { Accessory } from "../libs/types/accessory.js";
-import { Cloth } from "../libs/types/cloth.js";
 import { Member } from "../libs/types/member.js";
 import {
   AvailableProduct,
@@ -23,6 +15,7 @@ import {
   OrderItem,
   OrderItemInput,
 } from "../libs/types/order.js";
+import { ColorEntry, Product, SizeStock } from "../libs/types/product.js";
 import AccessoryModel from "../schema/Accessory.model.js";
 import ClothModel from "../schema/Cloth.model.js";
 import MemberModel from "../schema/Member.model.js";
@@ -34,13 +27,20 @@ import {
   roundPrice,
 } from "../libs/utils/price.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
+import { getColors } from "../libs/utils/productColors.js";
+import { formatColor, formatSize } from "../libs/utils/productFormat.js";
 import SettingService from "./Setting.service.js";
 import AddressService from "./Address.service.js";
+import StockService from "./Stock.service.js";
 
-type CurrentPrice = Omit<AvailableProduct, "name" | "image">;
+type CurrentPrice = Pick<
+  AvailableProduct,
+  "price" | "originalPrice" | "discount"
+>;
 
 const PRICES_CHANGED = "Prices have changed. Please check the new total.";
 const CHOOSE_ADDRESS = "Please choose a delivery address.";
+const CHOOSE_COLOR = "Please choose a color.";
 const RELOAD_PAGE = "Please reload the page and try again.";
 
 class OrderService {
@@ -51,6 +51,7 @@ class OrderService {
   private readonly accessoryModel: typeof AccessoryModel;
   private readonly settingService: SettingService;
   private readonly addressService: AddressService;
+  private readonly stockService: StockService;
 
   constructor() {
     this.memberModel = MemberModel;
@@ -60,6 +61,7 @@ class OrderService {
     this.accessoryModel = AccessoryModel;
     this.settingService = new SettingService();
     this.addressService = new AddressService();
+    this.stockService = new StockService();
   }
   //!----- createOrder -----//
   //* Single-item add to cart; reuses createOrderBulk so both share price rules
@@ -122,14 +124,34 @@ class OrderService {
   }
 
   //!----- findAvailableProduct -----//
-  //* Finds an ACTIVE product whose size has enough stock; returns name and prices
+  //* Finds an ACTIVE product, then the color, then the size with enough stock; returns name, color and prices
   private async findAvailableProduct(
     input: OrderItemInput,
     session: ClientSession,
   ): Promise<AvailableProduct> {
+    const product = await this.findActiveProduct(input, session);
+    const name = this.getProductName(product);
+    const colors = getColors(product);
+    const chosen = this.chooseColor(name, colors, input);
+    this.ensureEnoughStock(name, chosen, input);
+
+    return {
+      name,
+      color: chosen.color,
+      hasOneColor: colors.length === 1,
+      image: chosen.images[0],
+      ...this.getPriceInfo(product),
+    };
+  }
+
+  //!----- findActiveProduct -----//
+  private async findActiveProduct(
+    input: OrderItemInput,
+    session: ClientSession,
+  ): Promise<Product> {
     const productObjectId = shapeIntoMongooseObjectId(input.productId);
 
-    const product: Cloth | Accessory | null =
+    const product: Product | null =
       input.itemType === ItemType.CLOTH
         ? await this.clothModel
             .findOne({ _id: productObjectId, clothStatus: ClothStatus.ACTIVE })
@@ -145,40 +167,69 @@ class OrderService {
             .lean()
             .exec();
     if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-
-    const name =
-      "clothName" in product ? product.clothName : product.accessoryName;
-    const variants: { size: string; stock: number }[] =
-      "clothVariants" in product
-        ? product.clothVariants
-        : product.accessoryVariants;
-
-    const matchedVariant = variants.find((v) => v.size === input.itemSize);
-    if (!matchedVariant || matchedVariant.stock < input.itemQuantity) {
-      throw new Errors(
-        HttpCode.BAD_REQUEST,
-        `${name} (${input.itemSize}) is not available in this quantity`,
-      );
-    }
-
-    return {
-      name,
-      image: this.getFirstImage(product),
-      ...this.getPriceInfo(product),
-    };
+    return product;
   }
 
-  //!----- getFirstImage -----//
-  //* First product image as stored on the product, or undefined if it has none
-  private getFirstImage(product: Cloth | Accessory): string | undefined {
-    const images =
-      "clothImages" in product ? product.clothImages : product.accessoryImages;
-    return images?.[0];
+  //!----- getProductName -----//
+  private getProductName(product: Product): string {
+    return "clothName" in product ? product.clothName : product.accessoryName;
+  }
+
+  //!----- chooseColor -----//
+  //* The color that was sent, or the only color of the product if none was sent
+  private chooseColor(
+    name: string,
+    colors: ColorEntry<SizeStock>[],
+    { itemColor }: OrderItemInput,
+  ): ColorEntry<SizeStock> {
+    if (!itemColor && colors.length > 1)
+      throw new Errors(HttpCode.BAD_REQUEST, CHOOSE_COLOR);
+
+    const chosen = itemColor
+      ? colors.find((entry) => entry.color === itemColor)
+      : colors[0];
+    if (!chosen) throw this.colorNotAvailableError(name);
+    return chosen;
+  }
+
+  //!----- ensureEnoughStock -----//
+  private ensureEnoughStock(
+    name: string,
+    { color, variants }: ColorEntry<SizeStock>,
+    { itemSize, itemQuantity }: OrderItemInput,
+  ): void {
+    const variant = variants.find((v) => v.size === itemSize);
+    if (!variant || variant.stock < itemQuantity)
+      throw this.notEnoughStockError(name, itemSize, color);
+  }
+
+  //!----- colorNotAvailableError -----//
+  //* An unknown color, or a product that has no colors yet
+  private colorNotAvailableError(name: string): Errors {
+    return new Errors(
+      HttpCode.BAD_REQUEST,
+      `${name} is not available in this color`,
+    );
+  }
+
+  //!----- notEnoughStockError -----//
+  private notEnoughStockError(
+    name: string,
+    size: string,
+    color?: ProductColor,
+  ): Errors {
+    const choice = color
+      ? `${formatColor(color)}, ${formatSize(size)}`
+      : formatSize(size);
+    return new Errors(
+      HttpCode.BAD_REQUEST,
+      `${name} (${choice}) is not available in this quantity`,
+    );
   }
 
   //!----- getPriceInfo -----//
   //* Current discounted price, original price and discount of a product
-  private getPriceInfo(product: Cloth | Accessory): CurrentPrice {
+  private getPriceInfo(product: Product): CurrentPrice {
     const isCloth = "clothPrice" in product;
     const originalPrice = isCloth ? product.clothPrice : product.accessoryPrice;
     const discount =
@@ -197,20 +248,27 @@ class OrderService {
     item: OrderItem,
     session?: ClientSession,
   ): Promise<CurrentPrice | null> {
-    const product: Cloth | Accessory | null =
-      item.itemType === ItemType.CLOTH
-        ? await this.clothModel
-            .findById(item.productId)
-            .session(session ?? null)
-            .lean()
-            .exec()
-        : await this.accessoryModel
-            .findById(item.productId)
-            .session(session ?? null)
-            .lean()
-            .exec();
-
+    const product = await this.findItemProduct(item, session);
     return product ? this.getPriceInfo(product) : null;
+  }
+
+  //!----- findItemProduct -----//
+  //* The product of an order item in any status, or null if it is gone
+  private async findItemProduct(
+    item: OrderItem,
+    session?: ClientSession,
+  ): Promise<Product | null> {
+    return item.itemType === ItemType.CLOTH
+      ? this.clothModel
+          .findById(item.productId)
+          .session(session ?? null)
+          .lean()
+          .exec()
+      : this.accessoryModel
+          .findById(item.productId)
+          .session(session ?? null)
+          .lean()
+          .exec();
   }
 
   //!----- hasPriceChanged -----//
@@ -232,17 +290,15 @@ class OrderService {
     session: ClientSession,
   ): Promise<void> {
     const productObjectId = shapeIntoMongooseObjectId(input.productId);
-
-    const existingItem = await this.orderItemModel
-      .findOne({
-        orderId,
-        productId: productObjectId,
-        itemSize: input.itemSize,
-      })
-      .session(session)
-      .exec();
+    const existingItem = await this.findSameItem(
+      orderId,
+      input,
+      product,
+      session,
+    );
 
     if (existingItem) {
+      existingItem.itemColor = product.color;
       existingItem.itemQuantity += input.itemQuantity;
       existingItem.itemPriceAtPurchase = product.price;
       existingItem.itemOriginalPrice = product.originalPrice;
@@ -258,6 +314,7 @@ class OrderService {
           orderId,
           productId: productObjectId,
           itemType: input.itemType,
+          itemColor: product.color,
           itemSize: input.itemSize,
           itemQuantity: input.itemQuantity,
           itemPriceAtPurchase: product.price,
@@ -269,6 +326,25 @@ class OrderService {
       ],
       { session },
     );
+  }
+
+  //!----- findSameItem -----//
+  //* Same product, color and size. If the product has one color, an old item without a color is the same too
+  private async findSameItem(
+    orderId: Order["_id"],
+    input: OrderItemInput,
+    { color, hasOneColor }: AvailableProduct,
+    session: ClientSession,
+  ): Promise<HydratedDocument<OrderItem> | null> {
+    return this.orderItemModel
+      .findOne({
+        orderId,
+        productId: shapeIntoMongooseObjectId(input.productId),
+        itemSize: input.itemSize,
+        itemColor: hasOneColor ? { $in: [color, null] } : color,
+      })
+      .session(session)
+      .exec();
   }
 
   //!----- updateOrderTotal -----//
@@ -449,6 +525,7 @@ class OrderService {
       );
       const items = await this.getItemsToPay(orderObjectId, session);
       await this.ensurePricesUnchanged(items, session);
+      await this.addMissingColors(items, session);
 
       for (const item of items) {
         await this.reduceStock(item, session);
@@ -584,7 +661,7 @@ class OrderService {
   private async getItemsToPay(
     orderId: Order["_id"],
     session: ClientSession,
-  ): Promise<OrderItem[]> {
+  ): Promise<HydratedDocument<OrderItem>[]> {
     const items = await this.orderItemModel
       .find({ orderId })
       .session(session)
@@ -609,81 +686,50 @@ class OrderService {
     }
   }
 
+  //!----- addMissingColors -----//
+  //* Cart items from before the colors get the only color of their product. It is saved, so a
+  //* cancelled order gives the stock back to the right color
+  private async addMissingColors(
+    items: HydratedDocument<OrderItem>[],
+    session: ClientSession,
+  ): Promise<void> {
+    for (const item of items) {
+      if (item.itemColor) continue;
+      item.itemColor = await this.findOnlyColor(item, session);
+      await item.save({ session });
+    }
+  }
+
+  //!----- findOnlyColor -----//
+  private async findOnlyColor(
+    item: OrderItem,
+    session: ClientSession,
+  ): Promise<ProductColor> {
+    const product = await this.findItemProduct(item, session);
+    const colors = product ? getColors(product) : [];
+    if (!colors.length) throw this.notEnoughStockError(item.itemName, item.itemSize);
+    if (colors.length > 1) {
+      throw new Errors(
+        HttpCode.BAD_REQUEST,
+        `${item.itemName} now has several colors. Please delete this order and choose a color.`,
+      );
+    }
+    return colors[0].color;
+  }
+
   //!----- reduceStock -----//
-  //* Reduces stock for one item; fails if the size doesn't have enough left
+  //* Reduces stock for one item; fails if its color and size doesn't have enough left
   private async reduceStock(
     item: OrderItem,
     session: ClientSession,
   ): Promise<void> {
-    const result =
-      item.itemType === ItemType.CLOTH
-        ? await this.reduceClothStock(item, session)
-        : await this.reduceAccessoryStock(item, session);
-
-    if (result.modifiedCount === 0) {
-      throw new Errors(
-        HttpCode.BAD_REQUEST,
-        `${item.itemName} (${item.itemSize}) is not available in this quantity`,
+    const taken = await this.stockService.takeStock(item, session);
+    if (!taken)
+      throw this.notEnoughStockError(
+        item.itemName,
+        item.itemSize,
+        item.itemColor,
       );
-    }
-  }
-
-  //!----- reduceClothStock -----//
-  //* Matches only an ACTIVE cloth whose size has enough stock
-  private async reduceClothStock(
-    item: OrderItem,
-    session: ClientSession,
-  ): Promise<UpdateWriteOpResult> {
-    return this.clothModel
-      .updateOne(
-        {
-          _id: item.productId,
-          clothStatus: ClothStatus.ACTIVE,
-          clothVariants: {
-            $elemMatch: {
-              size: item.itemSize as unknown as ClothSize,
-              stock: { $gte: item.itemQuantity },
-            },
-          },
-        },
-        {
-          $inc: {
-            clothSoldNum: item.itemQuantity,
-            "clothVariants.$.stock": -item.itemQuantity,
-          },
-        },
-        { session },
-      )
-      .exec();
-  }
-
-  //!----- reduceAccessoryStock -----//
-  //* Matches only an ACTIVE accessory whose size has enough stock
-  private async reduceAccessoryStock(
-    item: OrderItem,
-    session: ClientSession,
-  ): Promise<UpdateWriteOpResult> {
-    return this.accessoryModel
-      .updateOne(
-        {
-          _id: item.productId,
-          accessoryStatus: AccessoryStatus.ACTIVE,
-          accessoryVariants: {
-            $elemMatch: {
-              size: item.itemSize as unknown as AccessorySize,
-              stock: { $gte: item.itemQuantity },
-            },
-          },
-        },
-        {
-          $inc: {
-            accessorySoldNum: item.itemQuantity,
-            "accessoryVariants.$.stock": -item.itemQuantity,
-          },
-        },
-        { session },
-      )
-      .exec();
   }
 
   //!----- cancelOrder -----//

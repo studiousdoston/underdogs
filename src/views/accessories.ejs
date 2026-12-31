@@ -50,7 +50,7 @@
             <th class="px-5 py-3.5 font-bold">Collab</th>
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
             <th class="px-5 py-3.5 font-bold text-right">Discount</th>
-            <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <th class="px-5 py-3.5 font-bold">Stock</th>
             <%- include('includes/likes-header', { sortedByLikes, basePath: '/admin/accessory/all' }) %>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
             <th class="px-5 py-3.5 font-bold text-right">Status</th>
@@ -77,15 +77,7 @@
                   discount: accessory.accessoryDiscount || 0,
                   priceColor: 'text-emerald-400',
                 }) %>
-                <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
-                  <% if (accessory.accessoryVariants && accessory.accessoryVariants.length > 0) { %>
-                    <% accessory.accessoryVariants.forEach(function(v, i) { %>
-                      <%= v.size %>:<%= v.stock %><%= i < accessory.accessoryVariants.length - 1 ? ", " : "" %>
-                    <% }); %>
-                  <% } else { %>
-                    -
-                  <% } %>
-                </td>
+                <%- include('includes/stock-cell', { colors: accessory.accessoryColors }) %>
                 <%- include('includes/likes-cell', { likeCount: getLikeCount(likeCounts, accessory._id) }) %>
                 <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= accessory.accessorySoldNum %></td>
                 <td class="px-5 py-3.5 text-right">

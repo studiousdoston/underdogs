@@ -78,8 +78,8 @@ const accessorySchema = new Schema<Accessory>(
       required: true,
       default: [],
     },
-    //* New format; empty on products that were not moved yet. accessoryImages and
-    //* accessoryVariants above stay in use until everything reads the colors
+    //* Orders use only these colors and their stock. accessoryImages and accessoryVariants above
+    //* stay until the storefront reads the colors; their stock is not updated anymore
     accessoryColors: {
       type: [accessoryColorSchema],
       default: [],

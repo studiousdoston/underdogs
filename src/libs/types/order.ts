@@ -1,11 +1,13 @@
 import { ObjectId } from "mongoose";
 import { Country } from "../enums/country.enum.js";
 import { ItemSize, ItemType, OrderStatus } from "../enums/order.enum.js";
+import { ProductColor } from "../enums/product.enum.js";
 
 export interface OrderItem {
   _id: ObjectId;
   orderId: ObjectId;
   productId: ObjectId;
+  itemColor?: ProductColor; // missing on old order items
   itemSize: ItemSize;
   itemType: ItemType;
   itemQuantity: number;
@@ -13,7 +15,7 @@ export interface OrderItem {
   itemPriceAtPurchase: number; // price actually paid per item, after discount
   itemOriginalPrice?: number; // missing on old order items
   itemDiscount?: number; // missing on old order items
-  itemImage?: string; // first product image; missing if the product had none
+  itemImage?: string; // first image of the color; missing if it had none
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,14 +77,17 @@ export interface OrderUpdateInput {
 export interface OrderItemInput {
   productId: string;
   itemType: ItemType;
+  itemColor?: ProductColor; // may be left out if the product has one color
   itemSize: ItemSize;
   itemQuantity: number;
 }
 
 export interface AvailableProduct {
   name: string;
+  color: ProductColor;
+  hasOneColor: boolean;
   price: number; // discounted price
   originalPrice: number;
   discount: number;
-  image?: string; // first product image, as the product stores it
+  image?: string; // first image of the color, as the product stores it
 }

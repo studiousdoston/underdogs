@@ -50,7 +50,7 @@
             <th class="px-5 py-3.5 font-bold">Collab</th>
             <th class="px-5 py-3.5 font-bold text-right">Price</th>
             <th class="px-5 py-3.5 font-bold text-right">Discount</th>
-            <th class="px-5 py-3.5 font-bold">Variants (size:stock)</th>
+            <th class="px-5 py-3.5 font-bold">Stock</th>
             <%- include('includes/likes-header', { sortedByLikes, basePath: '/admin/cloth/all' }) %>
             <th class="px-5 py-3.5 font-bold text-right">Sold</th>
             <th class="px-5 py-3.5 font-bold text-right">Status</th>
@@ -76,10 +76,7 @@
                 discount: cloth.clothDiscount || 0,
                 priceColor: 'text-green-400',
               }) %>
-              <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
-                <% cloth.clothVariants.forEach(function(v, i) { %><%= v.size %>:<%= v.stock %><%= i < cloth.clothVariants.length - 1 ? ", " : "" %><% }) %>
-                <% if (cloth.clothVariants.length === 0) { %>-<% } %>
-              </td>
+              <%- include('includes/stock-cell', { colors: cloth.clothColors }) %>
               <%- include('includes/likes-cell', { likeCount: getLikeCount(likeCounts, cloth._id) }) %>
               <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= cloth.clothSoldNum %></td>
               <td class="px-5 py-3.5 text-right">

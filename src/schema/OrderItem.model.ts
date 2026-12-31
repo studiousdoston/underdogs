@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { ItemType, ItemSize } from "../libs/enums/order.enum.js";
+import { ProductColor } from "../libs/enums/product.enum.js";
 import { OrderItem } from "../libs/types/order.js";
 
 const orderItemSchema = new Schema<OrderItem>(
@@ -17,6 +18,12 @@ const orderItemSchema = new Schema<OrderItem>(
       type: String,
       enum: Object.values(ItemType),
       required: true,
+    },
+    //* Not required: order items from before the colors have none
+    itemColor: {
+      type: String,
+      enum: Object.values(ProductColor),
+      required: false,
     },
     itemSize: {
       type: String,

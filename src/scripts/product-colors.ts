@@ -2,13 +2,11 @@ import { connect, disconnect } from "./product-colors/database.js";
 import { printLines, ScriptStop } from "./product-colors/output.js";
 import listProducts from "./product-colors/list.js";
 import moveProducts from "./product-colors/move.js";
-import syncStock from "./product-colors/syncStock.js";
 import restoreProducts from "./product-colors/restore.js";
 
 //* npm run colors:list
 //* npm run colors:move                          (only prints)
 //* npm run colors:move -- --write
-//* npm run colors:sync-stock -- --write         (never after the switch to the new format)
 //* npm run colors:restore -- <folder> --write
 
 const WRITE_FLAG = "--write";
@@ -24,7 +22,6 @@ type Command = (input: ScriptInput) => Promise<string[]>;
 const COMMANDS: Record<string, Command> = {
   list: () => listProducts(),
   move: ({ write }) => moveProducts(write),
-  "sync-stock": ({ write }) => syncStock(write),
   restore: ({ write, folder }) => restoreProducts(folder, write),
 };
 

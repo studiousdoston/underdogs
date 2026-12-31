@@ -1,10 +1,16 @@
 import { Schema } from "mongoose";
 import { ProductColor } from "../enums/product.enum.js";
+import { ColorEntry, Product, SizeStock } from "../types/product.js";
 
-//* Shared by the Cloth and Accessory schemas: one color entry and its rules
+//* Shared by clothes and accessories: reading the colors, one color entry and its rules
 
 const MAX_COLOR_IMAGES = 5;
 const COLORS = Object.values(ProductColor);
+
+//!----- getColors -----//
+//* The colors of a product of either type; empty if it has none yet
+export const getColors = (product: Product): ColorEntry<SizeStock>[] =>
+  ("clothName" in product ? product.clothColors : product.accessoryColors) ?? [];
 
 //!----- hasNoRepeats -----//
 const hasNoRepeats = (values: string[]): boolean =>

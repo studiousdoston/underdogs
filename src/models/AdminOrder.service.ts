@@ -1,7 +1,5 @@
-import mongoose, { ClientSession, UpdateWriteOpResult } from "mongoose";
-import { AccessorySize } from "../libs/enums/accessory.enum.js";
-import { ClothSize } from "../libs/enums/cloth.enum.js";
-import { ItemType, OrderStatus } from "../libs/enums/order.enum.js";
+import mongoose, { ClientSession } from "mongoose";
+import { OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import {
@@ -12,11 +10,10 @@ import {
   OrderStatusCounts,
 } from "../libs/types/order.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
-import AccessoryModel from "../schema/Accessory.model.js";
-import ClothModel from "../schema/Cloth.model.js";
 import MemberModel from "../schema/Member.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
+import StockService from "./Stock.service.js";
 
 const ONLY_PREPARING = "Only orders being prepared can be changed";
 const CHOOSE_NEW_STATUS = "orderStatus must be DELIVERED or CANCELLED";
@@ -40,15 +37,13 @@ class AdminOrderService {
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
   private readonly memberModel: typeof MemberModel;
-  private readonly clothModel: typeof ClothModel;
-  private readonly accessoryModel: typeof AccessoryModel;
+  private readonly stockService: StockService;
 
   constructor() {
     this.orderModel = OrderModel;
     this.orderItemModel = OrderItemModel;
     this.memberModel = MemberModel;
-    this.clothModel = ClothModel;
-    this.accessoryModel = AccessoryModel;
+    this.stockService = new StockService();
   }
 
   //* ------- LIST --------
@@ -273,67 +268,17 @@ class AdminOrderService {
   }
 
   //!----- restoreStock -----//
-  //* Gives one item's stock back; a missing product or size is logged and skipped
+  //* Gives one item's stock back; a missing product, color or size is logged and skipped
   private async restoreStock(
     item: OrderItem,
     session: ClientSession,
   ): Promise<void> {
-    const result =
-      item.itemType === ItemType.CLOTH
-        ? await this.restoreClothStock(item, session)
-        : await this.restoreAccessoryStock(item, session);
-
-    if (result.matchedCount === 0) {
+    const returned = await this.stockService.returnStock(item, session);
+    if (!returned) {
       console.log(
-        `restoreStock: ${item.itemType} ${item.productId} size ${item.itemSize} not found, stock not returned`,
+        `restoreStock: ${item.itemType} ${item.productId} color ${item.itemColor ?? "(first)"} size ${item.itemSize} not found, stock not returned`,
       );
     }
-  }
-
-  //!----- restoreClothStock -----//
-  //* Reverse of reduceClothStock; matches the cloth whatever its status is now
-  private async restoreClothStock(
-    item: OrderItem,
-    session: ClientSession,
-  ): Promise<UpdateWriteOpResult> {
-    return this.clothModel
-      .updateOne(
-        {
-          _id: item.productId,
-          "clothVariants.size": item.itemSize as unknown as ClothSize,
-        },
-        {
-          $inc: {
-            clothSoldNum: -item.itemQuantity,
-            "clothVariants.$.stock": item.itemQuantity,
-          },
-        },
-        { session },
-      )
-      .exec();
-  }
-
-  //!----- restoreAccessoryStock -----//
-  //* Reverse of reduceAccessoryStock; matches the accessory whatever its status is now
-  private async restoreAccessoryStock(
-    item: OrderItem,
-    session: ClientSession,
-  ): Promise<UpdateWriteOpResult> {
-    return this.accessoryModel
-      .updateOne(
-        {
-          _id: item.productId,
-          "accessoryVariants.size": item.itemSize as unknown as AccessorySize,
-        },
-        {
-          $inc: {
-            accessorySoldNum: -item.itemQuantity,
-            "accessoryVariants.$.stock": item.itemQuantity,
-          },
-        },
-        { session },
-      )
-      .exec();
   }
 }
 

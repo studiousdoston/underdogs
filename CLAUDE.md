@@ -33,20 +33,30 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - New format: `clothColors` / `accessoryColors`, a list of `{ color, images, variants: [{ size, stock }] }` (`ColorEntry`, enum `ProductColor`).
   Price and discount stay on the product. Default `[]`; products that were not moved don't have the field in the database.
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
-- The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`) stay and everything still uses them: orders change only the
-  old stock, the admin form fills only the old fields. They are removed at the end. The product API also sends the color field;
-  its stock can be out of date until the switch.
-- Script (needs `.env`; prints the database name first and a summary at the end). `move`, `sync-stock` and `restore` only print without `-- --write`:
+- Orders and the admin stock columns use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
+  stay only because the storefront shows them and the admin form fills them. Their stock is frozen since the switch: never use it.
+  They are removed at the end, after step 5 (storefront).
+- Products created in the admin have no colors until the form supports them, so they can't be ordered (400). Until then: `list`, a color, `move`.
+- Script (needs `.env`; prints the database name first and a summary at the end). `move` and `restore` only print without `-- --write`:
   - `npm run colors:list`: only reads. Writes `src/scripts/product-colors.json`; the colors are filled in there by hand and are never lost.
   - `npm run colors:move`: one color per product with a copy of its old images and variants. Stops if a color is missing or wrong.
-    Skips products with colors. Products created in the admin later need `list`, a color and `move` again.
-  - `npm run colors:sync-stock`: copies the old sizes and stock into the color again, only for products with exactly one color.
+    Skips products with colors.
   - `npm run colors:restore -- backups/<folder>`: puts back only the products in the backup (whole products, so also their old stock);
     all others stay and are listed. Refuses a backup of another database.
 - With `--write` each one first saves a backup to `backups/` (not in git), then writes everything in one transaction.
-- **The switch in step 3:** stop the server, run `sync-stock`, start the new version.
-  **NEVER run `sync-stock` after the switch:** orders then change the stock of the color, and it would overwrite it with old numbers.
-  Delete this command in step 3 (`syncStock.ts`, its entry in `product-colors.ts`, the npm script), so nobody can run it by accident.
+- **Never restore a backup from before the switch** (the `move` backup): it would remove the colors with their current stock,
+  and those products couldn't be ordered. `sync-stock` was deleted after the switch, because it would overwrite the real stock; don't bring it back.
+
+## Colors in orders
+- `itemColor` on the order item is optional in the schema: items from before the colors have none.
+- Adding to the cart (`findAvailableProduct`): product, then color, then size inside this color. No color sent: the only color, or
+  400 "Please choose a color." with several. Unknown color: 400. Same product, color and size raises the quantity. `itemImage` is the first photo of the color.
+- `StockService` is the only place that changes stock, once for both product types. `takeStock` is one atomic update with the "enough stock" check
+  inside, `returnStock` is the reverse. Both need the caller's transaction. The sold number stays per product.
+- Old cart items without a color: on payment `addMissingColors` saves the only color of the product (400 with several colors);
+  adding the same product and size gives the old item the color, so there is no second row.
+- Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
+- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatColorStock`) for the admin pages and the order messages.
 
 ## Admin like counts
 - The admin Clothes / Accessories tables have a "Likes" column before "Sold" (`views/includes/likes-header.ejs`, `likes-cell.ejs`).
@@ -150,7 +160,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 7. Commands
 - `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
 - `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
-- `npm run colors:list|move|sync-stock|restore` — product color script (see "Product colors"). Never run it on the real database without being asked.
+- `npm run colors:list|move|restore` — product color script (see "Product colors"). Never run it on the real database without being asked.
 - `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
 
 ## 8. Method size

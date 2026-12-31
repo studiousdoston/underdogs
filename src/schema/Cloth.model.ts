@@ -78,8 +78,8 @@ const clothSchema = new Schema<Cloth>(
       required: true,
       default: [],
     },
-    //* New format; empty on products that were not moved yet. clothImages and
-    //* clothVariants above stay in use until everything reads the colors
+    //* Orders use only these colors and their stock. clothImages and clothVariants above
+    //* stay until the storefront reads the colors; their stock is not updated anymore
     clothColors: {
       type: [clothColorSchema],
       default: [],

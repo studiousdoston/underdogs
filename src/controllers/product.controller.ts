@@ -13,6 +13,7 @@ import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
 import { getDiscountedPrice } from "../libs/utils/price.js";
+import { formatColorStock } from "../libs/utils/productFormat.js";
 import LikeService from "../models/Like.service.js";
 import { ProductType } from "../libs/enums/like.enum.js";
 import {
@@ -96,6 +97,7 @@ const productController: T = {
         clothes: products,
         collabs,
         getDiscountedPrice,
+        formatColorStock,
         likeCounts,
         sortedByLikes,
         getLikeCount,
@@ -181,6 +183,7 @@ const productController: T = {
         accessories: products,
         collabs,
         getDiscountedPrice,
+        formatColorStock,
         likeCounts,
         sortedByLikes,
         getLikeCount,

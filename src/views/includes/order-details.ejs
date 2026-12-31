@@ -44,7 +44,7 @@
         <div class="flex-1 min-w-0">
           <div class="text-white font-semibold truncate"><%= item.itemName %></div>
           <div class="text-xs text-[var(--text-muted)]">
-            <%= format.formatSize(item.itemSize) %> · Qty <%= item.itemQuantity %>
+            <% if (item.itemColor) { %><%= format.formatColor(item.itemColor) %> · <% } %><%= format.formatSize(item.itemSize) %> · Qty <%= item.itemQuantity %>
           </div>
         </div>
         <div class="text-right text-xs text-[var(--text-muted)] whitespace-nowrap">
