@@ -1,7 +1,7 @@
 // The colors of the product form while they are edited, and the text for the backend. Draws nothing.
 // colors: [{ color, photos: [{ url, path } or { url, file }], sizes: [{ size, change }] }]; change is the typed text
 window.ProductState = (function () {
-  const { type, options, product } = JSON.parse(document.getElementById("product-data").textContent);
+  const { type, options, sizeGuides, product } = JSON.parse(document.getElementById("product-data").textContent);
 
   let saved = null; // the product as the backend sent it last, null for a new one
   let colors = [];
@@ -61,6 +61,17 @@ window.ProductState = (function () {
         allowedSizes(category).includes(value) && !entry.sizes.some(({ size }) => size === value),
     );
   const freePhotos = ({ photos }) => options.maxPhotos - photos.length;
+
+  // The tables of the categories; the own table of the product is field("SizeGuide")
+  const categoryName = (category) => options.categories.find(({ value }) => value === category).name;
+  const guideSizes = (category) => {
+    const values = options.categories.find(({ value }) => value === category)?.guideSizes ?? [];
+    return options.sizes.filter(({ value }) => values.includes(value));
+  };
+  const findSizeGuide = (category, gender) =>
+    sizeGuides.find((guide) => guide.category === category && guide.gender === gender) ?? null;
+  const sizeGuideUrl = (category, gender) =>
+    `/admin/size-guide?${new URLSearchParams({ type, category, for: gender })}`;
 
   // 4. Changes
   // A saved color that was removed comes back as it was, without photos that another color has now
@@ -134,8 +145,10 @@ window.ProductState = (function () {
     getId: () => saved?._id,
     collabId: () => saved?.collabId,
     maxPhotos: options.maxPhotos,
+    maxMeasurements: options.maxMeasurements,
     defaultGender: options.defaultGender,
     freeColors, allowedSizes, freeSizes, freePhotos,
+    categoryName, guideSizes, findSizeGuide, sizeGuideUrl,
     addColor, removeColor, addPhotos, removePhoto, makeMain, movePhoto, addSize, removeSize,
     toFormData,
   };

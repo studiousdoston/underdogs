@@ -2,6 +2,7 @@ import { ObjectId } from "mongoose";
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
 import { Accessory } from "./accessory.js";
 import { Cloth } from "./cloth.js";
+import { CategorySizeGuide, SizeGuideTable } from "./sizeGuide.js";
 
 export type Product = Cloth | Accessory;
 
@@ -51,23 +52,31 @@ export interface ProductSaveInput {
   collabId?: string | null; // null removes the collab
   newCollabName?: string;
   colors: ColorInput[];
+  sizeGuide?: SizeGuideTable | null; // null removes the own table
 }
 
 //* The choices of the admin product page. sizes: in the order they are saved
 export interface ProductOptions {
   statuses: string[];
-  categories: { value: string; sizes: string[] }[];
+  categories: {
+    value: string;
+    name: string; // in the size guide texts
+    sizes: string[];
+    guideSizes: string[]; // the rows of a size guide
+  }[];
   sizes: { value: string; name: string }[];
   genders: { value: ProductGender; name: string }[];
   defaultGender: ProductGender;
   colors: { value: ProductColor; name: string }[];
   maxPhotos: number;
+  maxMeasurements: number;
 }
 
 //* product is null for a new one
 export interface ProductPage {
   type: string;
   options: ProductOptions;
+  sizeGuides: CategorySizeGuide[]; // the tables of all categories of this type
   product: Product | null;
 }
 

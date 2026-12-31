@@ -8,6 +8,7 @@ import { ProductType } from "../libs/enums/like.enum.js";
 import { DEFAULT_GENDER, ProductGender } from "../libs/enums/product.enum.js";
 import { Accessory, AccessoryVariant } from "../libs/types/accessory.js";
 import { colorsRule, createColorSchema } from "../libs/utils/productColors.js";
+import { sizeGuideTableSchema } from "../libs/utils/sizeGuideTable.js";
 
 const accessoryVariantSchema = new Schema<AccessoryVariant>(
   {
@@ -81,6 +82,11 @@ const accessorySchema = new Schema<Accessory>(
       type: [accessoryColorSchema],
       default: [],
       validate: colorsRule,
+    },
+    //* Own size table, only if it differs from the one of the category. Only read where it is asked for
+    accessorySizeGuide: {
+      type: sizeGuideTableSchema,
+      select: false,
     },
     accessorySoldNum: {
       type: Number,

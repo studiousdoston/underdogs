@@ -24,6 +24,7 @@ import {
   MAX_COLOR_IMAGES,
 } from "../libs/utils/productColors.js";
 import {
+  formatCategory,
   formatColor,
   formatGender,
   formatSize,
@@ -36,26 +37,35 @@ import {
   saveNewPhotos,
 } from "../libs/utils/productPhotos.js";
 import { getProductSource, ProductSource } from "../libs/utils/productSources.js";
+import {
+  getGuideSizes,
+  MAX_MEASUREMENTS,
+} from "../libs/utils/sizeGuideTable.js";
 import CollabModel from "../schema/Collab.model.js";
 import CollabService from "./Collab.service.js";
+import SizeGuideService from "./SizeGuide.service.js";
 
 //* Creates or saves a whole product with its colors, for the admin
 class ProductSaveService {
   private readonly collabModel: typeof CollabModel;
   private readonly collabService: CollabService;
+  private readonly sizeGuideService: SizeGuideService;
 
   constructor() {
     this.collabModel = CollabModel;
     this.collabService = new CollabService();
+    this.sizeGuideService = new SizeGuideService();
   }
 
   //!----- getPage -----//
   //* Everything the product page needs. Without an id: an empty form, product is null
   public async getPage(type: string, id?: string): Promise<ProductPage> {
     const source = getProductSource(type);
-    const product =
-      id === undefined ? null : await this.findProduct(source, id);
-    return { type, options: this.getOptions(source), product };
+    const [product, sizeGuides] = await Promise.all([
+      id === undefined ? null : this.findProduct(source, id),
+      this.sizeGuideService.getCategoryGuides(source.type),
+    ]);
+    return { type, options: this.getOptions(source), sizeGuides, product };
   }
 
   //!----- saveProduct -----//
@@ -87,7 +97,9 @@ class ProductSaveService {
       statuses: rules.statuses,
       categories: rules.categories.map((value) => ({
         value,
+        name: formatCategory(value),
         sizes: rules.getAllowedSizes(value),
+        guideSizes: getGuideSizes(rules, value),
       })),
       sizes: rules.sizes.map((value) => ({ value, name: formatSize(value) })),
       genders: Object.values(ProductGender).map((value) => ({
@@ -97,6 +109,7 @@ class ProductSaveService {
       defaultGender: DEFAULT_GENDER[type],
       colors: COLORS.map((value) => ({ value, name: formatColor(value) })),
       maxPhotos: MAX_COLOR_IMAGES,
+      maxMeasurements: MAX_MEASUREMENTS,
     };
   }
 
@@ -122,13 +135,18 @@ class ProductSaveService {
   }
 
   //!----- findProduct -----//
+  //* With its own size table, which is left out everywhere else
   private async findProduct(
-    { model }: ProductSource,
+    { model, prefix }: ProductSource,
     id: string,
     session?: ClientSession,
   ): Promise<HydratedDocument<any>> {
     const product = isObjectIdText(id)
-      ? await model.findById(id).session(session ?? null).exec()
+      ? await model
+          .findById(id)
+          .select(`+${prefix}SizeGuide`)
+          .session(session ?? null)
+          .exec()
       : null;
     if (!product)
       throw new Errors(HttpCode.NOT_FOUND, "This product was not found.");
@@ -153,6 +171,9 @@ class ProductSaveService {
       }),
       ...(input.gender !== undefined && { [`${prefix}Gender`]: input.gender }),
       ...(input.status !== undefined && { [`${prefix}Status`]: input.status }),
+      ...(input.sizeGuide !== undefined && {
+        [`${prefix}SizeGuide`]: input.sizeGuide ?? undefined,
+      }),
     };
   }
 

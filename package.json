@@ -9,6 +9,7 @@
     "build": "tsc",
     "products:clean": "tsx --env-file=.env src/scripts/products.ts clean",
     "products:restore": "tsx --env-file=.env src/scripts/products.ts restore",
+    "sizes:start": "tsx --env-file=.env src/scripts/sizes.ts start",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

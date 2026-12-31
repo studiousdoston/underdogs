@@ -1,5 +1,4 @@
-import { ProductColor, ProductGender } from "../enums/product.enum.js";
-import Errors, { HttpCode } from "../Errors.js";
+import { ProductColor } from "../enums/product.enum.js";
 import { T } from "../types/common.js";
 import {
   ColorInput,
@@ -7,17 +6,27 @@ import {
   ProductSaveInput,
   SizeChange,
 } from "../types/product.js";
+import { SizeGuideTable } from "../types/sizeGuide.js";
+import {
+  badRequest,
+  isRecord,
+  toChoice,
+  toGender,
+  toList,
+} from "./inputChecks.js";
 import { isFilledText } from "./memberRules.js";
 import { isObjectIdText } from "./objectId.js";
 import { COLORS, hasNoRepeats, MAX_COLOR_IMAGES } from "./productColors.js";
 import { formatColor, formatSize } from "./productFormat.js";
+import { toSizeGuideTable } from "./sizeGuideInput.js";
+import { getGuideSizes } from "./sizeGuideTable.js";
 
 //* Checks the JSON of the admin product page. Every message is shown to the admin as it is
 
 const MAX_DISCOUNT = 90;
 
 //!----- toProductInput -----//
-//* Returns only the known fields. A discount, status, gender or collab that wasn't sent stays undefined
+//* Returns only the known fields. A discount, status, gender, collab or size guide that wasn't sent stays undefined
 export const toProductInput = (
   json: unknown,
   rules: ProductRules,
@@ -30,7 +39,7 @@ export const toProductInput = (
     price: toPrice(raw.price),
     discount: toDiscount(raw.discount),
     category,
-    gender: toGender(raw.gender),
+    gender: raw.gender === undefined ? undefined : toGender(raw.gender),
     description: toText(raw.description, "description"),
     status:
       raw.status === undefined
@@ -38,12 +47,9 @@ export const toProductInput = (
         : toChoice(raw.status, rules.statuses, "status"),
     ...toCollab(raw),
     colors: toColors(raw.colors, category, rules),
+    sizeGuide: toOwnSizeGuide(raw.sizeGuide, category, rules),
   };
 };
-
-//!----- badRequest -----//
-const badRequest = (message: string): Errors =>
-  new Errors(HttpCode.BAD_REQUEST, message);
 
 //!----- parseProduct -----//
 const parseProduct = (json: unknown): T => {
@@ -56,34 +62,10 @@ const parseProduct = (json: unknown): T => {
   throw badRequest("The product data is missing. Please reload the page.");
 };
 
-//!----- isRecord -----//
-const isRecord = (value: unknown): value is T =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-//!----- toList -----//
-//* Anything that isn't a list of objects counts as empty
-const toList = (value: unknown): T[] =>
-  Array.isArray(value) && value.every(isRecord) ? value : [];
-
 //!----- toText -----//
 const toText = (value: unknown, field: string): string => {
   if (!isFilledText(value)) throw badRequest(`Please enter a ${field}.`);
   return value.trim();
-};
-
-//!----- toChoice -----//
-const toChoice = (value: unknown, choices: string[], field: string): string => {
-  if (typeof value !== "string" || !choices.includes(value))
-    throw badRequest(`Please choose a ${field}.`);
-  return value;
-};
-
-//!----- toGender -----//
-const toGender = (value: unknown): ProductGender | undefined => {
-  if (value === undefined) return undefined;
-  if (!Object.values(ProductGender).includes(value as ProductGender))
-    throw badRequest("Please choose Men, Women or Unisex.");
-  return value as ProductGender;
 };
 
 //!----- toPrice -----//
@@ -118,6 +100,17 @@ const toCollab = ({
   if (!isObjectIdText(collabId)) throw badRequest("Please choose a collab.");
   return { collabId };
 };
+
+//!----- toOwnSizeGuide -----//
+//* null removes the own table of the product
+const toOwnSizeGuide = (
+  value: unknown,
+  category: string,
+  rules: ProductRules,
+): SizeGuideTable | null | undefined =>
+  value === undefined || value === null
+    ? value
+    : toSizeGuideTable(value, getGuideSizes(rules, category));
 
 //!----- toColors -----//
 const toColors = (

@@ -1,5 +1,6 @@
 // Both send a POST to the admin backend and return its JSON answer. Every failure is an Error with a text for
 // the banner; the text is empty if the backend sent none, so use: err.message || "own text".
+// err.sizeGuideField is the wrong field of a size guide, for showWrong of size-guide-editor.js; else undefined.
 // err.noAnswer is true if no answer came: then nobody knows if the backend saved something
 function postJson(url, body) {
   return post(url, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -15,7 +16,10 @@ async function post(url, options) {
 
   // verifyAdmin answers with an HTML page (status 200) when the session has ended
   if (ok && !isJson) throw new Error("Please log in again.");
-  if (!ok) throw new Error(result.message);
+  if (!ok) {
+    const { message, sizeGuideField } = result;
+    throw Object.assign(new Error(message), { sizeGuideField });
+  }
   return result;
 }
 

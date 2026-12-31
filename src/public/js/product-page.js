@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let hasChanges = false;
   let lastStatus = "ACTIVE"; // shown again if the question for DELETED is answered with no
+  let lastCategory = ""; // the same for the question about an own size guide
 
   // Save is off only after "No answer from the server": that message stays, it is the only explanation
   function markChanged() {
@@ -18,10 +19,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // These may end without a change (a question answered with no, a refused photo), so they call markChanged themselves
-  const MARKS_ITSELF = "#status, .picker, .photo-input";
+  const MARKS_ITSELF = "#status, #category, .size-guide-choice, .picker, .photo-input";
   function onInput(e) {
     if (!e.target.matches(MARKS_ITSELF)) markChanged();
   }
+
+  const sizeGuide = createProductSizeGuide(markChanged);
 
   // 1. Fill the page from ProductState
   function showColors() {
@@ -40,11 +43,12 @@ document.addEventListener("DOMContentLoaded", () => {
     byId("price").value = read("Price") ?? "";
     byId("discount").value = read("Discount") ?? 0;
     byId("description").value = read("Description") ?? "";
-    category.value = read("Category") ?? "";
+    category.value = lastCategory = read("Category") ?? "";
     byId("gender").value = read("Gender") ?? ProductState.defaultGender;
     status.value = lastStatus = read("Status") ?? "ACTIVE";
     if (ProductState.getId()) byId("product-title").textContent = read("Name");
     showColors();
+    sizeGuide.load();
     hasChanges = false;
   }
 
@@ -73,6 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
       gender: byId("gender").value,
       description: byId("description").value,
       status: status.value,
+      sizeGuide: sizeGuide.read(),
       ...(isNew ? { newCollabName: byId("newCollabName").value } : { collabId: collab.value || null }),
     };
   }
@@ -103,6 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function showSaveError(err) {
     console.error(err);
     setSaving(false);
+    sizeGuide.showWrong(err.sizeGuideField);
     if (!err.noAnswer) {
       showBanner(err.message || "Something went wrong. Please try again.", true, { stays: true });
       return;
@@ -138,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // 4. DELETED asks first
+  // 4. Changes that may ask first
   function onStatusChange() {
     if (status.value === "DELETED" && !confirmProductRemoval(byId("name").value.trim())) {
       status.value = lastStatus;
@@ -146,6 +152,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     lastStatus = status.value;
     markChanged();
+  }
+
+  // Another category has other sizes. An own size guide asks first if it would lose numbers
+  function onCategoryChange() {
+    if (!sizeGuide.confirmCategory()) {
+      category.value = lastCategory;
+      return;
+    }
+    lastCategory = category.value;
+    markChanged();
+    showColors();
+    sizeGuide.onCategoryChanged();
   }
 
   // 5. The message after a new product; the mark leaves the URL, so a reload doesn't show it again
@@ -162,7 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("input", onInput);
   status.addEventListener("change", onStatusChange);
   collab.addEventListener("change", showNewCollab);
-  category.addEventListener("change", showColors);
+  category.addEventListener("change", onCategoryChange);
   window.addEventListener("beforeunload", (e) => {
     if (hasChanges) e.preventDefault();
   });

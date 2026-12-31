@@ -20,7 +20,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/orders.js`).
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
 - `scripts/products.ts` + `scripts/products/` — `clean` and `restore` for the products in the database (see "Product scripts").
-- `scripts/shared/` — parts of all product scripts: `run.ts` (options, summary, errors), `database.ts`, `products.ts` (both types with their
+- `scripts/sizes.ts` + `scripts/sizes/start.ts` — the start values of the size guides (see "Size guides").
+- `scripts/shared/` — parts of all scripts: `run.ts` (options, summary, errors), `database.ts`, `products.ts` (both types with their
   field names), `plan.ts` (`previewOrWrite`: preview, backup, one transaction), `backup.ts`, `output.ts`. A new script uses them, never a copy.
 
 ## Reuse before writing (for all work)
@@ -71,12 +72,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## Saving a product with its colors (admin)
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
 - Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
-  `{ name, price, discount, category, gender, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
+  `{ name, price, discount, category, gender, description, status, collabId | newCollabName, sizeGuide, colors: [{ color, photos, sizes: [{ size, change }] }] }`
 - `ProductSaveService` does it once for both types (`productSources.ts` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
 - `change` is added to the stock in the database inside a transaction, never a new number: a payment at the same moment is not lost. Below 0: 400.
 - A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
 - Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
-- `discount`, `status`, `gender` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
+- `discount`, `status`, `gender`, the collab and `sizeGuide` stay when they aren't sent; an empty `collabId` removes the collab, `sizeGuide: null` the own table. All other fields in the JSON are ignored.
 - `newCollabName` creates an active collab in the same transaction. A name that exists (upper and lower case are the same) is a 400 and nothing
   is saved: "There is already a collab called Marvel. Please choose it from the list." The existing collab is never used quietly.
 - `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
@@ -88,7 +89,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   per category. Never write such lists in the browser scripts.
 - Scripts, one job each: `product-state.js` (the edited colors and the request, draws nothing), `product-picker.js` ("Add size...", "Move to..."),
   `product-drop.js` (files dropped on a color box),
-  `product-photos.js`, `product-sizes.js`, `product-colors.js` (draws all boxes again after a change), `product-page.js` (fields, saving, leaving).
+  `product-photos.js`, `product-sizes.js`, `product-colors.js` (draws all boxes again after a change), `product-size-guide.js`, `product-page.js` (fields, saving, leaving).
   The HTML of the boxes is in `includes/product-templates.ejs`.
 - The backend checks everything; the page shows its message and keeps what was typed.
 - `hasChanges` in `product-page.js` decides both the question before leaving and "Nothing to save." (no request). Something that can end without a
@@ -98,6 +99,29 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - While saving, the fields and Save are off: a second request would add the stock twice. For the same reason Save stays off when no answer came
   (`err.noAnswer` of `request.js`), because the product may be saved.
 - A color or size that is removed and added again before saving shows its real stock from the database.
+
+## Size guides
+- Collection `sizeGuides` (`SizeGuide.model.ts`): one table per `productType`, `category` and `gender` (unique index). A table is
+  `{ measurements: [name], rows: [{ size, values }] }`, numbers in cm, `null` for an empty cell, one row per size in enum order.
+- The rows are `getGuideSizes` (`sizeGuideTable.ts`): "One size" is a row only if the category has no other size (Bags). Everywhere else the
+  size guide leaves it out, also for tables saved before this rule; products can still use the size. The product page gets them as `guideSizes`.
+- A product can have its own table in `clothSizeGuide` / `accessorySizeGuide`. It is `select: false`: `find()` leaves it out, an `aggregate()` that
+  returns whole products for the storefront needs `WITHOUT_SIZE_GUIDE` (`catalogQuery.ts`). `ProductSaveService.findProduct` loads it.
+- `sizeGuideTable.ts` has the schema parts and `toShownTable`, `sizeGuideInput.ts` checks every sent table (1 to 8 measurements, a name once, above 0 with
+  at most one decimal, at least one number), `sizeGuidePlace.ts` the address and the names ("Shirts, Men" for the admin, "Shirts for men" for customers).
+  `inputChecks.ts` has the small checks shared with `productInput.ts`.
+- Page: `GET /admin/size-guide?type=cloth&category=SHIRTS&for=MEN` (`type`, because both types have OTHERS). Unknown values become the first choice.
+  `POST /admin/size-guide` creates (201), `POST /admin/size-guide/:id` saves only the table, `POST /admin/size-guide/:id/delete` deletes. A table that exists: 400.
+  "Create a table" saves nothing until Save. Two tabs that edit the same table: the last save wins.
+- `size-guide-editor.js` with `includes/size-guide-templates` is the only editor, for `size-guides.js` and `product-size-guide.js`.
+- A wrong number or name is a 400 with `sizeGuideField: { measurement, size }` (its place in the list; no size = the name). `request.js` puts it on
+  the error, and `showWrong` of the editor gives this field `aria-invalid` (red border in `style.css`) until it changes.
+- On the product page "Own table" starts as a copy of the category table, with its numbers. Another category keeps the numbers of the sizes that fit;
+  if some would be lost it asks first, and "no" puts the old category back.
+- `GET /product/:id/size-guide`: the own table, else the one of its category and "for" (missing "for": `DEFAULT_GENDER`), else `data: null`.
+  `{ isOwn, title, measurements, rows }`, only rows with a number. No fallback to Unisex. An own table without a fitting size counts as none.
+- `npm run sizes:start` (`-- --write` to save): creates the start tables for clothes (Men) and shoes (Unisex) in one transaction. A table that exists is
+  skipped and never changed, so there is no backup (`{ backup: false }` in `previewOrWrite`, only for a command that just adds). Safe to run twice.
 
 ## Colors in orders
 - `itemColor` on the order item is optional in the schema: items from before the colors have none.
@@ -113,6 +137,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## Admin pages: shared parts and themes
 - Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
   `<main>`, `includes/footer` (footer and the shared scripts), then the page's own scripts, `</body></html>`.
+- `includes/page-data` (`id`, `data`) puts the data for the scripts on the page as escaped JSON; `js/template.js` has `copyTemplate` for a `<template>`.
 - More includes: `status-banner` (for `showBanner`), `pagination` (`page`, `totalPages`, `previousUrl`, `nextUrl`; for any list).
 - Tables: the card around a table has `overflow-x-auto`, never `overflow-hidden`, and cells never use `truncate`: long text wraps, a narrow window scrolls.
 - Paging in controllers: `readPaging(req.query)` and `countPages` in `libs/utils/pagination.ts` (10 per page, at most 50).
@@ -256,7 +281,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 7. Commands
 - `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
 - `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
-- `npm run products:clean|restore` — product scripts. They use the real database of `.env`: the user runs them,
+- `npm run products:clean|restore` and `npm run sizes:start` — scripts. They use the real database of `.env`: the user runs them,
   never run them there yourself.
 - `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
 

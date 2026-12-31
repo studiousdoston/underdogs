@@ -30,6 +30,12 @@ const DEFAULT_LIMIT = 8;
 //* Temporary field: only lives inside the pipeline, never saved or returned
 export const SORT_PRICE_FIELD = "sortPrice";
 
+//* The own size table has its own endpoint, so product lists don't send it.
+//* find() leaves it out by the schema, aggregate() needs this stage
+export const WITHOUT_SIZE_GUIDE: PipelineStage.Unset = {
+  $unset: ["clothSizeGuide", "accessorySizeGuide"],
+};
+
 //!----- resolveCatalogSort -----//
 //* Known sort value, otherwise newest
 export const resolveCatalogSort = (value: unknown): CatalogSort =>
@@ -78,7 +84,7 @@ export const sortStage = (
 };
 
 //!----- buildCatalogPipeline -----//
-//* filter -> calculate -> sort -> skip -> limit -> drop the temporary field
+//* filter -> calculate -> sort -> skip -> limit -> drop the size table and the temporary field
 export const buildCatalogPipeline = (
   filter: Record<string, unknown>,
   fields: CatalogFields,
@@ -97,6 +103,7 @@ export const buildCatalogPipeline = (
     sortStage(sort, fields),
     { $skip: (page - 1) * limit },
     { $limit: limit },
+    WITHOUT_SIZE_GUIDE,
     ...(byPrice ? [{ $project: { [SORT_PRICE_FIELD]: 0 as const } }] : []),
   ];
 };

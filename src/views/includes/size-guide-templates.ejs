@@ -1,0 +1,36 @@
+<%# Copied by size-guide-editor.js: the table editor, one measurement (a column) and one number %>
+<template id="size-guide-template">
+  <div class="size-guide-editor flex flex-col gap-4">
+    <div class="overflow-x-auto">
+      <table class="text-sm text-left">
+        <thead>
+          <tr class="measurement-list border-b border-[var(--line)]">
+            <%# The sizes stay visible while the measurements scroll %>
+            <th class="sticky left-0 z-[1] bg-[var(--input)] py-3 px-3 align-top font-semibold text-xs text-[var(--text-soft)] whitespace-nowrap">Size</th>
+          </tr>
+        </thead>
+        <tbody class="number-list"></tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" class="add-measurement btn-soft px-3 py-2 rounded-lg text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed">Add measurement</button>
+      <span class="text-xs text-[var(--text-soft)]">All numbers in cm. A cell may stay empty.</span>
+    </div>
+  </div>
+</template>
+
+<template id="measurement-template">
+  <th class="py-3 pl-3 align-top font-normal">
+    <div class="flex flex-col items-start gap-2">
+      <input type="text" maxlength="40" placeholder="Name" class="measurement-name field w-36 px-3 py-2 rounded-md text-sm font-semibold" />
+      <button type="button" class="remove-measurement btn-soft px-2 py-1.5 rounded-md text-xs disabled:opacity-60 disabled:cursor-not-allowed">Remove</button>
+    </div>
+  </th>
+</template>
+
+<template id="number-template">
+  <td class="py-2 pl-3">
+    <%# Text and not number: a number field gives an empty value for wrong input like "5-" %>
+    <input type="text" inputmode="decimal" maxlength="9" class="size-number field w-36 px-3 py-2 rounded-md text-sm" />
+  </td>
+</template>

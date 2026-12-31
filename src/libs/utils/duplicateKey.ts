@@ -2,15 +2,19 @@ import Errors, { HttpCode, Message } from "../Errors.js";
 
 const DUPLICATE_KEY = 11000;
 
+//!----- isDuplicateKey -----//
+//* A unique index was hit
+export const isDuplicateKey = (err: unknown): boolean =>
+  (err as { code?: unknown } | null)?.code === DUPLICATE_KEY;
+
 //!----- throwIfDuplicateMember -----//
 //* A unique index on members was hit: 400 that names the taken field. Other errors are left to the caller
 export const throwIfDuplicateMember = (err: unknown): void => {
-  const duplicate = err as { code?: unknown; keyPattern?: object } | null;
-  if (duplicate?.code !== DUPLICATE_KEY) return;
+  if (!isDuplicateKey(err)) return;
 
   throw new Errors(
     HttpCode.BAD_REQUEST,
-    duplicateFieldMessage(duplicate.keyPattern),
+    duplicateFieldMessage((err as { keyPattern?: object }).keyPattern),
   );
 };
 

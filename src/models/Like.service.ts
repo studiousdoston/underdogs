@@ -6,6 +6,7 @@ import { ClothStatus } from "../libs/enums/cloth.enum.js";
 import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
 import { Like, LikeStatus } from "../libs/types/like.js";
 import { Product } from "../libs/types/product.js";
+import { WITHOUT_SIZE_GUIDE } from "../libs/utils/catalogQuery.js";
 import LikeModel from "../schema/Likes.model.js";
 import ClothModel from "../schema/Cloth.model.js";
 import AccessoryModel from "../schema/Accessory.model.js";
@@ -188,7 +189,7 @@ class LikeService {
   }
 
   //!----- pageFacetStage -----//
-  //* The page of products (as stored, like the catalog lists) and the count of all showable likes
+  //* The page of products (like the catalog lists) and the count of all showable likes
   private pageFacetStage(page: number, limit: number): PipelineStage.Facet {
     return {
       $facet: {
@@ -196,6 +197,7 @@ class LikeService {
           { $skip: (page - 1) * limit },
           { $limit: limit },
           { $replaceRoot: { newRoot: "$product" } },
+          WITHOUT_SIZE_GUIDE,
         ],
         total: [{ $count: "count" }],
       },

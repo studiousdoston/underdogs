@@ -1,6 +1,6 @@
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
 
-//* Colors, sizes, genders and statuses as text, for the admin pages and the order messages
+//* Colors, categories, sizes, genders and statuses as text, for the admin pages and the order messages
 
 //!----- capitalize -----//
 const capitalize = (value: string): string =>
@@ -9,6 +9,11 @@ const capitalize = (value: string): string =>
 //!----- formatColor -----//
 //* "BLACK" -> "Black"
 export const formatColor = (color: ProductColor): string => capitalize(color);
+
+//!----- formatCategory -----//
+//* "BOTTLES_SHAKERS" -> "Bottles & shakers"
+export const formatCategory = (category: string): string =>
+  capitalize(category.replace(/_/g, " & "));
 
 //!----- formatGender -----//
 //* "MEN" -> "Men"

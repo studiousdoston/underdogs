@@ -6,6 +6,7 @@ import {
 } from "../enums/accessory.enum.js";
 import { ProductGender } from "../enums/product.enum.js";
 import { ColorEntry } from "./product.js";
+import { SizeGuideTable } from "./sizeGuide.js";
 
 export interface Accessory {
   _id: ObjectId;
@@ -18,6 +19,7 @@ export interface Accessory {
   accessoryGender: ProductGender;
   accessoryDescription: string;
   accessoryColors?: ColorEntry<AccessoryVariant>[]; // photos, sizes and stock per color
+  accessorySizeGuide?: SizeGuideTable; // own size table, only loaded where it is needed
   accessorySoldNum: number;
   createdAt: Date;
   updatedAt: Date;

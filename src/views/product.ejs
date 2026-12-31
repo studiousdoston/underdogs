@@ -82,6 +82,26 @@
         <!-- ================= COLORS (filled by product-colors.js) ================= -->
         <div id="color-list" class="flex flex-col gap-6"></div>
         <div id="add-color"></div>
+
+        <!-- ================= SIZE GUIDE (filled by product-size-guide.js) ================= -->
+        <section class="glass-card p-6 sm:p-8 flex flex-col gap-4" aria-labelledby="size-guide-title">
+          <h2 id="size-guide-title" class="text-xl font-black tracking-wide text-[var(--text)]">Size guide</h2>
+          <div class="flex flex-col gap-3 text-sm">
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="size-guide" id="use-category-guide" class="size-guide-choice" checked />
+              <span id="category-guide-label"></span>
+            </label>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="size-guide" id="use-own-guide" class="size-guide-choice" />
+              <span>Own table</span>
+            </label>
+          </div>
+          <p class="text-sm text-[var(--text-soft)]">
+            <span id="category-guide-note"></span>
+            <a id="category-guide-link" href="/admin/size-guide" target="_blank" class="hidden text-[var(--accent-text)] hover:underline underline-offset-4">Open size guides</a>
+          </p>
+          <div id="own-size-guide" class="hidden"></div>
+        </section>
       </fieldset>
 
       <!-- ================= SAVE (always visible) ================= -->
@@ -93,16 +113,19 @@
   </main>
 
   <%- include('includes/product-templates') %>
-  <%# "<" is escaped, so a text like "</script>" in a name can't end the script %>
-  <script type="application/json" id="product-data"><%- JSON.stringify(page).replace(/</g, "\\u003c") %></script>
+  <%- include('includes/size-guide-templates') %>
+  <%- include('includes/page-data', { id: "product-data", data: page }) %>
 
   <%- include('includes/footer') %>
+  <script src="/js/template.js"></script>
+  <script src="/js/size-guide-editor.js"></script>
   <script src="/js/product-state.js"></script>
   <script src="/js/product-picker.js"></script>
   <script src="/js/product-drop.js"></script>
   <script src="/js/product-photos.js"></script>
   <script src="/js/product-sizes.js"></script>
   <script src="/js/product-colors.js"></script>
+  <script src="/js/product-size-guide.js"></script>
   <script src="/js/product-page.js"></script>
 
 </body>

@@ -2,6 +2,7 @@ import { ObjectId } from "mongoose";
 import { ClothCategory, ClothSize, ClothStatus } from "../enums/cloth.enum.js";
 import { ProductGender } from "../enums/product.enum.js";
 import { ColorEntry } from "./product.js";
+import { SizeGuideTable } from "./sizeGuide.js";
 
 export interface Cloth {
   _id: ObjectId;
@@ -14,6 +15,7 @@ export interface Cloth {
   clothGender: ProductGender;
   clothDescription: string;
   clothColors?: ColorEntry<ClothVariant>[]; // photos, sizes and stock per color
+  clothSizeGuide?: SizeGuideTable; // own size table, only loaded where it is needed
   clothSoldNum: number;
   createdAt: Date;
   updatedAt: Date;

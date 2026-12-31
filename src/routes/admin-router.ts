@@ -5,6 +5,7 @@ import adminOrderController from "../controllers/adminOrder.controller.js";
 import adminProductController from "../controllers/adminProduct.controller.js";
 import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
+import sizeGuideController from "../controllers/sizeGuide.controller.js";
 import { uploadProductPhotos } from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
@@ -64,6 +65,31 @@ adminRouter.post(
   adminController.verifyAdmin,
   uploadProductPhotos,
   productSaveController.updateProduct,
+);
+
+//* SIZE GUIDES (the tables of the categories)
+adminRouter.get(
+  "/size-guide",
+  adminController.verifyAdmin,
+  sizeGuideController.getSizeGuidePage,
+);
+
+adminRouter.post(
+  "/size-guide",
+  adminController.verifyAdmin,
+  sizeGuideController.createSizeGuide,
+);
+
+adminRouter.post(
+  "/size-guide/:id",
+  adminController.verifyAdmin,
+  sizeGuideController.updateSizeGuide,
+);
+
+adminRouter.post(
+  "/size-guide/:id/delete",
+  adminController.verifyAdmin,
+  sizeGuideController.deleteSizeGuide,
 );
 
 //* COLLABS

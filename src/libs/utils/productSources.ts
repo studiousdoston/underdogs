@@ -61,6 +61,9 @@ const SOURCES = new Map<string, ProductSource>([
   ],
 ]);
 
+//* Every :type, in the order of the menu
+export const PRODUCT_TYPES = [...SOURCES.keys()];
+
 //!----- getProductSource -----//
 export const getProductSource = (type: string): ProductSource => {
   const source = SOURCES.get(type);

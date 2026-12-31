@@ -1,0 +1,79 @@
+<%# The size tables of all categories. Locals: page (SizeGuidePage), buildPlaceUrl.
+    size-guides.js shows the table from #size-guide-data %>
+<%
+  const { place } = page;
+  const linkClass = "rounded-lg px-3 py-2 text-sm";
+%>
+<%- include('includes/header') %>
+
+<%- include('includes/menu', { current: "size-guides" }) %>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-7xl mx-auto w-full">
+    <h1 class="mb-8 text-3xl font-black tracking-wide text-[var(--text)]">Size guides</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-6 items-start">
+
+      <!-- ================= CATEGORIES ================= -->
+      <nav class="glass-card p-4 flex flex-col gap-5" aria-label="Categories">
+        <% page.groups.forEach(function(group) { %>
+          <div class="flex flex-col gap-1">
+            <h2 class="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]"><%= group.name %></h2>
+            <% group.categories.forEach(function(category) {
+                 const isCurrent = group.type === place.type && category.value === place.category; %>
+              <a href="<%= buildPlaceUrl({ type: group.type, category: category.value, gender: place.gender }) %>"
+                <% if (isCurrent) { %>aria-current="page"<% } %>
+                class="<%= linkClass %> flex items-center justify-between gap-3 <%= isCurrent ? 'bg-[var(--row-selected)] font-bold text-[var(--accent-text)]' : 'text-[var(--text)] hover:bg-[var(--row-hover)]' %>">
+                <span><%= category.name %></span>
+                <span class="text-xs text-[var(--text-soft)]"><span class="table-count"><%= category.count %></span><span class="sr-only"> tables</span></span>
+              </a>
+            <% }) %>
+          </div>
+        <% }) %>
+      </nav>
+
+      <!-- ================= TABLE ================= -->
+      <section class="glass-card p-6 sm:p-8 flex flex-col gap-6 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 class="text-xl font-black tracking-wide text-[var(--text)]"><%= page.categoryName %></h2>
+          <nav class="flex gap-2" aria-label="For">
+            <% page.genders.forEach(function(gender) {
+                 const isCurrent = gender.value === place.gender; %>
+              <a href="<%= buildPlaceUrl({ type: place.type, category: place.category, gender: gender.value }) %>"
+                <% if (isCurrent) { %>aria-current="page"<% } %>
+                class="<%= linkClass %> btn-soft <%= isCurrent ? 'font-bold text-[var(--accent-text)] border-[var(--accent)]' : '' %>"><%= gender.name %><span class="table-mark <%= gender.hasTable ? '' : 'hidden' %>"> <span aria-hidden="true">&check;</span><span class="sr-only">has a table</span></span></a>
+            <% }) %>
+          </nav>
+        </div>
+
+        <div id="no-table" class="hidden flex-col items-start gap-4">
+          <p class="text-sm text-[var(--text-soft)]">No table yet. Customers don't see a size guide for these products.</p>
+          <button type="button" id="create-table" class="btn-main px-5 py-3 rounded-lg text-sm font-bold">Create a table</button>
+        </div>
+
+        <form id="size-guide-form" class="hidden" autocomplete="off" novalidate>
+          <%# Off while it saves: else something typed could be overwritten %>
+          <fieldset id="size-guide-fields" class="min-w-0 flex flex-col gap-6">
+            <div id="size-guide-editor"></div>
+            <div class="flex flex-wrap gap-3">
+              <button type="submit" id="save-button" class="btn-main px-8 py-3 rounded-lg text-sm font-bold disabled:opacity-60">Save</button>
+              <button type="button" id="delete-table" class="hidden btn-soft px-5 py-3 rounded-lg text-sm font-semibold disabled:opacity-60">Delete table</button>
+            </div>
+          </fieldset>
+        </form>
+
+        <%- include('includes/status-banner') %>
+      </section>
+    </div>
+  </main>
+
+  <%- include('includes/size-guide-templates') %>
+  <%- include('includes/page-data', { id: "size-guide-data", data: page }) %>
+
+  <%- include('includes/footer') %>
+  <script src="/js/template.js"></script>
+  <script src="/js/size-guide-editor.js"></script>
+  <script src="/js/size-guides.js"></script>
+
+</body>
+</html>

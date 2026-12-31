@@ -1,7 +1,7 @@
 import { connect, disconnect } from "./database.js";
 import { printLines, ScriptStop } from "./output.js";
 
-//* Start of every product script: options, database, summary and errors
+//* Start of every script: options, database, summary and errors
 
 const WRITE_FLAG = "--write";
 

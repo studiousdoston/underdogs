@@ -140,6 +140,11 @@ body {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+.field[aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
 .btn-main {
   background-color: var(--button);
   color: var(--button-text);
