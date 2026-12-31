@@ -1,3 +1,4 @@
+import { ItemSize } from "../enums/order.enum.js";
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
 
 //* Colors, categories, sizes, genders and statuses as text, for the admin pages and the order messages
@@ -23,6 +24,18 @@ export const formatGender = (gender: ProductGender): string =>
 //!----- formatSize -----//
 export const formatSize = (size: string): string =>
   size === "ONE_SIZE" ? "One size" : size;
+
+//!----- formatVariant -----//
+//* "Black, size L" or "Black, one size"; without a color (items from before the colors) "Size L"
+export const formatVariant = (
+  color: ProductColor | undefined,
+  size: ItemSize,
+): string => {
+  const sizeText =
+    size === ItemSize.ONE_SIZE ? formatSize(size) : `Size ${formatSize(size)}`;
+  if (!color) return sizeText;
+  return `${formatColor(color)}, ${sizeText.charAt(0).toLowerCase()}${sizeText.slice(1)}`;
+};
 
 //!----- formatStatus -----//
 //* "ACTIVE" -> "Active"

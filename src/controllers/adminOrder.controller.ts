@@ -8,8 +8,10 @@ import orderFormat from "../libs/utils/orderFormat.js";
 import { countPages, readPaging } from "../libs/utils/pagination.js";
 import { VISIBLE_STATUSES } from "../libs/utils/visibleOrders.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
+import MemberService from "../models/Member.service.js";
 
 const adminOrderService = new AdminOrderService();
+const memberService = new MemberService();
 
 //!----- toAdminOrderInquiry -----//
 //* Only a known status gets through, as the enum value itself, never the raw query value.
@@ -42,7 +44,7 @@ const adminOrderController: T = {
 
       const customerNick =
         inquiry.memberId &&
-        (await adminOrderService.getCustomerNick(inquiry.memberId));
+        (await memberService.getCustomerNick(inquiry.memberId));
 
       res.render("orders", {
         orders: data,

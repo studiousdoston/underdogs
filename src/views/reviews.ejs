@@ -1,5 +1,5 @@
 <%# The list of reviews. Locals: rows, total, page, totalPages (AdminReviewService.getReviews), query, filters, isFiltered,
-    maxSearch, maxReply, formerCustomer (the name when the account is deleted), links, format %>
+    customerName (only with ?memberId: whose reviews they are), maxSearch, maxReply, formerCustomer (the name when the account is deleted), links, format %>
 <%- include('includes/header') %>
 
 <%- include('includes/menu', { current: "reviews" }) %>
@@ -7,18 +7,25 @@
   <!-- MAIN -->
   <main class="flex-1 px-6 py-10 max-w-5xl mx-auto w-full">
 
-    <h1 class="mb-8 text-3xl font-black uppercase tracking-widest text-[var(--text)]">Reviews</h1>
+    <div class="mb-8">
+      <% if (customerName) { %>
+        <h1 class="text-3xl font-black tracking-widest text-[var(--text)] break-words"><span class="uppercase">Reviews of</span> <%= customerName %></h1>
+        <a href="<%= links.all %>" class="inline-block mt-2 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">Show all reviews</a>
+      <% } else { %>
+        <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Reviews</h1>
+      <% } %>
+    </div>
 
     <!-- FEEDBACK BANNER (stays in view, because the buttons are far down the page) -->
     <div class="sticky top-4 z-10 rounded-lg bg-[var(--page)]">
       <%- include('includes/status-banner') %>
     </div>
 
-    <%- include('includes/list-filters', { searchLabel: "Search by product or customer name", query, maxSearch, filters }) %>
+    <%- include('includes/list-filters', { searchLabel: "Search by product or customer name", query, maxSearch, filters, kept: { memberId: query.memberId } }) %>
     <%- include('includes/list-count', { total, one: "review", many: "reviews", isFiltered, clearedUrl: links.cleared }) %>
 
     <% if (rows.length === 0) { %>
-      <%- include('includes/list-empty', { text: isFiltered ? "No reviews found. Try another search or clear the filters." : "No reviews yet." }) %>
+      <%- include('includes/list-empty', { text: isFiltered ? "No reviews found. Try another search or clear the filters." : customerName ? "This customer has no reviews yet." : "No reviews yet." }) %>
     <% } else { %>
       <!-- ================= LIST ================= -->
       <div class="flex flex-col gap-5">

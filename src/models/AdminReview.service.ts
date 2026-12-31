@@ -1,9 +1,11 @@
 import mongoose, { ClientSession, PipelineStage, UpdateQuery } from "mongoose";
+import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { ProductType } from "../libs/enums/like.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import {
   AdminReview,
   AdminReviewPage,
+  CustomerReviews,
   Review,
   ReviewListQuery,
   ReviewState,
@@ -13,7 +15,10 @@ import { isObjectIdText } from "../libs/utils/objectId.js";
 import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
 import { findSourceByType } from "../libs/utils/productSources.js";
 import { toReplyText } from "../libs/utils/reviewInput.js";
-import { toFilterConditions } from "../libs/utils/reviewList.js";
+import {
+  toFilterConditions,
+  UNANSWERED_QUERY,
+} from "../libs/utils/reviewList.js";
 import { containsText } from "../libs/utils/searchText.js";
 import MemberModel from "../schema/Member.model.js";
 import ReviewModel from "../schema/Review.model.js";
@@ -21,6 +26,7 @@ import ReviewRatingService from "./ReviewRating.service.js";
 
 type Filter = Record<string, unknown>;
 
+const NEWEST_REVIEWS = 3;
 const REVIEW_GONE =
   "This review doesn't exist any more. The customer may have deleted it.";
 const WRONG_HIDDEN = "Please choose if the review is hidden or visible.";
@@ -45,16 +51,27 @@ class AdminReviewService {
     const total = await this.reviewModel.countDocuments(filter).exec();
     const { page, totalPages } = findPage(total, query.page);
 
-    const rows = await this.reviewModel
-      .aggregate<AdminReview>([
-        { $match: filter },
-        { $sort: { createdAt: -1, _id: -1 } },
-        { $skip: (page - 1) * DEFAULT_PAGE_SIZE },
-        { $limit: DEFAULT_PAGE_SIZE },
-        ...this.nameStages(),
-      ])
-      .exec();
+    const skip = (page - 1) * DEFAULT_PAGE_SIZE;
+    const rows = await this.findRows(filter, skip, DEFAULT_PAGE_SIZE);
     return { rows, total, page, totalPages };
+  }
+
+  //!----- getCustomerReviews -----//
+  //* For the customer page
+  public async getCustomerReviews(memberId: string): Promise<CustomerReviews> {
+    const filter = await this.toFilter({ memberId, page: 1 });
+    const [data, { count, average }] = await Promise.all([
+      this.findRows(filter, 0, NEWEST_REVIEWS),
+      this.ratingService.getMemberSummary(memberId),
+    ]);
+    return { data, total: count, average };
+  }
+
+  //!----- countUnanswered -----//
+  //* For the admin home: the same filter as the list behind the number
+  public async countUnanswered(): Promise<number> {
+    const filter = await this.toFilter(UNANSWERED_QUERY);
+    return this.reviewModel.countDocuments(filter).exec();
   }
 
   //!----- saveReply -----//
@@ -91,9 +108,30 @@ class AdminReviewService {
   }
 
   //*     HELPERS     *//
+  //!----- findRows -----//
+  //* Newest first, with the names
+  private async findRows(
+    filter: Filter,
+    skip: number,
+    limit: number,
+  ): Promise<AdminReview[]> {
+    return this.reviewModel
+      .aggregate<AdminReview>([
+        { $match: filter },
+        { $sort: { createdAt: -1, _id: -1 } },
+        { $skip: skip },
+        { $limit: limit },
+        ...this.nameStages(),
+      ])
+      .exec();
+  }
+
   //!----- toFilter -----//
+  //* aggregate() doesn't cast strings, so memberId must be an ObjectId here
   private async toFilter(query: ReviewListQuery): Promise<Filter> {
     const conditions = toFilterConditions(query);
+    if (query.memberId)
+      conditions.memberId = shapeIntoMongooseObjectId(query.memberId);
     if (!query.search) return conditions;
 
     const [productIds, memberIds] = await Promise.all([

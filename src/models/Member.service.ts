@@ -118,6 +118,18 @@ class MemberService {
       throw new Errors(HttpCode.NOT_FOUND, Message.CUSTOMER_NOT_FOUND);
     return customer;
   }
+
+  //!----- getCustomerNick -----//
+  //* For the title of the orders or reviews of one customer; null if the member is gone
+  public async getCustomerNick(memberId: string): Promise<string | null> {
+    const member = await this.memberModel
+      .findById(shapeIntoMongooseObjectId(memberId))
+      .select("memberNick")
+      .lean()
+      .exec();
+    return member?.memberNick ?? null;
+  }
+
   //!----- updateMemberStatus -----//
   //* Raw values from the body. Only customers can be changed, and only their status
   public async updateMemberStatus(

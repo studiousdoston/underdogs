@@ -78,17 +78,6 @@ class AdminOrderService {
     return result?.total ?? 0;
   }
 
-  //!----- getCustomerNick -----//
-  //* For the title of the filtered list, also without orders; null if the member is gone
-  public async getCustomerNick(memberId: string): Promise<string | null> {
-    const member = await this.memberModel
-      .findById(shapeIntoMongooseObjectId(memberId))
-      .select("memberNick")
-      .lean()
-      .exec();
-    return member?.memberNick ?? null;
-  }
-
   //!----- findOrdersPage -----//
   //* Newest payment first; older paid orders without orderPaidAt come after, by createdAt
   private async findOrdersPage(

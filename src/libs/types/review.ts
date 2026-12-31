@@ -97,6 +97,7 @@ export interface ProductToReview {
 
 //* The address of the admin list; undefined: not filtered
 export interface ReviewListQuery extends AdminListQuery {
+  memberId?: string; // only the reviews of this customer
   stars?: string;
   reply?: string;
 }
@@ -112,6 +113,13 @@ export interface AdminReviewPage {
   total: number;
   page: number; // the last page if the asked one doesn't exist
   totalPages: number;
+}
+
+//* The section on the customer page. total and average: all reviews of the customer, hidden ones too
+export interface CustomerReviews {
+  data: AdminReview[]; // the newest ones
+  total: number;
+  average: number;
 }
 
 //* All the admin can change

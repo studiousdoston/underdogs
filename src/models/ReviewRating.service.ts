@@ -31,19 +31,33 @@ class ReviewRatingService {
   }
 
   //!----- getSummary -----//
-  //* Hidden reviews don't count. aggregate() doesn't cast strings, so the id becomes an ObjectId
+  //* Of a product. Hidden reviews don't count
   public async getSummary(
     productId: Review["productId"] | string,
     session?: ClientSession,
   ): Promise<ReviewSummary> {
+    return this.summarize(
+      { productId: shapeIntoMongooseObjectId(productId), isHidden: false },
+      session,
+    );
+  }
+
+  //!----- getMemberSummary -----//
+  //* Of a customer, for the admin only: hidden reviews count too
+  public async getMemberSummary(memberId: string): Promise<ReviewSummary> {
+    return this.summarize({ memberId: shapeIntoMongooseObjectId(memberId) });
+  }
+
+  //*     HELPERS     *//
+  //!----- summarize -----//
+  //* aggregate() doesn't cast strings: ids in the filter must be ObjectIds
+  private async summarize(
+    filter: Record<string, unknown>,
+    session?: ClientSession,
+  ): Promise<ReviewSummary> {
     const ratings = await this.reviewModel
       .aggregate<{ rating: number; count: number }>([
-        {
-          $match: {
-            productId: shapeIntoMongooseObjectId(productId),
-            isHidden: false,
-          },
-        },
+        { $match: filter },
         { $group: { _id: "$reviewRating", count: { $sum: 1 } } },
         { $project: { _id: 0, rating: "$_id", count: 1 } },
       ])
@@ -52,7 +66,6 @@ class ReviewRatingService {
     return toSummary(ratings);
   }
 
-  //*     HELPERS     *//
   //!----- lockProduct -----//
   //* $inc always changes the document; updatedAt stays as it is
   private async lockProduct(

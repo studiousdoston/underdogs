@@ -2,25 +2,41 @@ import { Request, Response } from "express";
 import { FORMER_CUSTOMER } from "../libs/enums/member.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
-import { AdminReview, ReviewState } from "../libs/types/review.js";
-import { hasFilters, toListLinks } from "../libs/utils/adminList.js";
+import { ReviewListQuery, ReviewState } from "../libs/types/review.js";
+import { toListLinks } from "../libs/utils/adminList.js";
 import orderFormat from "../libs/utils/orderFormat.js";
-import { findSourceByType } from "../libs/utils/productSources.js";
 import { MAX_REPLY_TEXT } from "../libs/utils/reviewInput.js";
 import {
+  buildReviewsUrl,
+  hasReviewFilters,
   readReviewListQuery,
   REVIEW_FILTERS,
+  reviewedProductUrl,
+  REVIEWS_PATH,
 } from "../libs/utils/reviewList.js";
 import { MAX_SEARCH } from "../libs/utils/searchText.js";
 import AdminReviewService from "../models/AdminReview.service.js";
+import MemberService from "../models/Member.service.js";
 
 const adminReviewService = new AdminReviewService();
+const memberService = new MemberService();
 
-const LIST_PATH = "/admin/review/all";
+//!----- toLinks -----//
+//* Every link keeps the customer, also "Clear filters"
+const toLinks = (query: ReviewListQuery) => ({
+  ...toListLinks(REVIEWS_PATH, query),
+  cleared: buildReviewsUrl({ memberId: query.memberId, page: 1 }),
+  all: REVIEWS_PATH,
+  product: reviewedProductUrl,
+});
 
-//!----- toProductUrl -----//
-const toProductUrl = ({ productType, productId }: AdminReview): string =>
-  `/admin/product/${findSourceByType(productType).prefix}/${productId}`;
+//!----- findCustomerName -----//
+//* For the title; undefined if the list is about all customers
+const findCustomerName = async ({
+  memberId,
+}: ReviewListQuery): Promise<string | undefined> =>
+  memberId &&
+  ((await memberService.getCustomerNick(memberId)) ?? FORMER_CUSTOMER);
 
 //!----- toAnswer -----//
 //* All that reviews.js draws again after an action
@@ -44,16 +60,17 @@ const adminReviewController: T = {
       console.log("getReviewList");
       const query = readReviewListQuery(req.query);
       const list = await adminReviewService.getReviews(query);
-      const links = toListLinks(LIST_PATH, query);
+      const links = toLinks(query);
       if (list.page !== query.page) return res.redirect(links.page(list.page));
 
       res.set("Cache-Control", "no-store"); //* so the back button never shows an old reply or status
       res.render("reviews", {
         ...list,
         query,
-        links: { ...links, product: toProductUrl },
+        links,
+        customerName: await findCustomerName(query),
         filters: REVIEW_FILTERS,
-        isFiltered: hasFilters(query),
+        isFiltered: hasReviewFilters(query),
         maxSearch: MAX_SEARCH,
         maxReply: MAX_REPLY_TEXT,
         formerCustomer: FORMER_CUSTOMER,

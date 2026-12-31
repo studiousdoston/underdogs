@@ -17,6 +17,7 @@
       <!-- ================= LEFT (new sections go below the orders) ================= -->
       <div class="flex flex-col gap-6 min-w-0">
         <%- include('includes/customer-orders', { customer, orders: orders.data, total: orders.total, totalSpent, format }) %>
+        <%- include('includes/customer-reviews', { customer, reviews: reviews.data, total: reviews.total, average: reviews.average, links: reviewLinks, format }) %>
       </div>
 
       <!-- ================= RIGHT ================= -->

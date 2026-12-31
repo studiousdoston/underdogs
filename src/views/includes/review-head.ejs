@@ -1,0 +1,16 @@
+<%# Stars, product and "Black, size L" of a review, for the reviews list and the customer page.
+    Locals: review (AdminReview), productUrl, format %>
+<div class="min-w-0 flex flex-col gap-1">
+  <p class="text-lg leading-tight text-[var(--accent-text)]">
+    <span class="sr-only"><%= review.reviewRating %> of 5 stars</span>
+    <span aria-hidden="true"><%= "★".repeat(review.reviewRating) + "☆".repeat(5 - review.reviewRating) %></span>
+  </p>
+  <h3 class="font-bold [overflow-wrap:anywhere]">
+    <% if (review.productName) { %>
+      <a href="<%= productUrl %>" class="text-[var(--text)] hover:text-[var(--accent-text)] hover:underline underline-offset-4"><%= review.productName %></a>
+    <% } else { %>
+      <span class="italic text-[var(--text-soft)]">Deleted product</span>
+    <% } %>
+  </h3>
+  <p class="text-sm text-[var(--text-soft)]"><%= format.formatVariant(review.reviewColor, review.reviewSize) %></p>
+</div>

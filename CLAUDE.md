@@ -166,10 +166,18 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Files in `uploads/reviews` are deleted after the transaction (removed photo, deleted review, deleted account). Orders never show them.
 - Deleted account: the review stays with its `memberId`, stars and text; photos, height and weight are removed. The API shows "Former customer" when the member is gone.
 
+## Home page (admin)
+- `home.ejs` has one card per page. The rows are 1, 2 or 4 cards wide, so 8 cards always fill them.
+- "4 without a reply" on the Reviews card: `countUnanswered` uses `UNANSWERED_QUERY` (`reviewList.ts`), and the card links to the list with the same query, so both
+  numbers are the same. 0: no number and the whole list. Counted only for a logged-in admin; if counting fails the page opens without the number.
+
 ## Reviews page (admin)
 - `/admin/review/all`: `adminReview.controller.ts`, `AdminReview.service.ts`, `reviews.ejs` with `includes/review-card` (one card per review) and `reviews.js`.
   Address: `search` (product or customer name), `stars` (`1-2`, `3`, `4-5`), `reply` (`none`, `replied`), `status` (`visible`, `hidden`), `page`.
   `REVIEW_FILTERS` in `libs/utils/reviewList.ts` has each choice with its database condition; a new filter goes there.
+- `?memberId=` shows one customer ("Reviews of Mina"); an invalid id is ignored. It is no filter: search, filters, pages and "Clear filters" keep it
+  (`hasReviewFilters`; `kept` of `list-filters` puts it into the form). Build links with `buildReviewsUrl` / `customerReviewsUrl` in `reviewList.ts`.
+- Shared with the customer page: `includes/review-head` (stars, product, "Black, size L") and `formatVariant` in `productFormat.ts`.
 - `POST /admin/review/:id/reply` `{ text }` (1 to 1000 characters, `toReplyText`), `POST /admin/review/:id/reply/delete`, `POST /admin/review/:id/hidden` `{ isHidden }`
   (a real true or false, else 400). All answer `{ data: { isHidden, reply: { text, date } | null } }`, and only this card is drawn again. Unknown or deleted review: 404.
 - The admin can never change or delete the review itself. `updatedAt` stays the customer's last change. The same reply text again keeps `repliedAt`.
@@ -264,7 +272,9 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `GET /admin/user/:id` (after `/user/all`): one customer (`MemberService.getCustomer`, `memberType: USER` only, loads only the fields it shows).
   An invalid or unknown id, or an admin account, redirects to `/admin/user/all`.
 - `loadCustomerSections` in `admin.controller.ts` loads all sections in parallel. `customer.ejs` has one include per section
-  (`customer-profile`, `-orders`, `-addresses`, `-likes`). A new section = one more load there and one include (reviews: below the orders).
+  (`customer-profile`, `-orders`, `-reviews`, `-addresses`, `-likes`). A new section = one more load there and one include.
+- Reviews: the 3 newest (`AdminReviewService.getCustomerReviews`). Number and average are of all reviews, hidden ones too (`getMemberSummary`); on the
+  product hidden ones never count. "Answer or hide" jumps to the review in the list (`#review-<id>`).
 - Orders: `AdminOrderService.getAllOrders` with a `memberId`, so the same visible orders as the orders page. `getTotalSpent` sums
   `orderTotal + orderDelivery` of PAID and DELIVERED orders. `aggregate()` doesn't cast strings: `memberId` must be an ObjectId there.
 - Likes: only products on sale (`LikeService.getLikedProducts`), so the count can be lower than all saved likes.

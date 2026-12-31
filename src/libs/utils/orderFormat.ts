@@ -5,7 +5,7 @@ import { Product } from "../types/product.js";
 import { getOrderDate } from "./orderDate.js";
 import { DEFAULT_PAGE_SIZE } from "./pagination.js";
 import { getDiscountedPrice } from "./price.js";
-import { formatColor, formatSize } from "./productFormat.js";
+import { formatColor, formatSize, formatVariant } from "./productFormat.js";
 
 //* Display helpers for the admin orders page and customer page; passed to EJS as `format`
 
@@ -138,6 +138,7 @@ const orderFormat = {
   formatShipping,
   formatColor,
   formatSize,
+  formatVariant,
   statusName,
   statusColor,
   countItems,

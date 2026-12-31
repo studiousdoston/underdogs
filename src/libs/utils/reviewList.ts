@@ -1,10 +1,21 @@
 import { T } from "../types/common.js";
-import { ReviewListQuery } from "../types/review.js";
-import { findChoice, ListFilter } from "./adminList.js";
+import { AdminReview, ReviewListQuery } from "../types/review.js";
+import { buildUrl, findChoice, hasFilters, ListFilter } from "./adminList.js";
+import { isObjectIdText } from "./objectId.js";
 import { readPaging } from "./pagination.js";
+import { findSourceByType } from "./productSources.js";
 import { readSearch } from "./searchText.js";
 
-//* The filters of the admin list of reviews, as they are in the address
+//* The admin list of reviews: its address, its filters and the links to it
+
+export const REVIEWS_PATH = "/admin/review/all";
+
+//* The number on the admin home and the list behind it
+export const UNANSWERED_QUERY: ReviewListQuery = {
+  reply: "none",
+  status: "visible",
+  page: 1,
+};
 
 type Condition = Record<string, unknown>;
 interface ReviewChoice {
@@ -51,9 +62,10 @@ export const REVIEW_FILTERS: ReviewFilter[] = [
 ];
 
 //!----- readReviewListQuery -----//
-//* Unknown values are ignored
+//* Unknown values are ignored, also an invalid memberId
 export const readReviewListQuery = (raw: T): ReviewListQuery => {
   const query: ReviewListQuery = {
+    memberId: isObjectIdText(raw.memberId) ? raw.memberId : undefined,
     search: readSearch(raw.search) || undefined,
     page: readPaging(raw).page,
   };
@@ -66,7 +78,7 @@ export const readReviewListQuery = (raw: T): ReviewListQuery => {
 };
 
 //!----- toFilterConditions -----//
-//* The conditions of the chosen filters, without the search
+//* The conditions of the chosen filters, without the customer and the search
 export const toFilterConditions = (query: ReviewListQuery): Condition =>
   Object.assign(
     {},
@@ -75,3 +87,31 @@ export const toFilterConditions = (query: ReviewListQuery): Condition =>
         choices.find(({ value }) => value === query[name])?.condition,
     ),
   );
+
+//!----- hasReviewFilters -----//
+//* The customer is no filter: "Clear filters" keeps it
+export const hasReviewFilters = ({
+  memberId: _memberId,
+  ...query
+}: ReviewListQuery): boolean => hasFilters(query);
+
+//!----- buildReviewsUrl -----//
+export const buildReviewsUrl = (query: ReviewListQuery): string =>
+  buildUrl(REVIEWS_PATH, query);
+
+//!----- customerReviewsUrl -----//
+//* All reviews of one customer; with a reviewId the browser jumps to this review
+export const customerReviewsUrl = (
+  memberId: unknown,
+  reviewId?: unknown,
+): string => {
+  const url = buildReviewsUrl({ memberId: String(memberId), page: 1 });
+  return reviewId ? `${url}#review-${reviewId}` : url;
+};
+
+//!----- reviewedProductUrl -----//
+export const reviewedProductUrl = ({
+  productType,
+  productId,
+}: AdminReview): string =>
+  `/admin/product/${findSourceByType(productType).prefix}/${productId}`;
