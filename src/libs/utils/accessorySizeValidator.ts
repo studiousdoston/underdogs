@@ -33,11 +33,16 @@ const CATEGORY_ALLOWED_SIZES: Record<AccessoryCategory, AccessorySize[]> = {
   [AccessoryCategory.OTHERS]: Object.values(AccessorySize), // no real constraint — anything goes
 };
 
+//!----- getAllowedAccessorySizes -----//
+export const getAllowedAccessorySizes = (
+  category: AccessoryCategory,
+): AccessorySize[] => CATEGORY_ALLOWED_SIZES[category];
+
 export function validateAccessorySizesForCategory(
   category: AccessoryCategory,
   variants: { size: AccessorySize; stock: number }[],
 ): void {
-  const allowed = CATEGORY_ALLOWED_SIZES[category];
+  const allowed = getAllowedAccessorySizes(category);
   const invalid = variants.filter((v) => !allowed.includes(v.size));
 
   if (invalid.length > 0) {

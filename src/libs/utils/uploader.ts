@@ -5,6 +5,7 @@ import { v4 } from "uuid";
 import { fileURLToPath } from "url";
 import type { RequestHandler } from "express";
 import Errors, { HttpCode, Message } from "../Errors.js";
+import { COLORS, MAX_COLOR_IMAGES } from "./productColors.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,36 +31,54 @@ const makeUploader = (address: string) => {
   return multer({ storage: storage });
 };
 
-//? MEMBER PHOTO UPLOADER
+//? PHOTO UPLOADERS IN MEMORY
 //* Kept in memory, so a rejected photo never reaches the disk
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const receivePhoto = multer({
-  storage: multer.memoryStorage(),
-  //* multer already fails when the limit is reached, so + 1 still allows exactly 5 MB
-  limits: { fileSize: MAX_PHOTO_BYTES + 1, files: 1 },
-}).single("memberImage");
+const photoUpload = (files: number) =>
+  multer({
+    storage: multer.memoryStorage(),
+    //* multer already fails when the limit is reached, so + 1 still allows exactly 5 MB
+    limits: { fileSize: MAX_PHOTO_BYTES + 1, files },
+  });
 
 //!----- toPhotoError -----//
 //* Nothing is written to disk here, so every error comes from the request itself: 400
-const toPhotoError = (err: unknown): Errors => {
+const toPhotoError = (err: unknown, failed: Message): Errors => {
   const tooLarge =
     err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE";
   return new Errors(
     HttpCode.BAD_REQUEST,
-    tooLarge ? Message.PHOTO_TOO_LARGE : Message.PHOTO_UPLOAD_FAILED,
+    tooLarge ? Message.PHOTO_TOO_LARGE : failed,
   );
 };
 
+//!----- withPhotoErrors -----//
+//* Answers an upload error as JSON; failed: the message for everything except a too large photo
+const withPhotoErrors =
+  (receive: RequestHandler, failed: Message): RequestHandler =>
+  (req, res, next) => {
+    receive(req, res, (err: unknown) => {
+      if (!err) return next();
+
+      console.log("ERROR, photo upload:", err);
+      const error = toPhotoError(err, failed);
+      res.status(error.code).json(error);
+    });
+  };
+
 //!----- uploadMemberPhoto -----//
 //* Must run after verifyMember
-export const uploadMemberPhoto: RequestHandler = (req, res, next) => {
-  receivePhoto(req, res, (err: unknown) => {
-    if (!err) return next();
+export const uploadMemberPhoto = withPhotoErrors(
+  photoUpload(1).single("memberImage"),
+  Message.PHOTO_UPLOAD_FAILED,
+);
 
-    console.log("ERROR, uploadMemberPhoto:", err);
-    const error = toPhotoError(err);
-    res.status(error.code).json(error);
-  });
-};
+//!----- uploadProductPhotos -----//
+//* Must run after verifyAdmin. Files in the field "photos", enough for every color
+const MAX_PRODUCT_PHOTOS = COLORS.length * MAX_COLOR_IMAGES;
+export const uploadProductPhotos = withPhotoErrors(
+  photoUpload(MAX_PRODUCT_PHOTOS).array("photos", MAX_PRODUCT_PHOTOS),
+  Message.PRODUCT_UPLOAD_FAILED,
+);
 
 export default makeUploader;

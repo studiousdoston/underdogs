@@ -27,6 +27,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - If the same logic is needed in a second place, move it into one shared file instead of copying it.
 - Don't build shared code for something that is used only once.
 
+## Working rules
+- For every new step: first show a short plan and wait for the user's ok, before changing any file.
+- If a message looks cut off, ask for the missing part first.
+- Never touch the real database for development or tests, not even for reading (the server on port 3030 uses it too).
+  Use only a temporary MongoDB (a replica set, because of the transactions) with a copy of the project, and remove both at the end.
+
 ## 3. Request flow
 `route` → (`adminController.verifyAdmin` | `memberController.verifyMember` guard) → (optional `makeUploader(dir).array(field, 5)`)
 → `controller` (reads `req.body/params/query`, builds typed input) → `service` method (`new XService()` at module top)
@@ -39,9 +45,10 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   Price and discount stay on the product. Default `[]`; products that were not moved don't have the field in the database.
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
 - Orders and the admin stock columns use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
-  stay only because the storefront shows them and the admin form fills them. Their stock is frozen since the switch: never use it.
+  stay only because the storefront shows them and the admin form fills them. Saving a product with its colors copies the first color into them,
+  but orders don't change them, so their stock is not reliable: never use it.
   They are removed at the end, after step 5 (storefront).
-- Products created in the admin have no colors until the form supports them, so they can't be ordered (400). Until then: `list`, a color, `move`.
+- Products created with the current admin form have no colors, so they can't be ordered (400). Until the new page (4b-2): `list`, a color, `move`.
 - Script (needs `.env`; prints the database name first and a summary at the end). `move` and `restore` only print without `-- --write`:
   - `npm run colors:list`: only reads. Writes `src/scripts/product-colors.json`; the colors are filled in there by hand and are never lost.
   - `npm run colors:move`: one color per product with a copy of its old images and variants. Stops if a color is missing or wrong.
@@ -51,6 +58,18 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - With `--write` each one first saves a backup to `backups/` (not in git), then writes everything in one transaction.
 - **Never restore a backup from before the switch** (the `move` backup): it would remove the colors with their current stock,
   and those products couldn't be ordered. `sync-stock` was deleted after the switch, because it would overwrite the real stock; don't bring it back.
+
+## Saving a product with its colors (admin)
+- `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page for it comes in 4b-2.
+- Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
+  `{ name, price, discount, category, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
+- `ProductSaveService` does it once for both types (`SOURCES` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
+- `change` is added to the stock in the database inside a transaction, never a new number: a payment at the same moment is not lost. Below 0: 400.
+- A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
+- Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
+- `discount`, `status` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
+- `newCollabName` finds the collab without upper and lower case, or creates it (active) in the same transaction. A different name with the same slug: 400.
+- `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
 
 ## Colors in orders
 - `itemColor` on the order item is optional in the schema: items from before the colors have none.
@@ -193,14 +212,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Apply this to new and changed code only. Don't refactor other code unless asked.
 
 ## 9. API testing
-- After adding or changing an API route, test it with curl against `http://localhost:3030`.
-  If the server isn't running, ask the user to start it.
+- After adding or changing an API route, test it on a copy of the project with a temporary MongoDB (see "Working rules"),
+  never against `http://localhost:3030`: that server uses the real database.
 - Test the normal case, invalid input, and the call without login if the route needs one.
 - Report a short table: request | expected status | actual status | pass/fail.
 - Use test accounts only. Never print passwords, cookies or session IDs.
-- The database is real: create as little test data as possible, restore every value you change,
-  and list anything left behind.
-- For admin routes, ask the user to test the logged-in part. Never ask for their password.
+- For admin routes, sign up a test admin in the temporary database. Never ask the user for their password.
 
 ## Inconsistencies found
 - Router file names differ: `admin-router.ts`, `member-routers.ts`, `product-routes.ts`; product-routes also has a named export.

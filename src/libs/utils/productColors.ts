@@ -4,8 +4,8 @@ import { ColorEntry, Product, SizeStock } from "../types/product.js";
 
 //* Shared by clothes and accessories: reading the colors, one color entry and its rules
 
-const MAX_COLOR_IMAGES = 5;
-const COLORS = Object.values(ProductColor);
+export const MAX_COLOR_IMAGES = 5;
+export const COLORS = Object.values(ProductColor);
 
 //!----- getColors -----//
 //* The colors of a product of either type; empty if it has none yet
@@ -13,7 +13,7 @@ export const getColors = (product: Product): ColorEntry<SizeStock>[] =>
   ("clothName" in product ? product.clothColors : product.accessoryColors) ?? [];
 
 //!----- hasNoRepeats -----//
-const hasNoRepeats = (values: string[]): boolean =>
+export const hasNoRepeats = (values: string[]): boolean =>
   new Set(values).size === values.length;
 
 const imagesRule = {

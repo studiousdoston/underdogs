@@ -12,6 +12,7 @@ import ProductService from "../models/Product.service.js";
 import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
+import { toCollabSlug } from "../libs/utils/collabSlug.js";
 import { getDiscountedPrice } from "../libs/utils/price.js";
 import { formatColorStock } from "../libs/utils/productFormat.js";
 import LikeService from "../models/Like.service.js";
@@ -271,12 +272,7 @@ const productController: T = {
 
       const collabName = req.body.collabName;
       // Auto-generate slug if not provided by form
-      const collabSlug =
-        req.body.collabSlug ||
-        collabName
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)+/g, "");
+      const collabSlug = req.body.collabSlug || toCollabSlug(collabName);
 
       const data: CollabInput = {
         collabName,

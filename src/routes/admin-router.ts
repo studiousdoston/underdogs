@@ -2,8 +2,9 @@ import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
 import productController from "../controllers/product.controller.js";
+import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
-import makeUploader from "../libs/utils/uploader.js";
+import makeUploader, { uploadProductPhotos } from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
 
@@ -74,6 +75,21 @@ adminRouter.post(
   "/accessory/:id",
   adminController.verifyAdmin,
   productController.updateChosenAccessory,
+);
+
+//* PRODUCTS (both types, :type is cloth or accessory)
+adminRouter.post(
+  "/product/:type",
+  adminController.verifyAdmin,
+  uploadProductPhotos,
+  productSaveController.createProduct,
+);
+
+adminRouter.post(
+  "/product/:type/:id",
+  adminController.verifyAdmin,
+  uploadProductPhotos,
+  productSaveController.updateProduct,
 );
 
 //* COLLABS

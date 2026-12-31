@@ -16,3 +16,37 @@ export interface ColorEntry<Variant> {
   images: string[];
   variants: Variant[];
 }
+
+//* What the admin may choose for a product type. sizes: all sizes, in the order they are saved
+export interface ProductRules {
+  statuses: string[];
+  categories: string[];
+  sizes: string[];
+  getAllowedSizes: (category: string) => string[];
+}
+
+//* change: pieces to add or remove, never the new stock
+export interface SizeChange {
+  size: string;
+  change: number;
+}
+
+//* photos: an existing path, or "new:0" for the first uploaded file
+export interface ColorInput {
+  color: ProductColor;
+  photos: string[];
+  sizes: SizeChange[];
+}
+
+//* The checked JSON of the admin product page. undefined: not sent, stays as it is
+export interface ProductSaveInput {
+  name: string;
+  price: number;
+  discount?: number;
+  category: string;
+  description: string;
+  status?: string;
+  collabId?: string | null; // null removes the collab
+  newCollabName?: string;
+  colors: ColorInput[];
+}
