@@ -5,6 +5,7 @@ import {
   AccessoryStatus,
 } from "../libs/enums/accessory.enum.js";
 import { Accessory, AccessoryVariant } from "../libs/types/accessory.js";
+import { colorsRule, createColorSchema } from "../libs/utils/productColors.js";
 
 const accessoryVariantSchema = new Schema<AccessoryVariant>(
   {
@@ -22,6 +23,8 @@ const accessoryVariantSchema = new Schema<AccessoryVariant>(
   },
   { _id: false },
 );
+
+const accessoryColorSchema = createColorSchema(accessoryVariantSchema);
 
 const accessorySchema = new Schema<Accessory>(
   {
@@ -74,6 +77,13 @@ const accessorySchema = new Schema<Accessory>(
       type: [String],
       required: true,
       default: [],
+    },
+    //* New format; empty on products that were not moved yet. accessoryImages and
+    //* accessoryVariants above stay in use until everything reads the colors
+    accessoryColors: {
+      type: [accessoryColorSchema],
+      default: [],
+      validate: colorsRule,
     },
     accessorySoldNum: {
       type: Number,

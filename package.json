@@ -7,6 +7,10 @@
     "start": "ts-node src/server.ts",
     "start:dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
+    "colors:list": "tsx --env-file=.env src/scripts/product-colors.ts list",
+    "colors:move": "tsx --env-file=.env src/scripts/product-colors.ts move",
+    "colors:sync-stock": "tsx --env-file=.env src/scripts/product-colors.ts sync-stock",
+    "colors:restore": "tsx --env-file=.env src/scripts/product-colors.ts restore",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

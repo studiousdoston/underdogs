@@ -1,5 +1,6 @@
 import { ObjectId } from "mongoose";
 import { ClothCategory, ClothSize, ClothStatus } from "../enums/cloth.enum.js";
+import { ColorEntry } from "./product.js";
 
 export interface Cloth {
   _id: ObjectId;
@@ -12,6 +13,7 @@ export interface Cloth {
   clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription: string;
   clothImages: string[];
+  clothColors?: ColorEntry<ClothVariant>[]; // new format, missing on old products
   clothSoldNum: number;
   createdAt: Date;
   updatedAt: Date;

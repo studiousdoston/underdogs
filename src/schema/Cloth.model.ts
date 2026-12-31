@@ -5,6 +5,7 @@ import {
   ClothStatus,
 } from "../libs/enums/cloth.enum.js";
 import { ClothVariant, Cloth } from "../libs/types/cloth.js";
+import { colorsRule, createColorSchema } from "../libs/utils/productColors.js";
 
 const clothVariantSchema = new Schema<ClothVariant>(
   {
@@ -22,6 +23,8 @@ const clothVariantSchema = new Schema<ClothVariant>(
   },
   { _id: false },
 );
+
+const clothColorSchema = createColorSchema(clothVariantSchema);
 
 const clothSchema = new Schema<Cloth>(
   {
@@ -74,6 +77,13 @@ const clothSchema = new Schema<Cloth>(
       type: [String],
       required: true,
       default: [],
+    },
+    //* New format; empty on products that were not moved yet. clothImages and
+    //* clothVariants above stay in use until everything reads the colors
+    clothColors: {
+      type: [clothColorSchema],
+      default: [],
+      validate: colorsRule,
     },
     clothSoldNum: {
       type: Number,

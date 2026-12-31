@@ -4,6 +4,7 @@ import {
   AccessorySize,
   AccessoryStatus,
 } from "../enums/accessory.enum.js";
+import { ColorEntry } from "./product.js";
 
 export interface Accessory {
   _id: ObjectId;
@@ -16,6 +17,7 @@ export interface Accessory {
   accessoryVariants: AccessoryVariant[];
   accessoryDescription: string;
   accessoryImages: string[];
+  accessoryColors?: ColorEntry<AccessoryVariant>[]; // new format, missing on old products
   accessorySoldNum: number;
   createdAt: Date;
   updatedAt: Date;
