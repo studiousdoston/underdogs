@@ -29,6 +29,7 @@ export interface Order {
   orderLocation?: string;
   orderAddress?: OrderAddress; // copy of the delivery address, saved on payment
   orderPaidAt?: Date; // set once on payment; missing on unpaid and older orders
+  orderStatusChangedAt?: Date; // set when the admin delivers or cancels; missing on older orders
   createdAt: Date;
   updatedAt: Date;
 }

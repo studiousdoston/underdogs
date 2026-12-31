@@ -3,7 +3,7 @@
 ## 1. Project & stack
 Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app serves two things:
 - **Admin panel (SSR)** — EJS pages under `/admin` (orders, reviews, clothes, accessories, collabs, users).
-- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews) and `/product` (catalog, reviews).
+- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews, news) and `/product` (catalog, reviews).
 
 Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
 `express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), sharp (cleaning photos), EJS, morgan, cors.
@@ -12,7 +12,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `server.ts` — connects Mongoose, then `app.listen` (PORT default 3030).
 - `app.ts` — middleware, sessions, view engine, router mounting.
 - `routes/` — Express routers: `admin-router.ts` (/admin), `member-routers.ts` (/member), `product-routes.ts` (/product).
-- `controllers/` — request handlers as plain objects typed `T`: admin, member, order, product.
+- `controllers/` — request handlers as plain objects typed `T`: admin, member, order, product, news and more.
 - `models/` — **service classes** (`*.service.ts`): business logic + DB queries.
 - `schema/` — **Mongoose schemas/models** (`*.model.ts`). Note: models/ = services, schema/ = Mongoose models.
 - `libs/` — `Errors.ts`, `config.ts` (MORGAN_FORMAT, `shapeIntoMongooseObjectId`), `enums/`, `types/`
@@ -303,6 +303,17 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `libs/utils/visibleOrders.ts`: which orders the customer and the admin see (never carts, no CANCELLED orders without `orderPaidAt`) and the statuses to filter by.
 - `libs/utils/orderDate.ts`: the date of an order, `orderPaidAt` or else `createdAt`, for a loaded order (`getOrderDate`) and for the database (`ORDER_DATE_EXPR`).
 - `attachItems` (`libs/utils/orderItems.ts`) adds the items to a list of orders. Use these three, never a copy.
+
+## News (storefront)
+- The store shows a red dot when the shop did something the customer hasn't seen: a new or changed reply to a review, or an order the admin set to
+  DELIVERED or CANCELLED. Something the customer does is never news.
+- `GET /member/news`: `{ data: { reviews, orders } }`, both true or false. `POST /member/news/seen` `{ page }` (`reviews` or `orders`, else 400) saves the server's
+  time for this page and returns the same data (`News.service.ts`, `news.controller.ts`).
+- `orderStatusChangedAt` is written only by `markPaidOrderAs` (admin), in the same update as the status. Orders without it are never news. Reviews use `repliedAt`:
+  a deleted reply is no news, the same text again keeps the date. A reply to a hidden review counts, because the customer sees it in My reviews.
+- `memberReviewsSeenAt` and `memberOrdersSeenAt` are `select: false` and never in an answer. Missing: everything counts as not seen.
+  They are saved with `$max` (never an older time) and `timestamps: false`.
+- The GET runs on every page load: only `exists()`, each with its own index (`memberId` and the date). Never load lists there.
 
 ## Cancelling and deleting unpaid orders
 - `cancelOrder` and `deleteOrder` work only on the member's own IN_CART order. That check (`cartFilter`) is part of the update or delete itself,

@@ -82,6 +82,9 @@ reviewSchema.index({ memberId: 1, productId: 1 }, { unique: true });
 //* The list of a product, newest first
 reviewSchema.index({ productId: 1, isHidden: 1, createdAt: -1, _id: -1 });
 
+//* News of a member: is there a reply after a date
+reviewSchema.index({ memberId: 1, "reviewReply.repliedAt": 1 });
+
 const ReviewModel = mongoose.model<Review>("Review", reviewSchema);
 
 export default ReviewModel;

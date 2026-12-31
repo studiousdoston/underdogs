@@ -3,6 +3,7 @@ import memberController from "../controllers/member.controller.js";
 import orderController from "../controllers/order.controller.js";
 import addressController from "../controllers/address.controller.js";
 import likeController from "../controllers/like.controller.js";
+import newsController from "../controllers/news.controller.js";
 import profileController from "../controllers/profile.controller.js";
 import reviewController from "../controllers/review.controller.js";
 import {
@@ -124,6 +125,18 @@ memberRouter.delete(
   "/reviews/:id",
   memberController.verifyMember,
   reviewController.deleteReview,
+);
+
+//* NEWS (registered before GET /:id, so "news" isn't read as an order id)
+memberRouter.get(
+  "/news",
+  memberController.verifyMember,
+  newsController.getNews,
+);
+memberRouter.post(
+  "/news/seen",
+  memberController.verifyMember,
+  newsController.markSeen,
 );
 
 //* ORDER

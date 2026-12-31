@@ -187,7 +187,8 @@ class AdminOrderService {
 
   //!----- markPaidOrderAs -----//
   //* The PAID check is part of the update, so two clicks at once can't both change the order.
-  //* Older orders have no orderPaidAt: they get their createdAt, else visibleOrders() would hide them once cancelled
+  //* Older orders have no orderPaidAt: they get their createdAt, else visibleOrders() would hide them once cancelled.
+  //* orderStatusChangedAt is news for the customer (NewsService)
   private async markPaidOrderAs(
     orderId: Order["_id"],
     orderStatus: OrderStatus,
@@ -201,6 +202,7 @@ class AdminOrderService {
             $set: {
               orderStatus,
               orderPaidAt: ORDER_DATE_EXPR,
+              orderStatusChangedAt: new Date(),
             },
           },
         ],

@@ -12,6 +12,8 @@ export interface Member {
   memberEmail: string;
   memberPassword?: string;
   memberPasswordChangedAt?: Date;
+  memberReviewsSeenAt?: Date; // private, only for NewsService
+  memberOrdersSeenAt?: Date; // private, only for NewsService
   memberAddress?: string;
   memberAddresses?: MemberAddress[];
   memberDescription?: string;

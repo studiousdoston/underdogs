@@ -51,12 +51,20 @@ const orderSchema = new Schema<Order>(
       type: Date,
       required: false,
     },
+    //* Only the admin's change (DELIVERED or CANCELLED), never something the customer does
+    orderStatusChangedAt: {
+      type: Date,
+      required: false,
+    },
   },
   {
     timestamps: true,
     collection: "orders",
   },
 );
+
+//* News of a member: was an order changed by the admin after a date
+orderSchema.index({ memberId: 1, orderStatusChangedAt: 1 });
 
 const OrderModel = mongoose.model<Order>("Order", orderSchema);
 
