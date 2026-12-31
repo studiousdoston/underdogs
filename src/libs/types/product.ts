@@ -1,4 +1,4 @@
-import { ProductColor } from "../enums/product.enum.js";
+import { ProductColor, ProductGender } from "../enums/product.enum.js";
 import { Accessory } from "./accessory.js";
 import { Cloth } from "./cloth.js";
 
@@ -44,6 +44,7 @@ export interface ProductSaveInput {
   price: number;
   discount?: number;
   category: string;
+  gender?: ProductGender;
   description: string;
   status?: string;
   collabId?: string | null; // null removes the collab
@@ -56,6 +57,8 @@ export interface ProductOptions {
   statuses: string[];
   categories: { value: string; sizes: string[] }[];
   sizes: { value: string; name: string }[];
+  genders: { value: ProductGender; name: string }[];
+  defaultGender: ProductGender;
   colors: { value: ProductColor; name: string }[];
   maxPhotos: number;
 }

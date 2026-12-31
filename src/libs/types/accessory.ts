@@ -4,6 +4,7 @@ import {
   AccessorySize,
   AccessoryStatus,
 } from "../enums/accessory.enum.js";
+import { ProductGender } from "../enums/product.enum.js";
 import { ColorEntry } from "./product.js";
 
 export interface Accessory {
@@ -14,6 +15,7 @@ export interface Accessory {
   accessoryPrice: number;
   accessoryDiscount?: number; // 0-90 %, missing on old products
   accessoryCategory: AccessoryCategory;
+  accessoryGender: ProductGender; // missing on old products until gender:set ran
   accessoryVariants: AccessoryVariant[];
   accessoryDescription: string;
   accessoryImages: string[];

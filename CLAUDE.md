@@ -21,6 +21,9 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
 - `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
 - `scripts/product-colors.ts` + `scripts/product-colors/` — moves products to the color format (see "Product colors").
+- `scripts/product-gender.ts` — sets who a product is for on old products (see "Who a product is for").
+- `scripts/shared/` — parts of all product scripts: `run.ts` (options, summary, errors), `database.ts`, `products.ts` (both types with their
+  field names), `plan.ts` (`previewOrWrite`: preview, backup, one transaction), `backup.ts`, `output.ts`. A new script uses them, never a copy.
 
 ## Reuse before writing (for all work)
 - Before writing something new, look for an existing include, helper or service and use it.
@@ -61,15 +64,23 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - **Never restore a backup from before the switch** (the `move` backup): it would remove the colors with their current stock,
   and those products couldn't be ordered. `sync-stock` was deleted after the switch, because it would overwrite the real stock; don't bring it back.
 
+## Who a product is for
+- `clothGender` / `accessoryGender`: enum `ProductGender` (MEN, WOMEN, UNISEX). `DEFAULT_GENDER` in `product.enum.ts` is the only place with the
+  defaults: clothes MEN, accessories UNISEX. The schemas, the product page and the script use it.
+- The storefront API returns the field but doesn't filter by it yet. Answers with `lean()` have no default: an old product has no field there
+  until `gender:set` ran.
+- `npm run gender:set` sets the default only on products without the field; it only prints without `-- --write`. With it: backup, then one transaction.
+- `colors:restore` can also put back a gender backup, but always whole products with their old stock: only before new orders or stock changes.
+
 ## Saving a product with its colors (admin)
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
 - Multipart: `product` (JSON) and the new files in `photos` (JPG, PNG, WebP, AVIF by content, 5 MB each). In the JSON `new:0` is the first file.
-  `{ name, price, discount, category, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
+  `{ name, price, discount, category, gender, description, status, collabId | newCollabName, colors: [{ color, photos, sizes: [{ size, change }] }] }`
 - `ProductSaveService` does it once for both types (`SOURCES` has the differences). `productInput.ts` checks the JSON, `productPhotos.ts` the new photos.
 - `change` is added to the stock in the database inside a transaction, never a new number: a payment at the same moment is not lost. Below 0: 400.
 - A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
 - Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
-- `discount`, `status` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
+- `discount`, `status`, `gender` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
 - `newCollabName` finds the collab without upper and lower case, or creates it (active) in the same transaction. A different name with the same slug: 400.
 - `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
 
@@ -220,7 +231,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 7. Commands
 - `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
 - `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
-- `npm run colors:list|move|restore` — product color script (see "Product colors"). Never run it on the real database without being asked.
+- `npm run colors:list|move|restore`, `npm run gender:set` — product scripts. They use the real database of `.env`: the user runs them,
+  never run them there yourself.
 - `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
 
 ## 8. Method size

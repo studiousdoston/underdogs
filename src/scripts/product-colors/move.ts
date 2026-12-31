@@ -1,17 +1,17 @@
 import { ClientSession } from "mongoose";
 import { ColorFileEntry, readColorFile } from "./colorFile.js";
-import { stopOnProblems } from "./output.js";
-import { Change, Plan, previewOrWrite } from "./plan.js";
+import { findColorProblems } from "./colorProblems.js";
+import { stopOnProblems } from "../shared/output.js";
+import { Change, Plan, previewOrWrite } from "../shared/plan.js";
 import {
   describeProduct,
   describeVariants,
-  findColorProblems,
   getColors,
   getImages,
   getVariants,
   loadProducts,
   StoredProduct,
-} from "./products.js";
+} from "../shared/products.js";
 
 type ColorById = Map<string, ColorFileEntry["color"]>;
 

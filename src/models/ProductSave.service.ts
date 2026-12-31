@@ -9,6 +9,11 @@ import {
   ClothSize,
   ClothStatus,
 } from "../libs/enums/cloth.enum.js";
+import { ProductType } from "../libs/enums/like.enum.js";
+import {
+  DEFAULT_GENDER,
+  ProductGender,
+} from "../libs/enums/product.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import { Collab } from "../libs/types/collab.js";
 import { T } from "../libs/types/common.js";
@@ -31,7 +36,11 @@ import {
   getColors,
   MAX_COLOR_IMAGES,
 } from "../libs/utils/productColors.js";
-import { formatColor, formatSize } from "../libs/utils/productFormat.js";
+import {
+  formatColor,
+  formatGender,
+  formatSize,
+} from "../libs/utils/productFormat.js";
 import { toProductInput } from "../libs/utils/productInput.js";
 import {
   deleteNewPhotos,
@@ -45,6 +54,7 @@ import CollabModel from "../schema/Collab.model.js";
 
 //* Everything that differs between the product types. prefix: of the field names, like clothName
 interface ProductSource {
+  type: ProductType;
   model: Model<any>;
   prefix: string;
   folder: string;
@@ -59,6 +69,7 @@ const SOURCES = new Map<string, ProductSource>([
   [
     "cloth",
     {
+      type: ProductType.CLOTH,
       model: ClothModel,
       prefix: "cloth",
       folder: "uploads/clothes",
@@ -73,6 +84,7 @@ const SOURCES = new Map<string, ProductSource>([
   [
     "accessory",
     {
+      type: ProductType.ACCESSORY,
       model: AccessoryModel,
       prefix: "accessory",
       folder: "uploads/accessories",
@@ -101,7 +113,7 @@ class ProductSaveService {
     const source = this.getSource(type);
     const product =
       id === undefined ? null : await this.findProduct(source, id);
-    return { type, options: this.getOptions(source.rules), product };
+    return { type, options: this.getOptions(source), product };
   }
 
   //!----- saveProduct -----//
@@ -136,7 +148,7 @@ class ProductSaveService {
 
   //!----- getOptions -----//
   //* All choices of the form, with their names as the admin reads them
-  private getOptions(rules: ProductRules): ProductOptions {
+  private getOptions({ type, rules }: ProductSource): ProductOptions {
     return {
       statuses: rules.statuses,
       categories: rules.categories.map((value) => ({
@@ -144,6 +156,11 @@ class ProductSaveService {
         sizes: rules.getAllowedSizes(value),
       })),
       sizes: rules.sizes.map((value) => ({ value, name: formatSize(value) })),
+      genders: Object.values(ProductGender).map((value) => ({
+        value,
+        name: formatGender(value),
+      })),
+      defaultGender: DEFAULT_GENDER[type],
       colors: COLORS.map((value) => ({ value, name: formatColor(value) })),
       maxPhotos: MAX_COLOR_IMAGES,
     };
@@ -204,6 +221,7 @@ class ProductSaveService {
       ...(input.discount !== undefined && {
         [`${prefix}Discount`]: input.discount,
       }),
+      ...(input.gender !== undefined && { [`${prefix}Gender`]: input.gender }),
       ...(input.status !== undefined && { [`${prefix}Status`]: input.status }),
     };
   }

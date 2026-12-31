@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     byId("discount").value = read("Discount") ?? 0;
     byId("description").value = read("Description") ?? "";
     category.value = read("Category") ?? "";
+    byId("gender").value = read("Gender") ?? ProductState.defaultGender;
     status.value = lastStatus = read("Status") ?? "ACTIVE";
     if (ProductState.getId()) byId("product-title").textContent = read("Name");
     showColors();
@@ -67,6 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
       price: readNumber("price"),
       discount: readNumber("discount"),
       category: category.value,
+      gender: byId("gender").value,
       description: byId("description").value,
       status: status.value,
       ...(isNew ? { newCollabName: byId("newCollabName").value } : { collabId: collab.value || null }),

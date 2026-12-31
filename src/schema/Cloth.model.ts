@@ -4,6 +4,8 @@ import {
   ClothSize,
   ClothStatus,
 } from "../libs/enums/cloth.enum.js";
+import { ProductType } from "../libs/enums/like.enum.js";
+import { DEFAULT_GENDER, ProductGender } from "../libs/enums/product.enum.js";
 import { ClothVariant, Cloth } from "../libs/types/cloth.js";
 import { colorsRule, createColorSchema } from "../libs/utils/productColors.js";
 
@@ -62,6 +64,12 @@ const clothSchema = new Schema<Cloth>(
     clothCategory: {
       type: String,
       enum: Object.values(ClothCategory),
+      required: true,
+    },
+    clothGender: {
+      type: String,
+      enum: Object.values(ProductGender),
+      default: DEFAULT_GENDER[ProductType.CLOTH],
       required: true,
     },
     clothVariants: {

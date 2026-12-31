@@ -134,6 +134,7 @@ window.ProductState = (function () {
     getId: () => saved?._id,
     collabId: () => saved?.collabId,
     maxPhotos: options.maxPhotos,
+    defaultGender: options.defaultGender,
     freeColors, allowedSizes, freeSizes, freePhotos,
     addColor, removeColor, addPhotos, removePhoto, makeMain, movePhoto, addSize, removeSize,
     toFormData,

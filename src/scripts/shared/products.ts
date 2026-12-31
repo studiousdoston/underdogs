@@ -1,4 +1,4 @@
-import mongoose, { ClientSession, Model } from "mongoose";
+import { ClientSession, Model } from "mongoose";
 import { ProductType } from "../../libs/enums/like.enum.js";
 import { T } from "../../libs/types/common.js";
 import { ColorEntry } from "../../libs/types/product.js";
@@ -13,6 +13,7 @@ export interface ProductSource {
   images: string;
   variants: string;
   colors: string;
+  gender: string;
 }
 
 export interface StoredVariant {
@@ -33,6 +34,7 @@ const CLOTHES: ProductSource = {
   images: "clothImages",
   variants: "clothVariants",
   colors: "clothColors",
+  gender: "clothGender",
 };
 const ACCESSORIES: ProductSource = {
   type: ProductType.ACCESSORY,
@@ -41,6 +43,7 @@ const ACCESSORIES: ProductSource = {
   images: "accessoryImages",
   variants: "accessoryVariants",
   colors: "accessoryColors",
+  gender: "accessoryGender",
 };
 export const SOURCES = [CLOTHES, ACCESSORIES];
 
@@ -83,31 +86,3 @@ export const describeProduct = ({ source, id, doc }: StoredProduct): string =>
 //!----- describeVariants -----//
 export const describeVariants = (variants: StoredVariant[]): string =>
   variants.map(({ size, stock }) => `${size}:${stock}`).join(", ") || "no sizes";
-
-//!----- validateColors -----//
-//* The schema errors by path, empty when everything is fine
-const validateColors = async (
-  { model, colors: field }: ProductSource,
-  colors: T[],
-): Promise<Record<string, Error>> => {
-  try {
-    await new model({ [field]: colors }).validate();
-    return {};
-  } catch (err) {
-    if (err instanceof mongoose.Error.ValidationError) return err.errors;
-    throw err;
-  }
-};
-
-//!----- findColorProblems -----//
-//* Checks a new color list with the rules of the schema. Other fields are ignored
-export const findColorProblems = async (
-  product: StoredProduct,
-  colors: T[],
-): Promise<string[]> => {
-  const { colors: field } = product.source;
-  const errors = await validateColors(product.source, colors);
-  return Object.entries(errors)
-    .filter(([path]) => path === field || path.startsWith(`${field}.`))
-    .map(([, error]) => `${describeProduct(product)}: ${error.message}`);
-};

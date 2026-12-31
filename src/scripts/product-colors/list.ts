@@ -1,5 +1,5 @@
 import { ColorFileEntry, readColorFile, writeColorFile } from "./colorFile.js";
-import { getImages, loadProducts, StoredProduct } from "./products.js";
+import { getImages, loadProducts, StoredProduct } from "../shared/products.js";
 
 //!----- toColorFileEntry -----//
 const toColorFileEntry = (

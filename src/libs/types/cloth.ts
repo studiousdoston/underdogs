@@ -1,5 +1,6 @@
 import { ObjectId } from "mongoose";
 import { ClothCategory, ClothSize, ClothStatus } from "../enums/cloth.enum.js";
+import { ProductGender } from "../enums/product.enum.js";
 import { ColorEntry } from "./product.js";
 
 export interface Cloth {
@@ -10,6 +11,7 @@ export interface Cloth {
   clothPrice: number;
   clothDiscount?: number; // 0-90 %, missing on old products
   clothCategory: ClothCategory;
+  clothGender: ProductGender; // missing on old products until gender:set ran
   clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
   clothDescription: string;
   clothImages: string[];

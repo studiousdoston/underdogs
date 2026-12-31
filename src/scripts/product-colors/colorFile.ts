@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { ProductType } from "../../libs/enums/like.enum.js";
-import { ScriptStop } from "./output.js";
+import { ScriptStop } from "../shared/output.js";
 
 //* The file where the colors are filled in by hand
 const COLOR_FILE = path.join("src", "scripts", "product-colors.json");

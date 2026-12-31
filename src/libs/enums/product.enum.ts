@@ -1,3 +1,5 @@
+import { ProductType } from "./like.enum.js";
+
 export enum ProductColor {
   BLACK = "BLACK",
   WHITE = "WHITE",
@@ -14,3 +16,16 @@ export enum ProductColor {
   ORANGE = "ORANGE",
   MULTI = "MULTI", //* prints with many colors
 }
+
+//* Who a product is for
+export enum ProductGender {
+  MEN = "MEN",
+  WOMEN = "WOMEN",
+  UNISEX = "UNISEX",
+}
+
+//* For new products, and for old ones in the script gender:set
+export const DEFAULT_GENDER: Record<ProductType, ProductGender> = {
+  [ProductType.CLOTH]: ProductGender.MEN,
+  [ProductType.ACCESSORY]: ProductGender.UNISEX,
+};

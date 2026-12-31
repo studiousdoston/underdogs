@@ -34,20 +34,28 @@
               <% }) %>
             </select>
           </div>
-          <div class="flex flex-col gap-2 sm:col-span-2">
+          <div class="flex flex-col gap-2 sm:col-span-3">
             <label for="price" class="<%= labelClass %>">Price ($)</label>
             <input type="number" id="price" min="0" step="0.01" class="<%= inputClass %>" />
           </div>
-          <div class="flex flex-col gap-2 sm:col-span-2">
+          <div class="flex flex-col gap-2 sm:col-span-3">
             <label for="discount" class="<%= labelClass %>">Discount %</label>
             <input type="number" id="discount" min="0" max="90" step="1" class="<%= inputClass %>" />
           </div>
-          <div class="flex flex-col gap-2 sm:col-span-2">
+          <div class="flex flex-col gap-2 sm:col-span-3">
             <label for="category" class="<%= labelClass %>">Category</label>
             <select id="category" class="<%= inputClass %>">
               <option value="">Choose a category</option>
               <% page.options.categories.forEach(function(category) { %>
                 <option value="<%= category.value %>"><%= category.value %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="flex flex-col gap-2 sm:col-span-3">
+            <label for="gender" class="<%= labelClass %>">For</label>
+            <select id="gender" class="<%= inputClass %>">
+              <% page.options.genders.forEach(function(gender) { %>
+                <option value="<%= gender.value %>"><%= gender.name %></option>
               <% }) %>
             </select>
           </div>

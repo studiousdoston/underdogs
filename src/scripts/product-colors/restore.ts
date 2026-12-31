@@ -1,8 +1,8 @@
 import { ClientSession } from "mongoose";
-import { loadExactDocs, readBackup, toBackupText } from "./backup.js";
-import { ScriptStop } from "./output.js";
-import { Change, Plan, previewOrWrite } from "./plan.js";
-import { describeProduct, SOURCES, StoredProduct } from "./products.js";
+import { loadExactDocs, readBackup, toBackupText } from "../shared/backup.js";
+import { ScriptStop } from "../shared/output.js";
+import { Change, Plan, previewOrWrite } from "../shared/plan.js";
+import { describeProduct, SOURCES, StoredProduct } from "../shared/products.js";
 
 //!----- loadCurrent -----//
 const loadCurrent = async (

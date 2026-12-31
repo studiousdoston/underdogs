@@ -1,4 +1,4 @@
-import { ProductColor } from "../enums/product.enum.js";
+import { ProductColor, ProductGender } from "../enums/product.enum.js";
 import Errors, { HttpCode } from "../Errors.js";
 import { T } from "../types/common.js";
 import {
@@ -17,7 +17,7 @@ import { formatColor, formatSize } from "./productFormat.js";
 const MAX_DISCOUNT = 90;
 
 //!----- toProductInput -----//
-//* Returns only the known fields. A discount, status or collab that wasn't sent stays undefined
+//* Returns only the known fields. A discount, status, gender or collab that wasn't sent stays undefined
 export const toProductInput = (
   json: unknown,
   rules: ProductRules,
@@ -30,6 +30,7 @@ export const toProductInput = (
     price: toPrice(raw.price),
     discount: toDiscount(raw.discount),
     category,
+    gender: toGender(raw.gender),
     description: toText(raw.description, "description"),
     status:
       raw.status === undefined
@@ -75,6 +76,14 @@ const toChoice = (value: unknown, choices: string[], field: string): string => {
   if (typeof value !== "string" || !choices.includes(value))
     throw badRequest(`Please choose a ${field}.`);
   return value;
+};
+
+//!----- toGender -----//
+const toGender = (value: unknown): ProductGender | undefined => {
+  if (value === undefined) return undefined;
+  if (!Object.values(ProductGender).includes(value as ProductGender))
+    throw badRequest("Please choose Men, Women or Unisex.");
+  return value as ProductGender;
 };
 
 //!----- toPrice -----//

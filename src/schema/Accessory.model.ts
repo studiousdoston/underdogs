@@ -4,6 +4,8 @@ import {
   AccessorySize,
   AccessoryStatus,
 } from "../libs/enums/accessory.enum.js";
+import { ProductType } from "../libs/enums/like.enum.js";
+import { DEFAULT_GENDER, ProductGender } from "../libs/enums/product.enum.js";
 import { Accessory, AccessoryVariant } from "../libs/types/accessory.js";
 import { colorsRule, createColorSchema } from "../libs/utils/productColors.js";
 
@@ -62,6 +64,12 @@ const accessorySchema = new Schema<Accessory>(
     accessoryCategory: {
       type: String,
       enum: Object.values(AccessoryCategory),
+      required: true,
+    },
+    accessoryGender: {
+      type: String,
+      enum: Object.values(ProductGender),
+      default: DEFAULT_GENDER[ProductType.ACCESSORY],
       required: true,
     },
     accessoryVariants: {

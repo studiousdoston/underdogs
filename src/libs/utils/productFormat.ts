@@ -1,12 +1,20 @@
-import { ProductColor } from "../enums/product.enum.js";
+import { ProductColor, ProductGender } from "../enums/product.enum.js";
 import { ColorEntry, SizeStock } from "../types/product.js";
 
-//* Colors and sizes as text, for the admin pages and the order messages
+//* Colors, sizes and genders as text, for the admin pages and the order messages
+
+//!----- capitalize -----//
+const capitalize = (value: string): string =>
+  value.charAt(0) + value.slice(1).toLowerCase();
 
 //!----- formatColor -----//
 //* "BLACK" -> "Black"
-export const formatColor = (color: ProductColor): string =>
-  color.charAt(0) + color.slice(1).toLowerCase();
+export const formatColor = (color: ProductColor): string => capitalize(color);
+
+//!----- formatGender -----//
+//* "MEN" -> "Men"
+export const formatGender = (gender: ProductGender): string =>
+  capitalize(gender);
 
 //!----- formatSize -----//
 export const formatSize = (size: string): string =>
