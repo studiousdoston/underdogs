@@ -1,115 +1,32 @@
 <%- include('includes/header') %>
-<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
-
-  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
-  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
-
-  <!-- HEADER -->
-  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
-      Underdogs Admin
-    </a>
-    <% if (typeof member !== "undefined" && member) { %>
-      <!-- NAVIGATION HEADER FOR LOGGED-IN ADMIN -->
-      <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-        <a href="/admin" class="text-[var(--accent)]">Home</a>
-        <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
-        <a href="/admin/cloth/all" class="hover:text-white transition-colors">Clothes</a>
-        <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
-        <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
-        <a href="/admin/order/all" class="hover:text-white transition-colors">Orders</a>
-        <a href="/admin/settings" class="hover:text-white transition-colors">Settings</a>
-        <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
-      </nav>
-    <% } else { %>
-      <a href="/admin/login" class="text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:brightness-110 transition-all">
-        Log In
-      </a>
-    <% } %>
-  </header>
+<%
+  // icon: the lines of a 24 x 24 SVG
+  const cards = [
+    { name: "Orders", text: "See what to pack, deliver or cancel", href: "/admin/order/all", icon: "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5M8 5.25l8 4.5" },
+    { name: "Clothes", text: "Colors, photos, stock and prices", href: "/admin/cloth/all", icon: "M9 4L4 6.5 2.5 11l3.5 1v8h12v-8l3.5-1L20 6.5 15 4a3 3 0 0 1-6 0z" },
+    { name: "Accessories", text: "Bags, socks, shoes and more", href: "/admin/accessory/all", icon: "M5 8h14l1 12H4L5 8zM8.5 11V7a3.5 3.5 0 0 1 7 0v4" },
+    { name: "Collabs", text: "Your brand partnerships", href: "/admin/collab/all", icon: "M9 15l6-6M11 6.5l1.5-1.5a4.2 4.2 0 0 1 6 6L17 12.5M13 17.5L11.5 19a4.2 4.2 0 0 1-6-6L7 11.5" },
+    { name: "Users", text: "Customers, their orders and likes", href: "/admin/user/all", icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6" },
+    { name: "Settings", text: "Shipping fees and free shipping", href: "/admin/settings", icon: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" },
+  ];
+%>
+<%- include('includes/menu', { current: "home" }) %>
 
   <!-- MAIN DASHBOARD CONTENT -->
   <main class="flex-1 flex justify-center items-center py-12 px-6">
 
     <% if (typeof member !== "undefined" && member) { %>
 
-      <!-- LOGGED IN: IMAGE CARDS DASHBOARD -->
-      <div class="w-full max-w-5xl fade-in">
-        <div class="text-center mb-10">
-          <h1 class="text-3xl font-black uppercase tracking-widest text-white">Admin Portal</h1>
-          <p class="text-xs uppercase tracking-wider text-[var(--text-muted)] mt-2">Select a section to manage</p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-          <!-- 1. USERS CARD -->
-          <a href="/admin/user/all" class="group relative overflow-hidden rounded-2xl glass-card border border-[var(--border-glass)] transition-all duration-300 hover:scale-[1.03] hover:border-[var(--accent)] shadow-2xl flex flex-col">
-            <div class="h-44 w-full overflow-hidden bg-white/5 relative">
-              <!-- Replace src with your image path later -->
-              <img 
-                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" 
-                alt="Users" 
-                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-75 group-hover:opacity-100" 
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#17171b] via-transparent to-transparent"></div>
-            </div>
-            <div class="p-5 text-center">
-              <h3 class="text-base font-black uppercase tracking-widest text-white group-hover:text-[var(--accent)] transition-colors">Users</h3>
-              <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-1">Manage Members & Access</p>
-            </div>
-          </a>
-
-          <!-- 2. CLOTHES CARD -->
-          <a href="/admin/cloth/all" class="group relative overflow-hidden rounded-2xl glass-card border border-[var(--border-glass)] transition-all duration-300 hover:scale-[1.03] hover:border-[var(--accent)] shadow-2xl flex flex-col">
-            <div class="h-44 w-full overflow-hidden bg-white/5 relative">
-              <!-- Replace src with your image path later -->
-              <img 
-                src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=600&q=80" 
-                alt="Clothes" 
-                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-75 group-hover:opacity-100" 
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#17171b] via-transparent to-transparent"></div>
-            </div>
-            <div class="p-5 text-center">
-              <h3 class="text-base font-black uppercase tracking-widest text-white group-hover:text-[var(--accent)] transition-colors">Clothes</h3>
-              <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-1">Apparel & Apparel Drops</p>
-            </div>
-          </a>
-
-          <!-- 3. ACCESSORIES CARD -->
-          <a href="/admin/accessory/all" class="group relative overflow-hidden rounded-2xl glass-card border border-[var(--border-glass)] transition-all duration-300 hover:scale-[1.03] hover:border-[var(--accent)] shadow-2xl flex flex-col">
-            <div class="h-44 w-full overflow-hidden bg-white/5 relative">
-              <!-- Replace src with your image path later -->
-              <img 
-                src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=600&q=80" 
-                alt="Accessories" 
-                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-75 group-hover:opacity-100" 
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#17171b] via-transparent to-transparent"></div>
-            </div>
-            <div class="p-5 text-center">
-              <h3 class="text-base font-black uppercase tracking-widest text-white group-hover:text-[var(--accent)] transition-colors">Accessories</h3>
-              <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-1">Gear & Streetwear Items</p>
-            </div>
-          </a>
-
-          <!-- 4. COLLABS CARD -->
-          <a href="/admin/collab/all" class="group relative overflow-hidden rounded-2xl glass-card border border-[var(--border-glass)] transition-all duration-300 hover:scale-[1.03] hover:border-[var(--accent)] shadow-2xl flex flex-col">
-            <div class="h-44 w-full overflow-hidden bg-white/5 relative">
-              <!-- Replace src with your image path later -->
-              <img 
-                src="https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=600&q=80" 
-                alt="Collabs" 
-                class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-75 group-hover:opacity-100" 
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-[#17171b] via-transparent to-transparent"></div>
-            </div>
-            <div class="p-5 text-center">
-              <h3 class="text-base font-black uppercase tracking-widest text-white group-hover:text-[var(--accent)] transition-colors">Collabs</h3>
-              <p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mt-1">Brand Partnerships</p>
-            </div>
-          </a>
-
+      <div class="w-full max-w-7xl fade-in">
+        <h1 class="text-3xl sm:text-4xl font-black text-center mb-10">What do you want to manage?</h1>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <% cards.forEach(function(card) { %>
+            <a href="<%= card.href %>" class="glass-card group flex flex-col gap-4 p-8 shadow-2xl">
+              <svg class="w-12 h-12 text-[var(--accent-text)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="<%= card.icon %>" /></svg>
+              <h2 class="text-2xl font-extrabold group-hover:text-[var(--accent-text)] transition-colors"><%= card.name %></h2>
+              <p class="text-base text-[var(--text-soft)]"><%= card.text %></p>
+            </a>
+          <% }) %>
         </div>
       </div>
 
@@ -117,19 +34,18 @@
 
       <!-- LOGGED OUT: LOGIN / SIGNUP PROMPT CARD -->
       <div class="flex flex-col items-center text-center fade-in p-10 rounded-2xl glass-card max-w-md w-full mx-4 shadow-2xl">
-        <h2 class="text-4xl font-black uppercase tracking-widest text-white">Underdogs</h2>
-        <p class="text-sm text-[var(--text-muted)] mt-3">
+        <h2 class="text-4xl font-black uppercase tracking-widest text-[var(--text)]">Underdogs</h2>
+        <p class="text-sm text-[var(--text-soft)] mt-3">
           Sign in to manage drops, collabs, and users.
         </p>
         
         <div class="flex gap-4 mt-8 w-full justify-center">
           <a href="/admin/login"
-             class="px-6 py-3.5 rounded-lg text-base font-bold glass-card hover:bg-white/10 transition-all flex-1 flex items-center justify-center">
+             class="px-6 py-3.5 rounded-lg text-base font-bold btn-soft transition-all flex-1 flex items-center justify-center">
             Log in
           </a>
           <a href="/admin/signup"
-             class="px-6 py-3.5 rounded-lg text-base font-bold hover:brightness-110 transition-all flex-1 text-white flex items-center justify-center shadow-lg"
-             style="background: var(--accent);">
+             class="btn-main px-6 py-3.5 rounded-lg text-base font-bold transition-all flex-1 flex items-center justify-center shadow-lg">
             Sign up
           </a>
         </div>
@@ -139,12 +55,6 @@
 
   </main>
 
-  <!-- FOOTER -->
-  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    &copy; <%= new Date().getFullYear() %> Underdogs
-  </footer>
-
-  <!-- VANTA GLOBE INITIALIZATION -->
-  <script type="text/javascript" src="/js/home.js"></script>
+  <%- include('includes/footer') %>
 </body>
 </html>

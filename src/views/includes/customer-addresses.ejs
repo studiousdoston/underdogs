@@ -1,15 +1,15 @@
 <%# Saved addresses of one customer. Locals: addresses, format %>
 <section class="glass-card rounded-2xl p-6 shadow-2xl" aria-label="Addresses">
-  <h2 class="text-lg font-black uppercase tracking-widest text-white mb-4">Addresses</h2>
+  <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mb-4">Addresses</h2>
 
   <% if (addresses.length === 0) { %>
-    <p class="text-sm text-[var(--text-muted)]">No saved addresses.</p>
+    <p class="text-sm text-[var(--text-soft)]">No saved addresses.</p>
   <% } else { %>
-    <ul class="flex flex-col gap-4 text-sm text-white">
+    <ul class="flex flex-col gap-4 text-sm text-[var(--text)]">
       <% addresses.forEach(function(address) { %>
         <li class="break-words">
           <% if (address.isDefault) { %>
-            <span class="inline-block mb-1 px-2 py-0.5 rounded-full border border-white/15 bg-white/10 text-[10px] font-bold uppercase tracking-wider">Default</span>
+            <span class="inline-block mb-1 px-2 py-0.5 rounded-full border border-[var(--line)] bg-[var(--fill-strong)] text-[10px] font-bold uppercase tracking-wider">Default</span>
           <% } %>
           <% format.addressLines(address).forEach(function(line) { %>
             <div><%= line %></div>

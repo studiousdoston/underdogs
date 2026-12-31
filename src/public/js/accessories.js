@@ -109,11 +109,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       newRow.innerHTML = `
-        <select class="variant-size w-36 px-3 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white text-sm focus:outline-none focus:border-[var(--accent)] cursor-pointer">
+        <select class="variant-size w-36 px-3 py-3 rounded-lg field text-sm cursor-pointer">
           ${optionsHtml}
         </select>
-        <input type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] text-sm" min="0" placeholder="Stock" required />
-        <button type="button" class="remove-variant-row px-3 py-3 rounded-lg bg-white/5 text-[var(--text-muted)] hover:text-red-400 text-xs transition-colors">✕</button>
+        <input type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg field text-sm" min="0" placeholder="Stock" required />
+        <button type="button" class="remove-variant-row px-3 py-3 rounded-lg bg-[var(--fill)] text-[var(--text-soft)] hover:text-[var(--error)] text-xs transition-colors">✕</button>
       `;
       variantRowsContainer.appendChild(newRow);
     });
@@ -180,10 +180,10 @@ document.addEventListener("DOMContentLoaded", () => {
     selectedFiles.forEach((file, index) => {
       const item = document.createElement("div");
       item.className =
-        "flex items-center justify-between bg-white/5 px-3 py-2 rounded-md text-xs text-white";
+        "flex items-center justify-between bg-[var(--fill)] px-3 py-2 rounded-md text-xs text-[var(--text)]";
       item.innerHTML = `
         <span class="truncate max-w-[200px]">${file.name}</span>
-        <button type="button" class="text-red-400 hover:text-red-300 font-bold ml-2" data-index="${index}">✕</button>
+        <button type="button" class="text-[var(--error)] hover:underline font-bold ml-2" data-index="${index}">✕</button>
       `;
       previewList.appendChild(item);
     });
@@ -261,7 +261,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 8. Status Select Change Handler (AJAX)
   const statusSelects = document.querySelectorAll(".status-select");
-  const statusBanner = document.getElementById("status-banner");
 
   statusSelects.forEach((select) => {
     select.addEventListener("change", async () => {
@@ -270,53 +269,19 @@ document.addEventListener("DOMContentLoaded", () => {
       const prevStatus = select.getAttribute("data-prev");
 
       try {
-        const response = await fetch(`/admin/accessory/${accessoryId}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ accessoryStatus: newStatus }),
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-          select.setAttribute("data-prev", newStatus);
-          showBanner(
-            "Status successfully updated!",
-            "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
-          );
-        } else {
-          throw new Error(result.message || "Failed to update status");
-        }
+        await postJson(`/admin/accessory/${accessoryId}`, { accessoryStatus: newStatus });
+        select.setAttribute("data-prev", newStatus);
+        showBanner("Status successfully updated!", false);
       } catch (err) {
         console.error(err);
         select.value = prevStatus; // Revert select
-        showBanner(
-          err.message || "Something went wrong updating status.",
-          "bg-red-500/20 text-red-400 border border-red-500/30",
-        );
+        showBanner(err.message || "Something went wrong updating status.", true);
       }
     });
   });
 
   // 9. Discount Input Change Handler (AJAX, same pattern as status)
   // Shared validation + row update live in /js/discount.js (AdminDiscount)
-  async function saveAccessoryDiscount(accessoryId, discount) {
-    const response = await fetch(`/admin/accessory/${accessoryId}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ accessoryDiscount: discount }),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || "Failed to update discount");
-    }
-  }
-
   document.querySelectorAll(".discount-input").forEach((input) => {
     input.addEventListener("change", async () => {
       const accessoryId = input.getAttribute("data-id");
@@ -324,39 +289,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!AdminDiscount.isValidDiscount(input.value)) {
         input.value = prevDiscount;
-        showBanner(
-          "Discount must be a whole number from 0 to 90.",
-          "bg-red-500/20 text-red-400 border border-red-500/30",
-        );
+        showBanner("Discount must be a whole number from 0 to 90.", true);
         return;
       }
       const newDiscount = Number(input.value);
 
       try {
-        await saveAccessoryDiscount(accessoryId, newDiscount);
+        await postJson(`/admin/accessory/${accessoryId}`, { accessoryDiscount: newDiscount });
         AdminDiscount.applySavedDiscount(input, newDiscount);
-        showBanner(
-          "Discount successfully updated!",
-          "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
-        );
+        showBanner("Discount successfully updated!", false);
       } catch (err) {
         console.error(err);
         input.value = prevDiscount; // Revert input
-        showBanner(
-          err.message || "Something went wrong updating discount.",
-          "bg-red-500/20 text-red-400 border border-red-500/30",
-        );
+        showBanner(err.message || "Something went wrong updating discount.", true);
       }
     });
   });
-
-  function showBanner(message, cssClasses) {
-    if (!statusBanner) return;
-    statusBanner.className = `w-full mb-4 p-3 rounded-lg text-xs text-center font-medium ${cssClasses}`;
-    statusBanner.textContent = message;
-    statusBanner.classList.remove("hidden");
-    setTimeout(() => {
-      statusBanner.classList.add("hidden");
-    }, 3500);
-  }
 });

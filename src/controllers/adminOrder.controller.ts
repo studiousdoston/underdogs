@@ -5,12 +5,11 @@ import { T } from "../libs/types/common.js";
 import { SessionRequest } from "../libs/types/member.js";
 import { AdminOrderInquiry } from "../libs/types/order.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
-import orderFormat, { DEFAULT_PAGE_SIZE } from "../libs/utils/orderFormat.js";
+import orderFormat from "../libs/utils/orderFormat.js";
+import { countPages, readPaging } from "../libs/utils/pagination.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 
 const adminOrderService = new AdminOrderService();
-
-const MAX_LIMIT = 50;
 
 //* Statuses the admin list can filter by
 const LIST_STATUSES = [
@@ -19,27 +18,14 @@ const LIST_STATUSES = [
   OrderStatus.CANCELLED,
 ];
 
-//!----- toPositiveInt -----//
-//* Query value -> whole number above 0, else the fallback
-const toPositiveInt = (value: unknown, fallback: number): number => {
-  const num = Number(value);
-  return Number.isInteger(num) && num > 0 ? num : fallback;
-};
-
 //!----- toAdminOrderInquiry -----//
 //* Only a known status gets through, as the enum value itself, never the raw query value.
 //* An invalid memberId is ignored
 const toAdminOrderInquiry = (query: T): AdminOrderInquiry => ({
-  page: toPositiveInt(query.page, 1),
-  limit: Math.min(toPositiveInt(query.limit, DEFAULT_PAGE_SIZE), MAX_LIMIT),
+  ...readPaging(query),
   orderStatus: LIST_STATUSES.find((s) => s === query.orderStatus),
   memberId: isObjectIdText(query.memberId) ? query.memberId : undefined,
 });
-
-//!----- countPages -----//
-//* At least 1, so an empty filter still shows "Page 1 of 1"
-const countPages = (total: number, limit: number): number =>
-  Math.max(1, Math.ceil(total / limit));
 
 const adminOrderController: T = {
   //* ------- SSR --------

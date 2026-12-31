@@ -1,15 +1,18 @@
+<%# Start of every page: <head> and the opening <body>. menu.ejs comes next %>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Underdogs Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Runs before anything is drawn, so a light page never flashes dark. The button is in /js/theme.js -->
+  <script>
+    try {
+      if (localStorage.getItem("adminTheme") === "light") document.documentElement.dataset.theme = "light";
+    } catch (err) {} // localStorage is blocked: dark
+  </script>
   <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="icon" type="image/png" href="/favicon.png" />
-
-  <!-- Load Three.js (required dependency) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
-  <!-- Load Vanta Globe -->
-  <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.globe.min.js"></script>
 </head>
+<body class="min-h-screen flex flex-col relative">

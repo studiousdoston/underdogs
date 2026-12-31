@@ -2,11 +2,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const rows = Array.from(document.querySelectorAll(".order-row"));
   const panels = Array.from(document.querySelectorAll(".order-details"));
   const actionButtons = Array.from(document.querySelectorAll(".order-action"));
-  const statusBanner = document.getElementById("status-banner");
 
   const HASH_PREFIX = "#order-";
-  const LOGIN_AGAIN = "Please log in again.";
-  const ERROR_CSS = "bg-red-500/20 text-red-400 border border-red-500/30";
 
   // 1. Order id from the URL hash ("#order-<id>"), or null
   function orderIdFromHash() {
@@ -47,20 +44,9 @@ document.addEventListener("DOMContentLoaded", () => {
       : "Mark this order as delivered?";
   }
 
-  // 6. POST the new status. verifyAdmin answers with HTML when the session has ended
-  async function postStatus(orderId, orderStatus) {
-    const response = await fetch(`/admin/order/${encodeURIComponent(orderId)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderStatus }),
-    });
-
-    const isJson = (response.headers.get("Content-Type") || "").includes("application/json");
-    if (!isJson) throw new Error(LOGIN_AGAIN);
-
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.message || "Failed to update the order");
-    return result.data;
+  // 6. POST the new status
+  function postStatus(orderId, orderStatus) {
+    return postJson(`/admin/order/${encodeURIComponent(orderId)}`, { orderStatus });
   }
 
   // 7. Both buttons are off while a change runs
@@ -81,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.reload();
     } catch (err) {
       console.error(err);
-      showBanner(err.message || "Something went wrong updating the order.", ERROR_CSS);
+      showBanner(err.message || "Something went wrong updating the order.", true);
       setButtonsDisabled(false);
     }
   }
@@ -94,15 +80,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const firstOrderId = initialOrderId();
   if (firstOrderId) selectOrder(firstOrderId);
-
-  // 9. Banner Helper
-  function showBanner(message, cssClasses) {
-    if (!statusBanner) return;
-    statusBanner.className = `w-full mb-4 p-3 rounded-lg text-xs text-center font-medium ${cssClasses}`;
-    statusBanner.textContent = message;
-    statusBanner.classList.remove("hidden");
-    setTimeout(() => {
-      statusBanner.classList.add("hidden");
-    }, 3500);
-  }
 });

@@ -13,11 +13,11 @@ export const formatSize = (size: string): string =>
   size === "ONE_SIZE" ? "One size" : size;
 
 //!----- formatColorStock -----//
-//* Like "Black: S 5, M 3"
+//* Like "Black: S 5, M 3". The space before the stock never breaks, so a size and its stock stay on one line
 export const formatColorStock = ({
   color,
   variants,
 }: ColorEntry<SizeStock>): string => {
-  const sizes = variants.map(({ size, stock }) => `${formatSize(size)} ${stock}`);
+  const sizes = variants.map(({ size, stock }) => `${formatSize(size)}\u00a0${stock}`);
   return `${formatColor(color)}: ${sizes.join(", ") || "-"}`;
 };

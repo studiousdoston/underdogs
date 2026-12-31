@@ -2,12 +2,11 @@ import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
 import { OrderStatus } from "../enums/order.enum.js";
 import { Order, OrderAddress, OrderItem } from "../types/order.js";
 import { Product } from "../types/product.js";
+import { DEFAULT_PAGE_SIZE } from "./pagination.js";
 import { getDiscountedPrice } from "./price.js";
 import { formatColor, formatSize } from "./productFormat.js";
 
 //* Display helpers for the admin orders page and customer page; passed to EJS as `format`
-
-export const DEFAULT_PAGE_SIZE = 10;
 
 const ORDER_DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -25,11 +24,12 @@ const STATUS_NAMES: Record<OrderStatus, string> = {
   [OrderStatus.CANCELLED]: "Cancelled",
 };
 
+//* Classes of public/css/style.css
 const STATUS_COLORS: Record<OrderStatus, string> = {
-  [OrderStatus.IN_CART]: "bg-white/10 text-[var(--text-muted)] border-white/10",
-  [OrderStatus.PAID]: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  [OrderStatus.DELIVERED]: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  [OrderStatus.CANCELLED]: "bg-white/10 text-gray-400 border-white/15",
+  [OrderStatus.IN_CART]: "tone-neutral",
+  [OrderStatus.PAID]: "tone-info",
+  [OrderStatus.DELIVERED]: "tone-success",
+  [OrderStatus.CANCELLED]: "tone-neutral",
 };
 
 //!----- formatDate -----//
@@ -57,7 +57,7 @@ const formatShipping = (amount: number): string =>
 const statusName = (status: OrderStatus): string => STATUS_NAMES[status];
 
 //!----- statusColor -----//
-//* Tailwind classes for the status label
+//* Color class for the status label
 const statusColor = (status: OrderStatus): string => STATUS_COLORS[status];
 
 //!----- countItems -----//

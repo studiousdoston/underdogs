@@ -1,0 +1,14 @@
+<%# "Previous / Page 1 of 3 / Next" for any list. Locals: page, totalPages, previousUrl, nextUrl %>
+<nav class="flex items-center justify-center gap-6 mt-8 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]" aria-label="Pages">
+  <% if (page > 1) { %>
+    <a href="<%= previousUrl %>" class="text-[var(--text)] hover:text-[var(--accent-text)] transition-colors">&larr; Previous</a>
+  <% } else { %>
+    <span aria-disabled="true">&larr; Previous</span>
+  <% } %>
+  <span>Page <%= page %> of <%= totalPages %></span>
+  <% if (page < totalPages) { %>
+    <a href="<%= nextUrl %>" class="text-[var(--text)] hover:text-[var(--accent-text)] transition-colors">Next &rarr;</a>
+  <% } else { %>
+    <span aria-disabled="true">Next &rarr;</span>
+  <% } %>
+</nav>

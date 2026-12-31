@@ -1,27 +1,17 @@
 <%- include('includes/header') %>
-<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
-
-  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
-  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
-
-  <!-- HEADER -->
-  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
-      Underdogs Admin
-    </a>
-  </header>
+<%- include('includes/menu') %>
 
   <!-- MAIN (Top-centered positioning) -->
   <main class="flex-1 flex justify-center items-start pt-12 sm:pt-20 px-6 pb-8">
     <div class="flex flex-col items-center fade-in p-8 sm:p-10 rounded-2xl glass-card max-w-md w-full mx-4 shadow-2xl">
       
       <!-- LOGO / HEADER -->
-      <h2 class="text-3xl font-black uppercase tracking-widest text-white">Log In</h2>
-      <p class="text-xs text-[var(--text-muted)] mt-2 uppercase tracking-wider">Underdogs Admin Portal</p>
+      <h2 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Log In</h2>
+      <p class="text-xs text-[var(--text-soft)] mt-2 uppercase tracking-wider">Underdogs Admin Portal</p>
 
       <!-- ERROR MESSAGE BANNER -->
       <% if (typeof errorMessage !== "undefined" && errorMessage) { %>
-        <div class="w-full mt-6 p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs text-center font-medium">
+        <div class="w-full mt-6 p-3.5 rounded-lg tone-error border text-xs text-center font-medium">
           <%= errorMessage %>
         </div>
       <% } %>
@@ -31,7 +21,7 @@
         
         <!-- EMAIL FIELD -->
         <div class="flex flex-col gap-2 text-left">
-          <label for="memberEmail" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <label for="memberEmail" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">
             Email Address
           </label>
           <input
@@ -40,13 +30,13 @@
             name="memberEmail"
             required
             placeholder="admin@underdogs.com"
-            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
           />
         </div>
 
         <!-- PASSWORD FIELD -->
         <div class="flex flex-col gap-2 text-left">
-          <label for="memberPassword" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <label for="memberPassword" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">
             Password
           </label>
           <input
@@ -55,24 +45,23 @@
             name="memberPassword"
             required
             placeholder="••••••••"
-            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
           />
         </div>
 
         <!-- SUBMIT BUTTON -->
         <button
           type="submit"
-          class="w-full py-3.5 mt-2 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
-          style="background: var(--accent);"
+          class="btn-main w-full py-3.5 mt-2 rounded-lg text-base font-bold transition-all active:scale-[0.99] shadow-lg cursor-pointer"
         >
           Log In
         </button>
       </form>
 
       <!-- SIGNUP REDIRECT LINK -->
-      <p class="text-xs text-[var(--text-muted)] mt-6">
+      <p class="text-xs text-[var(--text-soft)] mt-6">
         Don't have an account?
-        <a href="/admin/signup" class="text-white hover:text-[var(--accent)] font-semibold transition-colors underline underline-offset-4 decoration-1">
+        <a href="/admin/signup" class="text-[var(--text)] hover:text-[var(--accent-text)] font-semibold transition-colors underline underline-offset-4 decoration-1">
           Sign up
         </a>
       </p>
@@ -80,13 +69,7 @@
     </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    &copy; <%= new Date().getFullYear() %> Underdogs
-  </footer>
-
-  <!-- VANTA GLOBE INITIALIZATION -->
-  <script  type="text/javascript" src="/js/home.js"></script>
+  <%- include('includes/footer') %>
 
 </body>
 </html>

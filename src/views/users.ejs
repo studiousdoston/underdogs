@@ -1,40 +1,20 @@
 <%- include('includes/header') %>
-<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
-
-  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
-  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
-
-  <!-- HEADER -->
-  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
-      Underdogs Admin
-    </a>
-    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-      <a href="/admin"  class="hover:text-white transition-colors">Home</a>
-      <a href="/admin/user/all" class="text-[var(--accent)]" >Users</a>
-      <a href="/admin/cloth/all" class="hover:text-white transition-colors" >Clothes</a>
-      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
-      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
-      <a href="/admin/order/all" class="hover:text-white transition-colors">Orders</a>
-      <a href="/admin/settings" class="hover:text-white transition-colors">Settings</a>
-      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
-    </nav>
-  </header>
+<%- include('includes/menu', { current: "users" }) %>
 
   <!-- MAIN -->
   <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
 
     <div class="mb-8">
-      <h1 class="text-3xl font-black uppercase tracking-widest text-white text-center">All Users List</h1>
+      <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)] text-center">All Users List</h1>
     </div>
 
     <!-- STATUS UPDATE FEEDBACK BANNER (hidden by default, shown by JS) -->
-    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+    <%- include('includes/status-banner') %>
 
-    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl">
+    <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl">
       <table class="w-full text-sm text-left">
         <thead>
-          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-soft)] border-b" style="border-color: var(--line);">
             <th class="px-5 py-3.5 font-bold">No</th>
             <th class="px-5 py-3.5 font-bold">Name</th>
             <th class="px-5 py-3.5 font-bold">Phone</th>
@@ -43,10 +23,10 @@
         </thead>
         <tbody>
           <% users.forEach(function(user, index) { %>
-            <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
-              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= index + 1 %></td>
-              <td class="px-5 py-3.5 font-semibold text-white"><a href="/admin/user/<%= user._id %>" class="hover:text-[var(--accent)] transition-colors"><%= user.memberNick %></a></td>
-              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= user.memberPhone || "-" %></td>
+            <tr class="border-b hover:bg-[var(--row-hover)] transition-colors" style="border-color: var(--line);">
+              <td class="px-5 py-3.5 text-[var(--text-soft)]"><%= index + 1 %></td>
+              <td class="px-5 py-3.5 font-semibold text-[var(--text)]"><a href="/admin/user/<%= user._id %>" class="hover:text-[var(--accent-text)] transition-colors"><%= user.memberNick %></a></td>
+              <td class="px-5 py-3.5 text-[var(--text-soft)]"><%= user.memberPhone || "-" %></td>
               <td class="px-5 py-3.5 text-right">
                 <!--
                   WHY data-id + data-prev instead of a <form>: this is
@@ -56,7 +36,7 @@
                   the server call fails or the admin cancels a confirm().
                 -->
                 <select
-                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider field cursor-pointer"
                   data-id="<%= user._id %>"
                   data-prev="<%= user.memberStatus %>"
                 >
@@ -69,7 +49,7 @@
 
           <% if (users.length === 0) { %>
             <tr>
-              <td colspan="4" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="4" class="px-5 py-10 text-center text-[var(--text-soft)] text-sm">
                 No users yet.
               </td>
             </tr>
@@ -79,15 +59,9 @@
     </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    &copy; <%= new Date().getFullYear() %> Underdogs
-  </footer>
+  <%- include('includes/footer') %>
 
-  <!-- VANTA GLOBE INITIALIZATION -->
-  <script type="text/javascript" src="/js/home.js"></script>
-
-  <!-- STATUS REQUEST + BANNER (shared with the customer page) -->
+  <!-- STATUS REQUEST (shared with the customer page) -->
   <script type="text/javascript" src="/js/member-status.js"></script>
 
   <!-- INLINE STATUS EDIT LOGIC -->

@@ -1,50 +1,29 @@
 <%- include('includes/header') %>
 
-<body class="min-h-screen flex flex-col relative text-[var(--text-white)] bg-[#17171b]">
-
-  <!-- VANTA GLOBE BACKGROUND CONTAINER -->
-  <div id="vanta-bg" class="fixed inset-0 -z-10 pointer-events-auto"></div>
-
-  <!-- HEADER -->
-  <header class="flex items-center justify-between px-6 py-4 border-b backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    <a href="/admin" class="text-sm font-extrabold uppercase tracking-widest hover:text-[var(--accent)] transition-colors">
-      Underdogs Admin
-    </a>
-    <nav class="flex items-center gap-6 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-      <a href="/admin" class="hover:text-white transition-colors">Home</a>
-      <a href="/admin/user/all" class="hover:text-white transition-colors">Users</a>
-      <a href="/admin/cloth/all" class="text-[var(--accent)]">Clothes</a>
-      <a href="/admin/accessory/all" class="hover:text-white transition-colors">Accessories</a>
-      <a href="/admin/collab/all" class="hover:text-white transition-colors">Collabs</a>
-      <a href="/admin/order/all" class="hover:text-white transition-colors">Orders</a>
-      <a href="/admin/settings" class="hover:text-white transition-colors">Settings</a>
-      <a href="/admin/logout" class="hover:text-white transition-colors">Logout</a>
-    </nav>
-  </header>
+<%- include('includes/menu', { current: "clothes" }) %>
 
   <!-- MAIN -->
-  <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
+  <main class="flex-1 px-6 py-10 max-w-[1500px] mx-auto w-full">
 
     <div class="mb-8 flex items-center justify-between">
-      <h1 class="text-3xl font-black uppercase tracking-widest text-white">Clothes</h1>
+      <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Clothes</h1>
       <button
         type="button"
         id="toggle-add-cloth"
-        class="px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider text-white hover:brightness-110 transition-all"
-        style="background: var(--accent);"
+        class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all"
       >
         + New Cloth
       </button>
     </div>
 
     <!-- FEEDBACK BANNER -->
-    <div id="status-banner" class="hidden w-full mb-4 p-3 rounded-lg text-xs text-center font-medium"></div>
+    <%- include('includes/status-banner') %>
 
     <!-- ================= LIST ================= -->
-    <div class="glass-card rounded-2xl overflow-hidden shadow-2xl mb-12">
+    <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl mb-12">
       <table class="w-full text-sm text-left">
         <thead>
-          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] border-b" style="border-color: var(--border-glass);">
+          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-soft)] border-b" style="border-color: var(--line);">
             <th class="px-5 py-3.5 font-bold">Name</th>
             <th class="px-5 py-3.5 font-bold">Category</th>
             <th class="px-5 py-3.5 font-bold">Collab</th>
@@ -58,12 +37,12 @@
         </thead>
         <tbody>
           <% clothes.forEach(function(cloth) { %>
-            <tr class="border-b hover:bg-white/[0.03] transition-colors" style="border-color: var(--border-glass);">
-              <td class="px-5 py-3.5 font-semibold text-white"><%= cloth.clothName %></td>
-              <td class="px-5 py-3.5 text-[var(--text-muted)]"><%= cloth.clothCategory %></td>
+            <tr class="border-b hover:bg-[var(--row-hover)] transition-colors" style="border-color: var(--line);">
+              <td class="px-5 py-3.5 font-semibold text-[var(--text)]"><%= cloth.clothName %></td>
+              <td class="px-5 py-3.5 text-[var(--text-soft)]"><%= cloth.clothCategory %></td>
               
               <!-- COLLAB CELL -->
-              <td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
+              <td class="px-5 py-3.5 text-[var(--text-soft)] text-xs">
                 <% 
                   const matchedCollab = typeof collabs !== "undefined" && collabs.find(c => String(c._id) === String(cloth.collabId)); 
                 %>
@@ -74,14 +53,13 @@
                 id: cloth._id,
                 price: cloth.clothPrice,
                 discount: cloth.clothDiscount || 0,
-                priceColor: 'text-green-400',
               }) %>
               <%- include('includes/stock-cell', { colors: cloth.clothColors }) %>
               <%- include('includes/likes-cell', { likeCount: getLikeCount(likeCounts, cloth._id) }) %>
-              <td class="px-5 py-3.5 text-right text-[var(--text-muted)]"><%= cloth.clothSoldNum %></td>
+              <td class="px-5 py-3.5 text-right text-[var(--text-soft)]"><%= cloth.clothSoldNum %></td>
               <td class="px-5 py-3.5 text-right">
                 <select
-                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] cursor-pointer"
+                  class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider field cursor-pointer"
                   data-id="<%= cloth._id %>"
                   data-prev="<%= cloth.clothStatus %>"
                 >
@@ -94,7 +72,7 @@
 
           <% if (clothes.length === 0) { %>
             <tr>
-              <td colspan="9" class="px-5 py-10 text-center text-[var(--text-muted)] text-sm">
+              <td colspan="9" class="px-5 py-10 text-center text-[var(--text-soft)] text-sm">
                 No clothes yet — add one below.
               </td>
             </tr>
@@ -105,7 +83,7 @@
 
     <!-- ================= ADD NEW CLOTH (hidden until toggled) ================= -->
     <div id="add-cloth-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden">
-      <h2 class="text-xl font-black uppercase tracking-widest text-white mb-6">Add New Cloth</h2>
+      <h2 class="text-xl font-black uppercase tracking-widest text-[var(--text)] mb-6">Add New Cloth</h2>
 
       <form
         id="add-cloth-form"
@@ -117,31 +95,31 @@
         <!-- NAME + PRICE + CATEGORY -->
         <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
           <div class="flex flex-col gap-2 text-left sm:col-span-2">
-            <label for="clothName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Name</label>
+            <label for="clothName" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Name</label>
             <input
               type="text" id="clothName" name="clothName" required
-              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
             />
           </div>
           <div class="flex flex-col gap-2 text-left sm:col-span-1">
-            <label for="clothPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Price</label>
+            <label for="clothPrice" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Price</label>
             <input
               type="number" id="clothPrice" name="clothPrice" min="0" step="0.01" required
-              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
             />
           </div>
           <div class="flex flex-col gap-2 text-left sm:col-span-1">
-            <label for="clothDiscount" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Discount %</label>
+            <label for="clothDiscount" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Discount %</label>
             <input
               type="number" id="clothDiscount" name="clothDiscount" min="0" max="90" step="1" value="0"
-              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
             />
           </div>
           <div class="flex flex-col gap-2 text-left sm:col-span-2">
-            <label for="clothCategory" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Category</label>
+            <label for="clothCategory" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Category</label>
             <select
               id="clothCategory" name="clothCategory" required
-              class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+              class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
             >
               <option value="SHIRTS">SHIRTS</option>
               <option value="SLEEVES">SLEEVES</option>
@@ -159,12 +137,12 @@
 
         <!-- COLLAB (type to pick existing or create new) -->
         <div class="flex flex-col gap-2 text-left sm:max-w-sm">
-          <label for="collabInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <label for="collabInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">
             Collab (optional — type to search, or type a new name to create one)
           </label>
           <input
             type="text" id="collabInput" list="collab-options" placeholder="e.g. Nike x Underdogs"
-            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm"
+            class="w-full px-4 py-3 rounded-lg field transition-all text-sm"
           />
           <datalist id="collab-options">
             <% if (typeof collabs !== "undefined") { %>
@@ -178,10 +156,10 @@
 
         <!-- DESCRIPTION -->
         <div class="flex flex-col gap-2 text-left">
-          <label for="clothDescription" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Description</label>
+          <label for="clothDescription" class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Description</label>
           <textarea
             id="clothDescription" name="clothDescription" rows="3" required
-            class="w-full px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] focus:ring-1 focus:ring-[var(--accent)] transition-all text-sm resize-y"
+            class="w-full px-4 py-3 rounded-lg field transition-all text-sm resize-y"
           ></textarea>
         </div>
 
@@ -190,14 +168,14 @@
 
           <!-- IMAGES -->
           <div class="flex flex-col gap-2 text-left">
-            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Images (up to 5)</label>
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Images (up to 5)</label>
             <div
               id="image-dropzone"
               class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors"
-              style="border-color: var(--border-glass);"
+              style="border-color: var(--line);"
             >
-              <p class="text-sm text-[var(--text-muted)]">
-                Drag and drop or <span class="text-[var(--accent)] underline">browse</span> your files
+              <p class="text-sm text-[var(--text-soft)]">
+                Drag and drop or <span class="text-[var(--accent-text)] underline">browse</span> your files
               </p>
               <input
                 type="file"
@@ -210,16 +188,16 @@
             </div>
 
             <div id="image-preview-list" class="flex flex-col gap-2 mt-1"></div>
-            <span id="image-count-hint" class="text-[10px] text-[var(--text-muted)]"></span>
+            <span id="image-count-hint" class="text-[10px] text-[var(--text-soft)]"></span>
           </div>
 
           <!-- VARIANTS -->
           <div class="flex flex-col gap-2 text-left">
-            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Size / Stock</label>
+            <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-soft)]">Size / Stock</label>
             <div id="variant-rows" class="flex flex-col gap-2">
               <div class="flex gap-2 variant-row">
                 <select
-                  class="variant-size w-32 px-3 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white text-sm focus:outline-none focus:border-[var(--accent)]"
+                  class="variant-size w-32 px-3 py-3 rounded-lg field text-sm"
                 >
                   <option value="ONE_SIZE">ONE_SIZE</option>
                   <option value="S">S</option>
@@ -229,13 +207,13 @@
                   <option value="XXL">XXL</option>
                 </select>
                 <input
-                  type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg bg-[#17171b]/80 border border-[var(--border-glass)] text-white placeholder-gray-500 focus:outline-none focus:border-[var(--accent)] text-sm"
+                  type="number" class="variant-stock flex-1 px-4 py-3 rounded-lg field text-sm"
                   min="0" placeholder="Stock" required
                 />
-                <button type="button" class="remove-variant-row px-3 rounded-lg bg-white/5 text-[var(--text-muted)] hover:text-red-400 text-xs">✕</button>
+                <button type="button" class="remove-variant-row px-3 rounded-lg bg-[var(--fill)] text-[var(--text-soft)] hover:text-[var(--error)] text-xs">✕</button>
               </div>
             </div>
-            <button type="button" id="add-variant-row" class="self-start text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:brightness-110 mt-1">
+            <button type="button" id="add-variant-row" class="self-start text-xs font-bold uppercase tracking-wider text-[var(--accent-text)] hover:underline mt-1">
               + Add Size
             </button>
           </div>
@@ -247,14 +225,13 @@
           <button
             type="button"
             id="cancel-add-cloth"
-            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-white bg-white/5 transition-all"
+            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider btn-soft transition-all"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="flex-1 py-3.5 rounded-lg text-base font-bold text-white transition-all hover:brightness-110 active:scale-[0.99] shadow-lg cursor-pointer"
-            style="background: var(--accent);"
+            class="btn-main flex-1 py-3.5 rounded-lg text-base font-bold transition-all active:scale-[0.99] shadow-lg cursor-pointer"
           >
             Add Cloth
           </button>
@@ -263,13 +240,7 @@
     </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="text-center text-xs text-[var(--text-muted)] py-4 border-t backdrop-blur-md bg-[#17171b]/40" style="border-color: var(--border-glass);">
-    &copy; <%= new Date().getFullYear() %> Underdogs
-  </footer>
-
-  <!-- VANTA GLOBE INITIALIZATION -->
-  <script type="text/javascript" src="/js/home.js"></script>
+  <%- include('includes/footer') %>
   <script type="text/javascript" src="/js/discount.js"></script>
   <script type="text/javascript" src="/js/clothes.js"></script>
 

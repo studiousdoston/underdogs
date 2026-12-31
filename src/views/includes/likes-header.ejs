@@ -6,7 +6,7 @@
 >
   <a
     href="<%= sortedByLikes ? basePath : basePath + '?sort=likes' %>"
-    class="inline-flex items-center gap-1 <%= sortedByLikes ? 'text-white' : '' %> hover:text-white transition-colors"
+    class="inline-flex items-center gap-1 <%= sortedByLikes ? 'text-[var(--text)]' : '' %> hover:text-[var(--text)] transition-colors"
   >
     Likes<% if (sortedByLikes) { %><span aria-hidden="true">↓</span><% } %>
   </a>

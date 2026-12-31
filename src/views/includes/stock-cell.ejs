@@ -1,7 +1,7 @@
-<%# Stock of every color, one line each. Needs: colors %>
-<td class="px-5 py-3.5 text-[var(--text-muted)] text-xs">
+<%# Stock of every color, each on its own line. A long one wraps, indented under its color. Needs: colors %>
+<td class="px-5 py-3.5 text-[var(--text-soft)] text-xs min-w-[12rem]">
   <% (colors || []).forEach(function(entry) { %>
-    <div class="whitespace-nowrap"><%= formatColorStock(entry) %></div>
+    <div class="pl-3 -indent-3"><%= formatColorStock(entry) %></div>
   <% }); %>
   <% if (!colors || colors.length === 0) { %>-<% } %>
 </td>

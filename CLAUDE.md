@@ -22,6 +22,11 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
 - `scripts/product-colors.ts` + `scripts/product-colors/` — moves products to the color format (see "Product colors").
 
+## Reuse before writing (for all work)
+- Before writing something new, look for an existing include, helper or service and use it.
+- If the same logic is needed in a second place, move it into one shared file instead of copying it.
+- Don't build shared code for something that is used only once.
+
 ## 3. Request flow
 `route` → (`adminController.verifyAdmin` | `memberController.verifyMember` guard) → (optional `makeUploader(dir).array(field, 5)`)
 → `controller` (reads `req.body/params/query`, builds typed input) → `service` method (`new XService()` at module top)
@@ -57,6 +62,22 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   adding the same product and size gives the old item the color, so there is no second row.
 - Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
 - `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatColorStock`) for the admin pages and the order messages.
+
+## Admin pages: shared parts and themes
+- Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
+  `<main>`, `includes/footer` (footer and the shared scripts), then the page's own scripts, `</body></html>`.
+- More includes: `status-banner` (for `showBanner`), `pagination` (`page`, `totalPages`, `previousUrl`, `nextUrl`; for any list).
+- Tables: the card around a table has `overflow-x-auto`, never `overflow-hidden`, and cells never use `truncate`: long text wraps, a narrow window scrolls.
+- Paging in controllers: `readPaging(req.query)` and `countPages` in `libs/utils/pagination.ts` (10 per page, at most 50).
+- Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`), `request.js` (`postJson(url, body)`: returns the JSON
+  answer or throws an Error with the text for the banner, "Please log in again." when the session has ended), `theme.js`, `globe.js`, `logout.js`.
+- Colors: only the variables of `public/css/style.css`, named by meaning, each with a dark and a light value. Never a fixed color in views, scripts or
+  `orderFormat.ts`. Classes: `field` (inputs), `btn-main`, `btn-soft`, `tone-success|error|info|neutral` (banners and labels, with `border`).
+  Red text uses `--accent-text`, not `--accent`. Text needs a contrast of 4.5:1 in both themes, also on a selected row.
+  Only `globe.js` has its own color numbers, because the globe can't read CSS variables.
+- The theme is `data-theme` on `<html>`: dark by default, saved in localStorage (`adminTheme`) and set by a small script in `header.ejs` before the page
+  is drawn. `theme.js` switches it and sends the event `themechange`.
+- The globe is only decoration. Its two scripts load after the page, and the page must work without them.
 
 ## Admin like counts
 - The admin Clothes / Accessories tables have a "Likes" column before "Sold" (`views/includes/likes-header.ejs`, `likes-cell.ejs`).
@@ -103,7 +124,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Likes: only products on sale (`LikeService.getLikedProducts`), so the count can be lower than all saved likes.
 - `/admin/order/all?memberId=...` filters the list, the button counts and the paging; an invalid id is ignored. A valid id without
   a member shows "Orders of Deleted user". Build links with `ordersPageUrl` / `customerOrdersUrl` in `orderFormat.ts`, they keep the filter.
-- `public/js/member-status.js` has the status request and the banner for both `users.ejs` and `customer.js`.
+- `public/js/member-status.js` has the status request for both `users.ejs` and `customer.js`.
 
 ## Ending logins and deleting the account
 - `verifyMember` loads the member from the database on every request (`MemberService.verifyLogin`); `req.member` is always fresh and has no password.

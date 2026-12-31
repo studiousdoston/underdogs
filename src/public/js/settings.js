@@ -4,11 +4,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const feeAbroadInput = document.getElementById("shippingFeeAbroad");
   const fromInput = document.getElementById("freeShippingFrom");
   const example = document.getElementById("shipping-example");
-  const statusBanner = document.getElementById("status-banner");
-
-  const ERROR_CSS = "bg-red-500/20 text-red-400 border border-red-500/30";
-  const SUCCESS_CSS =
-    "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
 
   // 1. Read an input as a non-negative number, or null if empty/invalid
   function readAmount(input) {
@@ -44,18 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 4. POST the settings; returns the saved (rounded) values
   async function saveSettings(amounts) {
-    const response = await fetch("/admin/settings", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(amounts),
-    });
-
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.message || "Failed to save settings");
-    }
+    const result = await postJson("/admin/settings", amounts);
     return result.data;
   }
 
@@ -79,7 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
       shippingFeeAbroad === null ||
       freeShippingFrom === null
     ) {
-      showBanner("All amounts must be numbers, 0 or more.", ERROR_CSS);
+      showBanner("All amounts must be numbers, 0 or more.", true);
       return;
     }
 
@@ -87,10 +71,10 @@ document.addEventListener("DOMContentLoaded", () => {
       applySaved(
         await saveSettings({ shippingFee, shippingFeeAbroad, freeShippingFrom }),
       );
-      showBanner("Settings saved!", SUCCESS_CSS);
+      showBanner("Settings saved!", false);
     } catch (err) {
       console.error(err);
-      showBanner(err.message || "Something went wrong saving settings.", ERROR_CSS);
+      showBanner(err.message || "Something went wrong saving settings.", true);
     }
   });
 
@@ -98,15 +82,4 @@ document.addEventListener("DOMContentLoaded", () => {
   feeAbroadInput.addEventListener("input", renderExample);
   fromInput.addEventListener("input", renderExample);
   renderExample();
-
-  // 7. Banner Helper
-  function showBanner(message, cssClasses) {
-    if (!statusBanner) return;
-    statusBanner.className = `w-full mb-4 p-3 rounded-lg text-xs text-center font-medium ${cssClasses}`;
-    statusBanner.textContent = message;
-    statusBanner.classList.remove("hidden");
-    setTimeout(() => {
-      statusBanner.classList.add("hidden");
-    }, 3500);
-  }
 });

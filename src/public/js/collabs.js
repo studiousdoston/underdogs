@@ -47,7 +47,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 3. Status Select Change Handler (AJAX)
   const statusSelects = document.querySelectorAll(".status-select");
-  const statusBanner = document.getElementById("status-banner");
 
   statusSelects.forEach((select) => {
     select.addEventListener("change", async () => {
@@ -56,44 +55,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const prevValue = select.getAttribute("data-prev");
 
       try {
-        const response = await fetch(`/admin/collab/${collabId}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ isActive: isActiveValue }),
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-          select.setAttribute("data-prev", String(isActiveValue));
-          showBanner(
-            "Collab status updated successfully!",
-            "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
-          );
-        } else {
-          throw new Error(result.message || "Failed to update status");
-        }
+        await postJson(`/admin/collab/${collabId}`, { isActive: isActiveValue });
+        select.setAttribute("data-prev", String(isActiveValue));
+        showBanner("Collab status updated successfully!", false);
       } catch (err) {
         console.error(err);
         select.value = prevValue; // Revert select to original value
-        showBanner(
-          err.message || "Something went wrong updating status.",
-          "bg-red-500/20 text-red-400 border border-red-500/30",
-        );
+        showBanner(err.message || "Something went wrong updating status.", true);
       }
     });
   });
-
-  // 4. Banner Helper
-  function showBanner(message, cssClasses) {
-    if (!statusBanner) return;
-    statusBanner.className = `w-full mb-4 p-3 rounded-lg text-xs text-center font-medium ${cssClasses}`;
-    statusBanner.textContent = message;
-    statusBanner.classList.remove("hidden");
-    setTimeout(() => {
-      statusBanner.classList.add("hidden");
-    }, 3500);
-  }
 });

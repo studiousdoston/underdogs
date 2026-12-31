@@ -9,7 +9,8 @@ import {
 import { MemberType } from "../libs/enums/member.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { ADMIN_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
-import orderFormat, { DEFAULT_PAGE_SIZE } from "../libs/utils/orderFormat.js";
+import orderFormat from "../libs/utils/orderFormat.js";
+import { DEFAULT_PAGE_SIZE } from "../libs/utils/pagination.js";
 import AddressService from "../models/Address.service.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 import LikeService from "../models/Like.service.js";

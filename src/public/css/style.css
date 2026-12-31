@@ -1,17 +1,65 @@
 /* ============================================
    UNDERDOGS ADMIN — Global Styles
-   Athletic Mode with Vanta.js Animated Globe
+   Two themes (data-theme on <html>) with an animated globe behind every page
    ============================================ */
 
+/* Every color has a name by meaning and a value per theme. Views and scripts use only these
+   names, never a fixed color. All texts have a contrast of 4.5:1 or more on their background */
 :root {
-  --bg-base: #17171b;
-  --bg-slate: #1c1c21;
-  --bg-zinc: #26262c;
-  --accent: #ff3355;
+  color-scheme: dark;
+
+  --page: #17171b;
+  --bar: rgba(23, 23, 27, 0.88); /* menu and footer */
+  --card: rgba(38, 38, 44, 0.88);
+  --input: #1b1b20;
+  --line: rgba(255, 255, 255, 0.12);
+  --fill: rgba(255, 255, 255, 0.05); /* soft boxes, photo placeholders */
+  --fill-strong: rgba(255, 255, 255, 0.1);
+  --row-hover: rgba(255, 255, 255, 0.03);
+  --row-selected: rgba(255, 255, 255, 0.07);
+
+  --text: #f5f6f7;
+  --text-soft: #adadb8;
+  --accent: #ff3355; /* lines and decoration */
+  --accent-text: #ff7088;
   --accent-glow: rgba(255, 51, 85, 0.35);
-  --text-white: #f5f6f7;
-  --text-muted: #9a9aa5;
-  --border-glass: rgba(255, 255, 255, 0.09);
+  --button: #e11d43;
+  --button-hover: #c8173a;
+  --button-text: #ffffff; /* white in both themes */
+
+  --success: #6ee7b7;
+  --success-fill: rgba(16, 185, 129, 0.15);
+  --error: #fca5a5;
+  --error-fill: rgba(239, 68, 68, 0.15);
+  --info: #93c5fd;
+  --info-fill: rgba(59, 130, 246, 0.15);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --page: #f4f5f7;
+  --bar: rgba(255, 255, 255, 0.88);
+  --card: rgba(255, 255, 255, 0.9);
+  --input: #ffffff;
+  --line: rgba(17, 24, 39, 0.16);
+  --fill: rgba(17, 24, 39, 0.05);
+  --fill-strong: rgba(17, 24, 39, 0.1);
+  --row-hover: rgba(17, 24, 39, 0.03);
+  --row-selected: rgba(17, 24, 39, 0.07);
+
+  --text: #17171b;
+  --text-soft: #50545f;
+  --accent: #e11d43;
+  --accent-text: #be1236;
+  --accent-glow: rgba(225, 29, 67, 0.25);
+
+  --success: #046c4e;
+  --success-fill: rgba(16, 185, 129, 0.14);
+  --error: #b91c1c;
+  --error-fill: rgba(239, 68, 68, 0.1);
+  --info: #1d4ed8;
+  --info-fill: rgba(59, 130, 246, 0.12);
 }
 
 /* ---------- Base Resets & Typography ---------- */
@@ -22,8 +70,8 @@
 }
 
 body {
-  background-color: var(--bg-base);
-  color: var(--text-white);
+  background-color: var(--page);
+  color: var(--text);
   font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   overflow-x: hidden;
@@ -32,9 +80,10 @@ body {
 /* ---------- Custom Scrollbar ---------- */
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-base);
+  background: var(--page);
 }
 ::-webkit-scrollbar-thumb {
   background: var(--accent);
@@ -58,12 +107,84 @@ body {
   height: 100% !important;
 }
 
-/* ---------- Glassmorphic Cards ---------- */
-.glass-card {
-  background: rgba(38, 38, 44, 0.55);
+/* ---------- Menu and Footer ---------- */
+.page-bar {
+  background: var(--bar);
+  border-color: var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-glass);
+}
+
+/* The two texts of the theme button */
+.for-dark,
+[data-theme="light"] .for-light {
+  display: inline-flex;
+}
+.for-light,
+[data-theme="light"] .for-dark {
+  display: none;
+}
+
+/* ---------- Inputs and Buttons ---------- */
+.field {
+  background-color: var(--input);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.field::placeholder {
+  color: var(--text-soft);
+}
+.field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.btn-main {
+  background-color: var(--button);
+  color: var(--button-text);
+}
+.btn-main:hover {
+  background-color: var(--button-hover);
+}
+
+.btn-soft {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.btn-soft:hover {
+  border-color: var(--accent);
+}
+
+/* ---------- Banners and Status Labels ---------- */
+.tone-success {
+  background-color: var(--success-fill);
+  border-color: var(--success);
+  color: var(--success);
+}
+.tone-error {
+  background-color: var(--error-fill);
+  border-color: var(--error);
+  color: var(--error);
+}
+.tone-info {
+  background-color: var(--info-fill);
+  border-color: var(--info);
+  color: var(--info);
+}
+.tone-neutral {
+  background-color: var(--fill-strong);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+/* ---------- Glassmorphic Cards ---------- */
+.glass-card {
+  background: var(--card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
   border-radius: 12px;
   transition:
     transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
@@ -74,32 +195,7 @@ body {
 .glass-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 28px -10px var(--accent-glow);
-  border-color: rgba(255, 51, 85, 0.4);
-}
-
-/* ---------- Live Status Pulse Indicator ---------- */
-.status-live::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  margin-right: 6px;
-  box-shadow: 0 0 6px var(--accent);
-  animation: pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--accent-glow);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(255, 51, 85, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 51, 85, 0);
-  }
+  border-color: var(--accent);
 }
 
 /* ---------- Fade In Animation ---------- */
