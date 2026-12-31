@@ -72,22 +72,11 @@ const accessorySchema = new Schema<Accessory>(
       default: DEFAULT_GENDER[ProductType.ACCESSORY],
       required: true,
     },
-    accessoryVariants: {
-      type: [accessoryVariantSchema],
-      required: true,
-      default: [],
-    },
     accessoryDescription: {
       type: String,
       required: true,
     },
-    accessoryImages: {
-      type: [String],
-      required: true,
-      default: [],
-    },
-    //* Orders use only these colors and their stock. accessoryImages and accessoryVariants above
-    //* stay until the storefront reads the colors; their stock is not updated anymore
+    //* All photos, sizes and stock of the product
     accessoryColors: {
       type: [accessoryColorSchema],
       default: [],

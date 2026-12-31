@@ -15,11 +15,9 @@ export interface Accessory {
   accessoryPrice: number;
   accessoryDiscount?: number; // 0-90 %, missing on old products
   accessoryCategory: AccessoryCategory;
-  accessoryGender: ProductGender; // missing on old products until gender:set ran
-  accessoryVariants: AccessoryVariant[];
+  accessoryGender: ProductGender;
   accessoryDescription: string;
-  accessoryImages: string[];
-  accessoryColors?: ColorEntry<AccessoryVariant>[]; // new format, missing on old products
+  accessoryColors?: ColorEntry<AccessoryVariant>[]; // photos, sizes and stock per color
   accessorySoldNum: number;
   createdAt: Date;
   updatedAt: Date;

@@ -3,7 +3,7 @@ import { ScriptStop } from "./output.js";
 
 //!----- connect -----//
 //* Without autoCreate and autoIndex Mongoose would create missing collections and
-//* indexes on connecting, so even "list" would write
+//* indexes on connecting, so even a preview would write
 export const connect = async (): Promise<void> => {
   const url = process.env.MONGO_URL;
   if (!url) throw new ScriptStop(["MONGO_URL is missing in .env"]);

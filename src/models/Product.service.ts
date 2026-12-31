@@ -113,26 +113,41 @@ class ProductService {
       collabs.map(async (collab) => {
         if (collab.collabImage) return collab;
 
-        const [cloth, accessory] = await Promise.all([
-          this.clothModel
-            .findOne({ collabId: collab._id, clothStatus: ClothStatus.ACTIVE })
-            .select("clothImages")
-            .lean()
-            .exec(),
-          this.accessoryModel
-            .findOne({
-              collabId: collab._id,
-              accessoryStatus: AccessoryStatus.ACTIVE,
-            })
-            .select("accessoryImages")
-            .lean()
-            .exec(),
-        ]);
-
-        const fallbackImage =
-          cloth?.clothImages?.[0] ?? accessory?.accessoryImages?.[0];
-        return { ...collab, collabImage: fallbackImage };
+        return { ...collab, collabImage: await this.findCollabPhoto(collab._id) };
       }),
+    );
+  }
+
+  //!----- findCollabPhoto -----//
+  //* First photo of the first color of the oldest ACTIVE product that has one, clothes before accessories
+  private async findCollabPhoto(
+    collabId: Collab["_id"],
+  ): Promise<string | undefined> {
+    const [cloth, accessory] = await Promise.all([
+      this.clothModel
+        .findOne({
+          collabId,
+          clothStatus: ClothStatus.ACTIVE,
+          "clothColors.0.images.0": { $exists: true },
+        })
+        .sort({ _id: 1 })
+        .select("clothColors")
+        .lean()
+        .exec(),
+      this.accessoryModel
+        .findOne({
+          collabId,
+          accessoryStatus: AccessoryStatus.ACTIVE,
+          "accessoryColors.0.images.0": { $exists: true },
+        })
+        .sort({ _id: 1 })
+        .select("accessoryColors")
+        .lean()
+        .exec(),
+    ]);
+    return (
+      cloth?.clothColors?.[0]?.images[0] ??
+      accessory?.accessoryColors?.[0]?.images[0]
     );
   }
 

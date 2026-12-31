@@ -136,22 +136,18 @@ class ProductSaveService {
   }
 
   //!----- toFields -----//
-  //* Only these fields are ever written. The old images and variants are a copy of the first color,
-  //* because the storefront still reads them
+  //* Only these fields are ever written
   private toFields(
     prefix: string,
     input: ProductSaveInput,
     colors: ColorEntry<SizeStock>[],
   ): T {
-    const [{ images, variants }] = colors;
     return {
       [`${prefix}Name`]: input.name,
       [`${prefix}Price`]: input.price,
       [`${prefix}Category`]: input.category,
       [`${prefix}Description`]: input.description,
       [`${prefix}Colors`]: colors,
-      [`${prefix}Images`]: images,
-      [`${prefix}Variants`]: variants,
       ...(input.discount !== undefined && {
         [`${prefix}Discount`]: input.discount,
       }),

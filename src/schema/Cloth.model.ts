@@ -72,22 +72,11 @@ const clothSchema = new Schema<Cloth>(
       default: DEFAULT_GENDER[ProductType.CLOTH],
       required: true,
     },
-    clothVariants: {
-      type: [clothVariantSchema],
-      required: true,
-      default: [],
-    },
     clothDescription: {
       type: String,
       required: true,
     },
-    clothImages: {
-      type: [String],
-      required: true,
-      default: [],
-    },
-    //* Orders use only these colors and their stock. clothImages and clothVariants above
-    //* stay until the storefront reads the colors; their stock is not updated anymore
+    //* All photos, sizes and stock of the product
     clothColors: {
       type: [clothColorSchema],
       default: [],

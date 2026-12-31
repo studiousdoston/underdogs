@@ -61,7 +61,7 @@ const restoreProducts = async (
 ): Promise<string[]> => {
   if (!folder)
     throw new ScriptStop([
-      "Which backup? npm run colors:restore -- backups/<folder>",
+      "Which backup? npm run products:restore -- backups/<folder>",
     ]);
 
   const backup = readBackup(folder);

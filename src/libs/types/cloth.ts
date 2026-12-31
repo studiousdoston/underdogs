@@ -11,11 +11,9 @@ export interface Cloth {
   clothPrice: number;
   clothDiscount?: number; // 0-90 %, missing on old products
   clothCategory: ClothCategory;
-  clothGender: ProductGender; // missing on old products until gender:set ran
-  clothVariants: ClothVariant[]; // [{size: enum, stock: int}]
+  clothGender: ProductGender;
   clothDescription: string;
-  clothImages: string[];
-  clothColors?: ColorEntry<ClothVariant>[]; // new format, missing on old products
+  clothColors?: ColorEntry<ClothVariant>[]; // photos, sizes and stock per color
   clothSoldNum: number;
   createdAt: Date;
   updatedAt: Date;

@@ -19,9 +19,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   (interfaces: `X`, `XInput`, `XUpdateInput`, `SessionRequest`), `utils/` (uploader, mongoose-error handler, accessory size validator, member rules).
 - `views/` — EJS admin pages + `includes/header|footer`. `public/` — static css/js per page (e.g. `js/orders.js`).
 - `uploads/` — multer output (`uploads/clothes`, `uploads/accessories`), served at `/uploads`.
-- `scripts/fix-image-paths.ts` — one-off DB migration that normalizes stored image paths.
-- `scripts/product-colors.ts` + `scripts/product-colors/` — moves products to the color format (see "Product colors").
-- `scripts/product-gender.ts` — sets who a product is for on old products (see "Who a product is for").
+- `scripts/products.ts` + `scripts/products/` — `clean` and `restore` for the products in the database (see "Product scripts").
 - `scripts/shared/` — parts of all product scripts: `run.ts` (options, summary, errors), `database.ts`, `products.ts` (both types with their
   field names), `plan.ts` (`previewOrWrite`: preview, backup, one transaction), `backup.ts`, `output.ts`. A new script uses them, never a copy.
 
@@ -45,32 +43,30 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - SSR: `res.render("view", data)`, or `res.send('<script>alert(...); window.location.replace(...)</script>')` after form posts.
 - SPA/AJAX: `res.status(HttpCode.OK).json({ data: result })` (lists with paging return `{ data, total }`).
 
-## Product colors (in progress)
-- New format: `clothColors` / `accessoryColors`, a list of `{ color, images, variants: [{ size, stock }] }` (`ColorEntry`, enum `ProductColor`).
-  Price and discount stay on the product. Default `[]`; products that were not moved don't have the field in the database.
+## Product colors
+- `clothColors` / `accessoryColors`: a list of `{ color, images, variants: [{ size, stock }] }` (`ColorEntry`, enum `ProductColor`). It is the only place
+  with photos, sizes and stock. Price and discount stay on the product. Default `[]`.
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
-- Orders and the admin stock column use only the colors. The old fields (`clothImages`, `clothVariants`, `accessoryImages`, `accessoryVariants`)
-  stay only because the storefront shows them. Saving a product with its colors copies the first color into them,
-  but orders don't change them, so their stock is not reliable: never use it.
-  They are removed at the end, after step 5 (storefront).
-- A product without colors can't be ordered (400). The product page opens it without color boxes; its old photos can't be reused there.
-- Script (needs `.env`; prints the database name first and a summary at the end). `move` and `restore` only print without `-- --write`:
-  - `npm run colors:list`: only reads. Writes `src/scripts/product-colors.json`; the colors are filled in there by hand and are never lost.
-  - `npm run colors:move`: one color per product with a copy of its old images and variants. Stops if a color is missing or wrong.
-    Skips products with colors.
-  - `npm run colors:restore -- backups/<folder>`: puts back only the products in the backup (whole products, so also their old stock);
-    all others stay and are listed. Refuses a backup of another database.
-- With `--write` each one first saves a backup to `backups/` (not in git), then writes everything in one transaction.
-- **Never restore a backup from before the switch** (the `move` backup): it would remove the colors with their current stock,
-  and those products couldn't be ordered. `sync-stock` was deleted after the switch, because it would overwrite the real stock; don't bring it back.
+- A product without colors can't be ordered (400). The product page opens it without color boxes.
+- `/product/collections`: a collab without its own image gets the first photo of the first color of its oldest active product that has one,
+  clothes before accessories (`findCollabPhoto`). A product without a photo there is skipped.
+
+## Product scripts
+- They need `.env`, print the database name first and a summary at the end, and only print without `-- --write`.
+  With it: first a backup to `backups/` (not in git), then everything in one transaction.
+- `npm run products:clean`: removes the fields from before the colors (`OLD_FIELDS` in `clean.ts`, the only place that names them).
+  Stops and lists the products if any product has no colors. Safe to run twice.
+- `npm run products:restore -- backups/<folder>`: puts back only the products in the backup (whole products, so also their old stock);
+  all others stay and are listed. Refuses a backup of another database. Only before new orders or stock changes.
+- Backups from before `products:clean` (`move`, `gender`, `clean`) have products in the old format, with the old fields.
+  After restoring one, run `products:clean` again. The `gender` backup also has no "For" field: saving a product on its page sets it.
+- **Never restore the `move` backup**: almost all of its products have no colors, so the colors with their current stock would be lost
+  and those products couldn't be ordered.
 
 ## Who a product is for
 - `clothGender` / `accessoryGender`: enum `ProductGender` (MEN, WOMEN, UNISEX). `DEFAULT_GENDER` in `product.enum.ts` is the only place with the
-  defaults: clothes MEN, accessories UNISEX. The schemas, the product page and the script use it.
-- The storefront API returns the field but doesn't filter by it yet. Answers with `lean()` have no default: an old product has no field there
-  until `gender:set` ran.
-- `npm run gender:set` sets the default only on products without the field; it only prints without `-- --write`. With it: backup, then one transaction.
-- `colors:restore` can also put back a gender backup, but always whole products with their old stock: only before new orders or stock changes.
+  defaults: clothes MEN, accessories UNISEX. The schemas, the product page and the admin list use it.
+- The storefront API returns the field but doesn't filter by it yet.
 
 ## Saving a product with its colors (admin)
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
@@ -260,7 +256,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## 7. Commands
 - `npm run start:dev` — `tsx watch --env-file=.env src/server.ts` (needs `.env` with PORT, MONGO_URL, SESSION_SECRET).
 - `npx tsc --noEmit` — type-check (currently passes). `npm run build` — compile to `dist/`.
-- `npm run colors:list|move|restore`, `npm run gender:set` — product scripts. They use the real database of `.env`: the user runs them,
+- `npm run products:clean|restore` — product scripts. They use the real database of `.env`: the user runs them,
   never run them there yourself.
 - `npm start` uses `ts-node`, which is **not installed** (not in package.json). No tests exist.
 

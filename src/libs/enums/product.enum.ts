@@ -24,7 +24,7 @@ export enum ProductGender {
   UNISEX = "UNISEX",
 }
 
-//* For new products, and for old ones in the script gender:set
+//* For new products, and in the admin lists for a product without the field
 export const DEFAULT_GENDER: Record<ProductType, ProductGender> = {
   [ProductType.CLOTH]: ProductGender.MEN,
   [ProductType.ACCESSORY]: ProductGender.UNISEX,

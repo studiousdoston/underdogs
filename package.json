@@ -7,10 +7,8 @@
     "start": "ts-node src/server.ts",
     "start:dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
-    "colors:list": "tsx --env-file=.env src/scripts/product-colors.ts list",
-    "colors:move": "tsx --env-file=.env src/scripts/product-colors.ts move",
-    "colors:restore": "tsx --env-file=.env src/scripts/product-colors.ts restore",
-    "gender:set": "tsx --env-file=.env src/scripts/product-gender.ts set",
+    "products:clean": "tsx --env-file=.env src/scripts/products.ts clean",
+    "products:restore": "tsx --env-file=.env src/scripts/products.ts restore",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
