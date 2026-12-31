@@ -1,0 +1,7 @@
+<%# Status dropdown in a row, with status-select.js. data-prev: the saved status, it comes back after a no or an error.
+    Locals: id, name, status, choices %>
+<select class="status-select px-3 py-2 rounded-md text-xs font-semibold field cursor-pointer" autocomplete="off" aria-label="Status of <%= name %>" data-id="<%= id %>" data-name="<%= name %>" data-prev="<%= status %>">
+  <% choices.forEach(function(choice) { %>
+    <option value="<%= choice.value %>" <%= choice.value === status ? "selected" : "" %>><%= choice.name %></option>
+  <% }) %>
+</select>

@@ -13,7 +13,7 @@ import {
   SORT_PRICE_FIELD,
   sortStage,
 } from "../libs/utils/catalogQuery.js";
-import { countPages, DEFAULT_PAGE_SIZE } from "../libs/utils/pagination.js";
+import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
 import {
   LIKES_SORT,
   NO_COLLAB,
@@ -21,6 +21,7 @@ import {
   STOCK_SORT,
 } from "../libs/utils/productList.js";
 import { ProductSource } from "../libs/utils/productSources.js";
+import { containsText } from "../libs/utils/searchText.js";
 import LikeModel from "../schema/Likes.model.js";
 
 type Filter = Record<string, unknown>;
@@ -41,8 +42,7 @@ class AdminProductService {
   ): Promise<ProductListPage> {
     const filter = this.toFilter(source, query);
     const total = await source.model.countDocuments(filter).exec();
-    const totalPages = countPages(total, DEFAULT_PAGE_SIZE);
-    const page = Math.min(query.page, totalPages);
+    const { page, totalPages } = findPage(total, query.page);
 
     const rows = await source.model
       .aggregate<ProductRow>([
@@ -64,10 +64,7 @@ class AdminProductService {
   ): Filter {
     const filter: Filter = {};
     if (query.search)
-      filter[`${prefix}Name`] = {
-        $regex: this.escapeRegex(query.search),
-        $options: "i",
-      };
+      filter[`${prefix}Name`] = containsText(query.search);
     if (query.category) filter[`${prefix}Category`] = query.category;
     if (query.status) filter[`${prefix}Status`] = query.status;
     if (query.collab)
@@ -84,12 +81,6 @@ class AdminProductService {
       filter[`${prefix}Discount`] =
         query.discount === ON_SALE ? { $gt: 0 } : { $not: { $gt: 0 } };
     return filter;
-  }
-
-  //!----- escapeRegex -----//
-  //* The search is normal text, never a pattern
-  private escapeRegex(text: string): string {
-    return text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
   }
 
   //!----- numbersStage -----//

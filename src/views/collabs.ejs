@@ -1,3 +1,8 @@
+<%# The list of collabs. Locals: rows, total, page, totalPages (CollabService.getCollabs), query, filters, isFiltered, maxSearch, links, format %>
+<%
+  const headClass = "px-4 py-3.5 font-bold";
+  const cellClass = "px-4 py-3";
+%>
 <%- include('includes/header') %>
 
 <%- include('includes/menu', { current: "collabs" }) %>
@@ -5,72 +10,20 @@
   <!-- MAIN -->
   <main class="flex-1 px-6 py-10 max-w-6xl mx-auto w-full">
 
-    <div class="mb-8 flex items-center justify-between">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Collabs</h1>
-      <button
-        type="button"
-        id="toggle-add-collab"
-        class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-      >
-        + New Collab
-      </button>
+      <button type="button" id="toggle-add-collab" aria-expanded="false" aria-controls="add-collab-section" class="btn-main px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50">+ New collab</button>
     </div>
 
     <!-- FEEDBACK BANNER -->
     <%- include('includes/status-banner') %>
 
-    <!-- ================= LIST ================= -->
-    <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl mb-12" style="border: 1px solid var(--line);">
-      <table class="w-full text-sm text-left">
-        <thead>
-          <tr class="text-[10px] uppercase tracking-wider text-[var(--text-soft)] border-b" style="border-color: var(--line);">
-            <th class="px-5 py-3.5 font-bold">Collab Name</th>
-            <th class="px-5 py-3.5 font-bold">Slug</th>
-            <th class="px-5 py-3.5 font-bold">Description</th>
-            <th class="px-5 py-3.5 font-bold text-right">Created At</th>
-            <th class="px-5 py-3.5 font-bold text-right">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% if (collabs && collabs.length > 0) { %>
-            <% collabs.forEach(function(collab) { %>
-              <tr class="border-b hover:bg-[var(--row-hover)] transition-colors" style="border-color: var(--line);">
-                <td class="px-5 py-3.5 font-semibold text-[var(--text)]"><%= collab.collabName %></td>
-                <td class="px-5 py-3.5 text-[var(--text-soft)] font-mono text-xs"><%= collab.collabSlug %></td>
-                <td class="px-5 py-3.5 text-[var(--text-soft)] min-w-[12rem]"><%= collab.collabDesc || '-' %></td>
-                <td class="px-5 py-3.5 text-right text-[var(--text-soft)] text-xs">
-                  <%= new Date(collab.createdAt).toLocaleDateString() %>
-                </td>
-                <td class="px-5 py-3.5 text-right">
-                  <select
-                    class="status-select px-3 py-2 rounded-md text-[10px] font-bold uppercase tracking-wider field cursor-pointer"
-                    data-id="<%= collab._id %>"
-                    data-prev="<%= collab.isActive %>"
-                  >
-                    <option value="true" <%= collab.isActive ? "selected" : "" %>>ACTIVE</option>
-                    <option value="false" <%= !collab.isActive ? "selected" : "" %>>INACTIVE</option>
-                  </select>
-                </td>
-              </tr>
-            <% }); %>
-          <% } else { %>
-            <tr>
-              <td colspan="5" class="px-5 py-10 text-center text-[var(--text-soft)] text-sm">
-                No Collabs yet — add one above.
-              </td>
-            </tr>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- ================= ADD NEW COLLAB (hidden until toggled) ================= -->
-    <div id="add-collab-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full hidden" style="border: 1px solid var(--line);">
+    <!-- ================= ADD NEW COLLAB (opened by "+ New collab")  ================= -->
+    <div id="add-collab-section" class="glass-card rounded-2xl p-8 shadow-2xl w-full mb-8 hidden">
       <h2 class="text-xl font-black uppercase tracking-widest text-[var(--text)] mb-6">Add New Collab</h2>
       <form
         id="add-collab-form"
-        action="/admin/collab/create"
-        method="POST"
+        autocomplete="off"
         class="flex flex-col gap-5"
       >
         <!-- NAME + SLUG -->
@@ -101,8 +54,8 @@
             id="isActive" name="isActive" required
             class="w-full px-4 py-3 rounded-lg field transition-all text-sm cursor-pointer"
           >
-            <option value="true" selected>ACTIVE</option>
-            <option value="false">INACTIVE</option>
+            <option value="ACTIVE" selected>Active</option>
+            <option value="INACTIVE">Inactive</option>
           </select>
         </div>
 
@@ -120,25 +73,66 @@
           <button
             type="button"
             id="cancel-add-collab"
-            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider btn-soft transition-all cursor-pointer"
+            class="flex-1 py-3.5 rounded-lg text-sm font-bold uppercase tracking-wider btn-soft transition-all cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="btn-main flex-1 py-3.5 rounded-lg text-base font-bold transition-all active:scale-[0.99] shadow-lg cursor-pointer"
+            class="disabled:opacity-50 btn-main flex-1 py-3.5 rounded-lg text-base font-bold transition-all active:scale-[0.99] shadow-lg cursor-pointer"
           >
             Create Collab
           </button>
         </div>
       </form>
     </div>
+
+    <%- include('includes/list-filters', { searchLabel: "Search by name", query, maxSearch, filters }) %>
+    <%- include('includes/list-count', { total, one: "collab", many: "collabs", isFiltered, clearedUrl: links.cleared }) %>
+
+    <% if (rows.length === 0) { %>
+      <%- include('includes/list-empty', { text: isFiltered ? "No collabs found. Try another search or clear the filters." : "No collabs yet." }) %>
+    <% } else { %>
+      <!-- ================= LIST ================= -->
+      <div class="glass-card rounded-2xl overflow-x-auto shadow-2xl">
+        <table class="w-full text-sm text-left">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wider text-[var(--text-soft)] border-b border-[var(--line)]">
+              <th class="<%= headClass %>">Collab name</th>
+              <th class="<%= headClass %>">Slug</th>
+              <th class="<%= headClass %>">Description</th>
+              <th class="<%= headClass %>">Created at</th>
+              <th class="<%= headClass %> text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function(row) { %>
+              <tr class="collab-row border-b border-[var(--line)] hover:bg-[var(--row-hover)] transition-colors">
+                <td class="<%= cellClass %> font-semibold text-[var(--text)] min-w-[8rem] [overflow-wrap:anywhere]"><%= row.collabName %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)] font-mono text-xs min-w-[8rem] [overflow-wrap:anywhere]"><%= row.collabSlug %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)] min-w-[12rem] [overflow-wrap:anywhere]"><%= row.collabDesc || "-" %></td>
+                <td class="<%= cellClass %> text-[var(--text-soft)] whitespace-nowrap"><%= format.formatDate(row.createdAt) %></td>
+                <td class="<%= cellClass %> text-right"><%- include('includes/status-select', { id: row._id, name: row.collabName, status: row.isActive ? "ACTIVE" : "INACTIVE", choices: filters[0].choices }) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ================= PAGING ================= -->
+      <%- include('includes/pagination', {
+        page,
+        totalPages,
+        previousUrl: links.page(page - 1),
+        nextUrl: links.page(page + 1),
+      }) %>
+    <% } %>
   </main>
 
   <%- include('includes/footer') %>
-
-  <!-- COLLABS FRONTEND SCRIPT -->
-  <script type="text/javascript" src="/js/collabs.js"></script>
+  <script src="/js/list-filters.js"></script>
+  <script src="/js/status-select.js"></script>
+  <script src="/js/collabs.js"></script>
 
 </body>
 </html>

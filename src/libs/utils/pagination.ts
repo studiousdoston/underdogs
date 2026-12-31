@@ -29,3 +29,13 @@ export const readPaging = (query: T): Paging => ({
 //* At least 1, so an empty list still shows "Page 1 of 1"
 export const countPages = (total: number, limit: number): number =>
   Math.max(1, Math.ceil(total / limit));
+
+//!----- findPage -----//
+//* The page to show: the last one if the asked page doesn't exist
+export const findPage = (
+  total: number,
+  askedPage: number,
+): { page: number; totalPages: number } => {
+  const totalPages = countPages(total, DEFAULT_PAGE_SIZE);
+  return { page: Math.min(askedPage, totalPages), totalPages };
+};

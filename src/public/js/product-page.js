@@ -11,8 +11,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let hasChanges = false;
   let lastStatus = "ACTIVE"; // shown again if the question for DELETED is answered with no
 
+  // Save is off only after "No answer from the server": that message stays, it is the only explanation
   function markChanged() {
     hasChanges = true;
+    if (!saveButton.disabled) hideBanner();
   }
 
   // These may end without a change (a question answered with no, a refused photo), so they call markChanged themselves

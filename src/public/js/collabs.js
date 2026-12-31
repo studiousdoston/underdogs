@@ -1,68 +1,79 @@
+// Collabs list: the form for a new collab and the status dropdowns. Needs status-select.js
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Form Toggle Logic
-  const toggleBtn = document.getElementById("toggle-add-collab");
-  const cancelBtn = document.getElementById("cancel-add-collab");
-  const addSection = document.getElementById("add-collab-section");
+  const section = document.getElementById("add-collab-section");
+  const form = document.getElementById("add-collab-form");
+  const toggleButton = document.getElementById("toggle-add-collab");
+  const cancelButton = document.getElementById("cancel-add-collab");
+  const submitButton = form.querySelector("[type=submit]");
+  const { collabName, collabSlug, collabDesc, isActive } = form.elements;
+  let isOwnSlug = false;
 
-  if (toggleBtn && addSection) {
-    toggleBtn.addEventListener("click", () => {
-      addSection.classList.toggle("hidden");
-      if (!addSection.classList.contains("hidden")) {
-        addSection.scrollIntoView({ behavior: "smooth" });
-      }
-    });
+  // 1. Open and close the form. Cancel also empties it, the button above keeps the text
+  function showForm(isOpen) {
+    hideBanner();
+    section.classList.toggle("hidden", !isOpen);
+    toggleButton.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) collabName.focus();
+  }
+  toggleButton.addEventListener("click", () => showForm(section.classList.contains("hidden")));
+  cancelButton.addEventListener("click", () => {
+    form.reset();
+    isOwnSlug = false;
+    showForm(false);
+  });
+  form.addEventListener("input", hideBanner);
+
+  // 2. The slug follows the name until the admin writes an own one. Same rule as collabSlug.ts
+  function toSlug(name) {
+    return name
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/(^-|-$)+/g, "");
+  }
+  collabSlug.addEventListener("input", () => {
+    isOwnSlug = collabSlug.value.trim() !== "";
+  });
+  collabName.addEventListener("input", () => {
+    if (!isOwnSlug) collabSlug.value = toSlug(collabName.value);
+  });
+
+  // 3. The buttons are off while creating, so an error can't appear after the form was closed
+  function setCreating(isCreating) {
+    [submitButton, cancelButton, toggleButton].forEach((button) => (button.disabled = isCreating));
   }
 
-  if (cancelBtn && addSection) {
-    cancelBtn.addEventListener("click", () => {
-      addSection.classList.add("hidden");
-    });
+  // 4. Create. After an error everything that was typed stays; a new collab is the first one in the list
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      await postJson("/admin/collab/create", {
+        collabName: collabName.value,
+        collabSlug: collabSlug.value,
+        collabDesc: collabDesc.value,
+        isActive: isActive.value === "ACTIVE",
+      });
+      window.location.assign("/admin/collab/all?created");
+    } catch (err) {
+      console.error(err);
+      showBanner(err.message || "The collab could not be created. Try again.", true, { stays: true });
+      setCreating(false);
+    }
+  });
+
+  // 5. "?created" is there once, a refresh doesn't show the message again
+  if (new URLSearchParams(window.location.search).has("created")) {
+    history.replaceState(null, "", window.location.pathname);
+    showBanner("The collab was created.", false);
   }
 
-  // 2. Auto-slugify Collab Name
-  const nameInput = document.getElementById("collabName");
-  const slugInput = document.getElementById("collabSlug");
-  let userManuallyEditedSlug = false;
-
-  if (slugInput) {
-    slugInput.addEventListener("input", () => {
-      userManuallyEditedSlug = slugInput.value.trim() !== "";
-    });
-  }
-
-  if (nameInput && slugInput) {
-    nameInput.addEventListener("input", (e) => {
-      if (!userManuallyEditedSlug) {
-        const slug = e.target.value
-          .toLowerCase()
-          .trim()
-          .replace(/[^a-z0-9\s-]/g, "") // Remove non-alphanumeric chars except spaces and hyphens
-          .replace(/\s+/g, "-") // Replace spaces with -
-          .replace(/-+/g, "-"); // Collapse consecutive hyphens
-
-        slugInput.value = slug;
-      }
-    });
-  }
-
-  // 3. Status Select Change Handler (AJAX)
-  const statusSelects = document.querySelectorAll(".status-select");
-
-  statusSelects.forEach((select) => {
-    select.addEventListener("change", async () => {
-      const collabId = select.getAttribute("data-id");
-      const isActiveValue = select.value === "true";
-      const prevValue = select.getAttribute("data-prev");
-
-      try {
-        await postJson(`/admin/collab/${collabId}`, { isActive: isActiveValue });
-        select.setAttribute("data-prev", String(isActiveValue));
-        showBanner("Collab status updated successfully!", false);
-      } catch (err) {
-        console.error(err);
-        select.value = prevValue; // Revert select to original value
-        showBanner(err.message || "Something went wrong updating status.", true);
-      }
-    });
+  // 6. Status
+  setUpStatusSelects({
+    ask: ({ value, dataset }) =>
+      value !== "INACTIVE" ||
+      confirmRemoval(`the collab "${dataset.name}" from the shop`, {
+        note: "Customers no longer see it in the collections and can't open its page. Its products stay on sale.",
+      }),
+    save: ({ value, dataset }) => postJson(`/admin/collab/${dataset.id}`, { isActive: value === "ACTIVE" }),
   });
 });

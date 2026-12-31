@@ -1,78 +1,15 @@
 import type { Request, Response } from "express";
-import Errors, { HttpCode, Message } from "../libs/Errors.js";
+import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
-import { SessionRequest } from "../libs/types/member.js";
 import ProductService from "../models/Product.service.js";
-import { CollabInput } from "../libs/types/collab.js";
 import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
 import { ClothCategory } from "../libs/enums/cloth.enum.js";
-import { toCollabSlug } from "../libs/utils/collabSlug.js";
+import { readSearch } from "../libs/utils/searchText.js";
 
 const productService = new ProductService();
 
 const productController: T = {
-  //* ------- SSR --------
-
-  //* COLLABS
-  //!----- getAllCollabs -----//
-  getAllCollabs: async (req: Request, res: Response) => {
-    try {
-      console.log("getAllCollabs");
-      const data = await productService.getAllCollabs();
-      res.render("collabs", { collabs: data });
-    } catch (err) {
-      console.log("ERROR: getAllCollabs", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-
-  //!----- createNewCollab -----//
-  createNewCollab: async (req: SessionRequest, res: Response) => {
-    try {
-      console.log("createNewCollab");
-      console.log("BODY:", req.body);
-
-      const collabName = req.body.collabName;
-      // Auto-generate slug if not provided by form
-      const collabSlug = req.body.collabSlug || toCollabSlug(collabName);
-
-      const data: CollabInput = {
-        collabName,
-        collabSlug,
-        collabDesc: req.body.collabDesc,
-        isActive: req.body.isActive === "true" || req.body.isActive === true,
-      };
-
-      await productService.createNewCollab(data);
-      res.send(
-        `<script> alert("Successfully created collab!"); window.location.replace('/admin/collab/all') </script>`,
-      );
-    } catch (err) {
-      console.log("ERROR: createNewCollab", err);
-      const message =
-        err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG;
-      res.send(
-        `<script> alert("${message}"); window.location.replace('/admin/collab/all') </script>`,
-      );
-    }
-  },
-
-  //!----- updateChosenCollab -----//
-  updateChosenCollab: async (req: Request, res: Response) => {
-    try {
-      console.log("updateChosenCollab");
-      const id = req.params.id as string;
-      const result = await productService.updateChosenCollab(id, req.body);
-      res.status(HttpCode.OK).json({ data: result });
-    } catch (err) {
-      console.log("ERROR: updateChosenCollab", err);
-      if (err instanceof Errors) res.status(err.code).json(err);
-      else res.status(Errors.standard.code).json(Errors.standard);
-    }
-  },
-
   //* ------- SPA --------
 
   //* Home Page
@@ -134,10 +71,10 @@ const productController: T = {
   //!----- searchProducts -----//
   searchProducts: async (req: Request, res: Response) => {
     try {
-      const query = (req.query.q as string) ?? "";
+      const query = readSearch(req.query.q);
       const limit = Number(req.query.limit) || 6;
 
-      if (!query.trim()) {
+      if (!query) {
         res.status(HttpCode.OK).json({ data: [] });
         return;
       }

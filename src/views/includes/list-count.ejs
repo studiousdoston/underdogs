@@ -1,0 +1,7 @@
+<%# "12 products" and "Clear filters". Locals: total, one, many (the names), isFiltered, clearedUrl %>
+<div class="flex items-center gap-4 mb-3 text-sm text-[var(--text)]">
+  <span id="list-count"><%= total %> <%= total === 1 ? one : many %></span>
+  <% if (isFiltered) { %>
+    <a href="<%= clearedUrl %>" class="text-[var(--accent-text)] hover:underline underline-offset-4">Clear filters</a>
+  <% } %>
+</div>

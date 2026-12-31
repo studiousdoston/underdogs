@@ -81,7 +81,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - A color or size that isn't sent is removed. An existing photo path must already be in a color of this product.
 - Removed photos stay on the disk (old orders show them). Only the new files of a failed save are deleted.
 - `discount`, `status`, `gender` and the collab stay when they aren't sent; an empty `collabId` removes the collab. All other fields in the JSON are ignored.
-- `newCollabName` finds the collab without upper and lower case, or creates it (active) in the same transaction. A different name with the same slug: 400.
+- `newCollabName` creates an active collab in the same transaction. A name that exists (upper and lower case are the same) is a 400 and nothing
+  is saved: "There is already a collab called Marvel. Please choose it from the list." The existing collab is never used quietly.
 - `photoFile.ts` has the file logic for member and product photos; members can't upload AVIF.
 
 ## Product page (admin)
@@ -96,6 +97,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - The backend checks everything; the page shows its message and keeps what was typed.
 - `hasChanges` in `product-page.js` decides both the question before leaving and "Nothing to save." (no request). Something that can end without a
   change (a question answered with no, a refused photo) must call `markChanged` itself, see `MARKS_ITSELF`.
+- `markChanged` also hides the message, except while Save is off (no answer came). A message about a change must come after `markChanged`.
 - Chosen and dropped photos both go through `addFiles` in `product-photos.js`, so the same rules apply.
 - While saving, the fields and Save are off: a second request would add the stock twice. For the same reason Save stays off when no answer came
   (`err.noAnswer` of `request.js`), because the product may be saved.
@@ -118,7 +120,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - More includes: `status-banner` (for `showBanner`), `pagination` (`page`, `totalPages`, `previousUrl`, `nextUrl`; for any list).
 - Tables: the card around a table has `overflow-x-auto`, never `overflow-hidden`, and cells never use `truncate`: long text wraps, a narrow window scrolls.
 - Paging in controllers: `readPaging(req.query)` and `countPages` in `libs/utils/pagination.ts` (10 per page, at most 50).
-- Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`, with `{ stays: true }` until the next message), `request.js` (`postJson(url, body)`: returns the JSON
+- Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`, with `{ stays: true }` until the next message;
+  `hideBanner()`: a form calls it when something in it changes, so no old error stays), `request.js` (`postJson(url, body)`: returns the JSON
   answer or throws an Error with the text for the banner, "Please log in again." when the session has ended), `postForm(url, formData)`
   (the same with files), `confirm-removal.js`, `theme.js`, `globe.js`, `logout.js`.
 - Colors: only the variables of `public/css/style.css`, named by meaning, each with a dark and a light value. Never a fixed color in views, scripts or
@@ -133,14 +136,34 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `/admin/cloth/all` and `/admin/accessory/all`: one route (`/:type/all`, registered last), `adminProduct.controller.ts`, `products.ejs` and
   `AdminProductService.getProducts` for both types. Products in any status. Nothing is edited there, only on the product page.
 - Everything is in the address: `search`, `category`, `collab` (id or `none`), `for`, `discount` (`sale`, `none`), `status`, `sort`, `page`.
-  `libs/utils/productList.ts` reads it (`readListQuery`, unknown values are ignored) and builds every link. A page past the end redirects to the last one.
-- One aggregation does filters, sort and paging. The search is escaped text, never a pattern. `_id` is always the last sort key. The price sorts, newest and
+  `libs/utils/productList.ts` reads it (`readListQuery`) and has the product links; the rest is shared, see "Admin lists: shared parts".
+- One aggregation does filters, sort and paging. `_id` is always the last sort key. The price sorts, newest and
   most sold come from `catalogQuery.ts`, shared with the storefront.
 - Total stock is the sum of all colors and sizes; without colors 0 ("Sold out"). A product without the "For" field counts as `DEFAULT_GENDER`.
 - Likes are counted with a `$lookup`, for the shown products only, or for all when sorting by likes. The storefront API never sends like counts.
 - `?back=` on the product page is the query of the list the admin came from. It is read with `readBackQuery`, so it can only lead to a list.
 - `libs/utils/productSources.ts` has everything that differs between the types (model, field prefix, folder, names, rules).
 - Color dots: `color-dot dot-<color>` in `style.css`; a new `ProductColor` needs a class there. Always with the name for screen readers.
+
+## Admin lists: shared parts (products, users, collabs)
+- `libs/utils/adminList.ts`: reads the address (`readStatusListQuery` for a search and a status, `findChoice`), builds every link (`buildUrl`,
+  `toListLinks`, `buildUrlWithBack`, `parseBack`), `hasFilters`. Unknown values are ignored. `findPage` in `pagination.ts`: a page past the end
+  is the last one, and the controller redirects there.
+- `libs/utils/searchText.ts`: `readSearch` and `containsText`. A search is always normal text, never a pattern; also `/product/search` uses it.
+- Includes: `list-filters` (search and dropdowns, with `list-filters.js`; `sorts` is optional), `list-count` ("12 users", "Clear filters"),
+  `list-empty`, `pagination`, `status-select` (the status dropdown in a row, with `setUpStatusSelects` in `status-select.js`).
+- After a status change the row stays until the next load, also when it no longer fits the filter. The lists are sent with `no-store`.
+- Users (`MemberService.getUsers`): search in name, email and phone. The typed phone is changed with `normalizePhone` (`libs/utils/phone.ts`, also used
+  when a phone is saved), so "+82 10-..." finds "010...". Only the fields in `USER_ROW_FIELDS` are loaded, never the password.
+- `?back=` on the customer page works like on the product page.
+
+## Collabs (admin)
+- `adminCollab.controller.ts` and `Collab.service.ts` (list, create, status). `checkIsNew` is the only check of a new name
+  and slug; the product page uses it too and adds a hint to the message.
+- `POST /admin/collab/:id` saves only `isActive`, a real true or false; else 400. Unknown id 404. Other fields are ignored.
+- `POST /admin/collab/create` answers with JSON (201). A name that exists (upper and lower case are the same) or a used slug is a 400,
+  and the page keeps what was typed.
+- An inactive collab is not in `/product/collections` and its page there is a 404. Its products stay on sale: this is wanted.
 
 ## Addresses, countries and shipping settings
 - `libs/enums/country.enum.ts` is the only country list (`Country`, `COUNTRY_CODES`, `DEFAULT_COUNTRY` = KR); public `GET /settings/countries`.
@@ -180,7 +203,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Likes: only products on sale (`LikeService.getLikedProducts`), so the count can be lower than all saved likes.
 - `/admin/order/all?memberId=...` filters the list, the button counts and the paging; an invalid id is ignored. A valid id without
   a member shows "Orders of Deleted user". Build links with `ordersPageUrl` / `customerOrdersUrl` in `orderFormat.ts`, they keep the filter.
-- `public/js/member-status.js` has the status request for both `users.ejs` and `customer.js`.
+- `public/js/member-status.js` has the status question and request for both `users.ejs` and `customer.js`.
 
 ## Ending logins and deleting the account
 - `verifyMember` loads the member from the database on every request (`MemberService.verifyLogin`); `req.member` is always fresh and has no password.
@@ -264,8 +287,6 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
 - Order controllers re-check `req.session.member` even though `verifyMember` already ran.
 - Update failures use `HttpCode.NOT_MODIFIED` (304), which can't carry a JSON body.
-- The SSR list handler `getAllCollabs` returns JSON on error instead of rendering/redirecting.
-- `updateChosenCollab` passes the whole `req.body`.
 - Admin `processLogin` doesn't check `memberType` or `memberStatus` (only `verifyAdmin` checks type afterwards).
 - `Member.model.ts` uses `model()` with untyped `new Schema`; other schemas use `mongoose.model<T>` + `Schema<T>`.
 - `product.controller` imports `Product.service.js` twice (unused `ClothService`); unused `ExtendedRequest` imports; unused `AUTH_TIMER`,

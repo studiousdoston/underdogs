@@ -6,6 +6,8 @@ import {
   LoginResult,
   Member,
   MemberInput,
+  MemberListPage,
+  MemberRow,
   PasswordInput,
 } from "../libs/types/member.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
@@ -19,6 +21,10 @@ import {
   toValidNewPassword,
   toValidNick,
 } from "../libs/utils/memberRules.js";
+import { AdminListQuery } from "../libs/utils/adminList.js";
+import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
+import { normalizePhone } from "../libs/utils/phone.js";
+import { containsText, startsWithText } from "../libs/utils/searchText.js";
 
 //* Compared against when the email is unknown, so both cases take the same time
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
@@ -26,6 +32,12 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
 //* All the admin's customer page shows; the addresses come from AddressService
 const CUSTOMER_FIELDS =
   "memberNick memberEmail memberPhone memberImage memberStatus createdAt";
+
+//* All the admin's Users list shows
+const USER_ROW_FIELDS =
+  "memberNick memberEmail memberPhone memberStatus createdAt";
+
+const PHONE_PART = /^\+?\d+$/;
 
 type LoginMember = {
   _id: unknown;
@@ -74,15 +86,23 @@ class MemberService {
     return result;
   }
   //!----- getUsers -----//
-  public async getUsers(): Promise<Member[]> {
-    const result = await this.memberModel
-      .find({ memberType: MemberType.USER })
+  //* One page of the customers, newest first. A page past the end gives the last page
+  public async getUsers(query: AdminListQuery): Promise<MemberListPage> {
+    const filter = this.toUsersFilter(query);
+    const total = await this.memberModel.countDocuments(filter).exec();
+    const { page, totalPages } = findPage(total, query.page);
+
+    const rows = await this.memberModel
+      .find(filter)
+      .select(USER_ROW_FIELDS)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * DEFAULT_PAGE_SIZE)
+      .limit(DEFAULT_PAGE_SIZE)
+      .lean<MemberRow[]>()
       .exec();
-
-    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-
-    return result;
+    return { rows, total, page, totalPages };
   }
+
   //!----- getCustomer -----//
   //* One customer for the admin; an admin account is a 404, like an unknown id
   public async getCustomer(memberId: unknown): Promise<Member> {
@@ -180,6 +200,34 @@ class MemberService {
   }
 
   //*     HELPERS     *//
+  //!----- toUsersFilter -----//
+  private toUsersFilter({ search, status }: AdminListQuery) {
+    return {
+      memberType: MemberType.USER,
+      ...(status && { memberStatus: status as MemberStatus }),
+      ...(search && { $or: this.toSearchConditions(search) }),
+    };
+  }
+
+  //!----- toSearchConditions -----//
+  //* Name, email or phone. A phone is also found when it is typed with spaces, dashes or +82
+  private toSearchConditions(search: string) {
+    const text = containsText(search);
+    const conditions = [
+      { memberNick: text },
+      { memberEmail: text },
+      { memberPhone: text },
+    ];
+    const phone = normalizePhone(search);
+    if (!PHONE_PART.test(phone)) return conditions;
+
+    //* A country code is only at the start of a number
+    const phoneText = search.startsWith("+")
+      ? startsWithText(phone)
+      : containsText(phone);
+    return [...conditions, { memberPhone: phoneText }];
+  }
+
   //!----- toMemberObjectId -----//
   private toMemberObjectId(memberId: unknown): Member["_id"] {
     if (!isObjectIdText(memberId))

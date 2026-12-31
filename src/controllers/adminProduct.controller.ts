@@ -5,22 +5,26 @@ import { ProductListQuery } from "../libs/types/product.js";
 import orderFormat from "../libs/utils/orderFormat.js";
 import { formatGender, formatStatus } from "../libs/utils/productFormat.js";
 import {
-  buildListUrl,
-  buildProductUrl,
   DEFAULT_SORT,
   hasFilters,
+  ListFilter,
+  toListLinks,
+} from "../libs/utils/adminList.js";
+import {
+  buildProductUrl,
   LIKES_SORT,
-  MAX_SEARCH,
   NO_COLLAB,
   NO_DISCOUNT,
   ON_SALE,
   readListQuery,
   STOCK_SORT,
+  toListPath,
 } from "../libs/utils/productList.js";
 import {
   getProductSource,
   ProductSource,
 } from "../libs/utils/productSources.js";
+import { MAX_SEARCH } from "../libs/utils/searchText.js";
 import { Collab } from "../libs/types/collab.js";
 import AdminProductService from "../models/AdminProduct.service.js";
 import ProductService from "../models/Product.service.js";
@@ -38,8 +42,11 @@ const SORT_CHOICES = [
 ];
 
 //!----- toFilterChoices -----//
-//* The dropdowns above the list. name: the one in the address
-const toFilterChoices = ({ rules }: ProductSource, collabs: Collab[]) => [
+//* The dropdowns above the list
+const toFilterChoices = (
+  { rules }: ProductSource,
+  collabs: Collab[],
+): ListFilter[] => [
   {
     name: "category",
     label: "Category",
@@ -83,11 +90,9 @@ const toFilterChoices = ({ rules }: ProductSource, collabs: Collab[]) => [
 ];
 
 //!----- toLinks -----//
-//* Every link keeps the search, the filters and the sort
 const toLinks = (type: string, query: ProductListQuery) => ({
-  page: (page: number) => buildListUrl(type, { ...query, page }),
+  ...toListLinks(toListPath(type), query),
   product: (id: unknown) => buildProductUrl(type, String(id), query),
-  cleared: buildListUrl(type, { sort: query.sort, page: 1 }),
 });
 
 const adminProductController: T = {
@@ -104,8 +109,8 @@ const adminProductController: T = {
       const query = readListQuery(req.query, source, collabs);
 
       const list = await adminProductService.getProducts(source, query);
-      if (list.page !== query.page)
-        return res.redirect(buildListUrl(type, { ...query, page: list.page }));
+      const links = toLinks(type, query);
+      if (list.page !== query.page) return res.redirect(links.page(list.page));
 
       res.set("Cache-Control", "no-store"); //* so the back button never shows old stock
       res.render("products", {
@@ -117,7 +122,7 @@ const adminProductController: T = {
         isFiltered: hasFilters(query),
         maxSearch: MAX_SEARCH,
         collabNames: new Map(collabs.map((c) => [String(c._id), c.collabName])),
-        links: toLinks(type, query),
+        links,
         format: { ...orderFormat, formatGender, formatStatus },
       });
     } catch (err) {

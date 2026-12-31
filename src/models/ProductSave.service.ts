@@ -37,15 +37,16 @@ import {
 } from "../libs/utils/productPhotos.js";
 import { getProductSource, ProductSource } from "../libs/utils/productSources.js";
 import CollabModel from "../schema/Collab.model.js";
-
-const IGNORE_CASE = { locale: "en", strength: 2 };
+import CollabService from "./Collab.service.js";
 
 //* Creates or saves a whole product with its colors, for the admin
 class ProductSaveService {
   private readonly collabModel: typeof CollabModel;
+  private readonly collabService: CollabService;
 
   constructor() {
     this.collabModel = CollabModel;
+    this.collabService = new CollabService();
   }
 
   //!----- getPage -----//
@@ -222,7 +223,7 @@ class ProductSaveService {
     session: ClientSession,
   ): Promise<{ collabId?: Collab["_id"] }> {
     if (newCollabName)
-      return { collabId: await this.findOrCreateCollab(newCollabName, session) };
+      return { collabId: await this.createCollab(newCollabName, session) };
     if (collabId === undefined) return {};
     if (collabId === null) return { collabId: undefined };
 
@@ -235,50 +236,22 @@ class ProductSaveService {
     return { collabId: collab._id };
   }
 
-  //!----- findOrCreateCollab -----//
+  //!----- createCollab -----//
   //* Inside the transaction, so a failed save leaves no new collab behind
-  private async findOrCreateCollab(
+  private async createCollab(
     collabName: string,
     session: ClientSession,
   ): Promise<Collab["_id"]> {
-    const existing = await this.collabModel
-      .findOne({ collabName })
-      .collation(IGNORE_CASE)
-      .session(session)
-      .exec();
-    if (existing) return existing._id;
-
-    const collabSlug = await this.toFreeSlug(collabName, session);
+    const collabSlug = toCollabSlug(collabName);
+    await this.collabService.checkIsNew(collabName, collabSlug, {
+      session,
+      hint: "Please choose it from the list.",
+    });
     const [collab] = await this.collabModel.create(
       [{ collabName, collabSlug }],
       { session },
     );
     return collab._id;
-  }
-
-  //!----- toFreeSlug -----//
-  //* Slugs are unique: "Nike!" would get the slug of "Nike"
-  private async toFreeSlug(
-    collabName: string,
-    session: ClientSession,
-  ): Promise<string> {
-    const collabSlug = toCollabSlug(collabName);
-    if (!collabSlug)
-      throw new Errors(
-        HttpCode.BAD_REQUEST,
-        "The collab name needs a letter or a number.",
-      );
-
-    const similar = await this.collabModel
-      .findOne({ collabSlug })
-      .session(session)
-      .exec();
-    if (similar)
-      throw new Errors(
-        HttpCode.BAD_REQUEST,
-        `There is already a similar collab: ${similar.collabName}.`,
-      );
-    return collabSlug;
   }
 }
 

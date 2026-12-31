@@ -6,11 +6,21 @@ import {
   LoginInput,
   MemberInput,
 } from "../libs/types/member.js";
-import { MemberType } from "../libs/enums/member.enum.js";
+import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { ADMIN_COOKIE, SESSION_COOKIE_OPTIONS } from "../libs/config.js";
+import {
+  buildUrl,
+  buildUrlWithBack,
+  hasFilters,
+  ListFilter,
+  parseBack,
+  readStatusListQuery,
+  toListLinks,
+} from "../libs/utils/adminList.js";
 import orderFormat from "../libs/utils/orderFormat.js";
 import { DEFAULT_PAGE_SIZE } from "../libs/utils/pagination.js";
+import { MAX_SEARCH } from "../libs/utils/searchText.js";
 import AddressService from "../models/Address.service.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 import LikeService from "../models/Like.service.js";
@@ -22,6 +32,15 @@ const addressService = new AddressService();
 const likeService = new LikeService();
 
 const NEWEST_LIKES = 10;
+const USERS_PATH = "/admin/user/all";
+const USER_STATUS_FILTER: ListFilter = {
+  name: "status",
+  label: "Status",
+  choices: [
+    { value: MemberStatus.ACTIVE, name: "Active" },
+    { value: MemberStatus.BLOCK, name: "Blocked" },
+  ],
+};
 
 //!----- loadCustomerSections -----//
 //* Everything below the profile; a new section on the customer page starts here
@@ -130,30 +149,56 @@ const adminController: T = {
     }
   },
   //!----- getUsers -----//
+  //* A page past the end redirects to the last page with the same filters
   getUsers: async (req: Request, res: Response) => {
     try {
       console.log("getUsers");
-      const result = await memberService.getUsers();
+      const query = readStatusListQuery(req.query, USER_STATUS_FILTER);
+      const list = await memberService.getUsers(query);
+      const links = toListLinks(USERS_PATH, query);
+      if (list.page !== query.page) return res.redirect(links.page(list.page));
 
-      res.render("users", { users: result });
+      res.set("Cache-Control", "no-store"); //* so the back button never shows an old status
+      res.render("users", {
+        ...list,
+        query,
+        links: {
+          ...links,
+          customer: (id: unknown) =>
+            buildUrlWithBack(`/admin/user/${id}`, query),
+        },
+        filters: [USER_STATUS_FILTER],
+        isFiltered: hasFilters(query),
+        maxSearch: MAX_SEARCH,
+        format: orderFormat,
+      });
     } catch (err) {
       console.log("Error, getUsers: ", err);
-      res.redirect("/admin/login");
+      res.redirect("/admin");
     }
   },
 
   //!----- getCustomerPage -----//
-  //* An invalid or unknown id, or an admin account, goes back to the list
+  //* ?back is the list the admin came from. An invalid or unknown id, or an admin account, goes to the list
   getCustomerPage: async (req: Request, res: Response) => {
     try {
       console.log("getCustomerPage");
       const customer = await memberService.getCustomer(req.params.id);
       const sections = await loadCustomerSections(customer._id.toString());
 
-      res.render("customer", { customer, ...sections, format: orderFormat });
+      const back = readStatusListQuery(
+        parseBack(req.query.back),
+        USER_STATUS_FILTER,
+      );
+      res.render("customer", {
+        customer,
+        ...sections,
+        listUrl: buildUrl(USERS_PATH, back),
+        format: orderFormat,
+      });
     } catch (err) {
       console.log("Error, getCustomerPage: ", err);
-      res.redirect("/admin/user/all");
+      res.redirect(USERS_PATH);
     }
   },
 

@@ -5,7 +5,7 @@
   <!-- MAIN -->
   <main class="flex-1 px-6 py-10 max-w-7xl mx-auto w-full">
 
-    <a href="/admin/user/all" class="inline-block mb-6 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">&larr; All users</a>
+    <a href="<%= listUrl %>" class="inline-block mb-6 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">&larr; All users</a>
 
     <!-- FEEDBACK BANNER -->
     <%- include('includes/status-banner') %>
@@ -29,7 +29,7 @@
 
   <%- include('includes/footer') %>
 
-  <!-- STATUS REQUEST + BANNER (shared with the Users list) -->
+  <!-- STATUS QUESTION + REQUEST (shared with the Users list) -->
   <script type="text/javascript" src="/js/member-status.js"></script>
 
   <!-- CUSTOMER FRONTEND SCRIPT -->

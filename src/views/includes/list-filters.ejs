@@ -1,0 +1,38 @@
+<%# Search and dropdowns above an admin list, with list-filters.js. autocomplete off: the address decides what is chosen.
+    Locals: searchLabel, query, maxSearch, filters (ListFilter[] of adminList.ts), sorts (optional, the first one is the default) %>
+<%
+  const labelClass = "text-xs font-semibold text-[var(--text-soft)]";
+  const fieldClass = "w-full px-3 py-2.5 rounded-lg field text-sm";
+%>
+<form id="list-filters" autocomplete="off" class="flex flex-col gap-4 mb-6">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="flex flex-col gap-1.5 flex-1 min-w-[14rem]">
+      <label for="search" class="<%= labelClass %>"><%= searchLabel %></label>
+      <input type="search" id="search" name="search" value="<%= query.search ?? "" %>" maxlength="<%= maxSearch %>" class="<%= fieldClass %>" />
+    </div>
+    <button type="submit" class="btn-soft px-5 py-2.5 rounded-lg text-sm font-semibold">Search</button>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+    <% filters.forEach(function(filter) { %>
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="<%= filter.name %>" class="<%= labelClass %>"><%= filter.label %></label>
+        <select id="<%= filter.name %>" name="<%= filter.name %>" class="<%= fieldClass %>">
+          <option value="">All</option>
+          <% filter.choices.forEach(function(choice) { %>
+            <option value="<%= choice.value %>" <%= choice.value === query[filter.name] ? "selected" : "" %>><%= choice.name %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% }) %>
+    <% if (locals.sorts) { %>
+      <div class="flex flex-col gap-1.5 min-w-0">
+        <label for="sort" class="<%= labelClass %>">Sort by</label>
+        <select id="sort" name="sort" data-default="<%= sorts[0].value %>" class="<%= fieldClass %>">
+          <% sorts.forEach(function(sort) { %>
+            <option value="<%= sort.value %>" <%= sort.value === query.sort ? "selected" : "" %>><%= sort.name %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% } %>
+  </div>
+</form>

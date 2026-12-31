@@ -24,6 +24,7 @@
     id="member-status-button"
     class="px-5 py-3 rounded-lg text-xs font-bold uppercase tracking-wider btn-soft transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
     data-id="<%= customer._id %>"
+    data-name="<%= customer.memberNick %>"
     data-new-status="<%= isBlocked ? "ACTIVE" : "BLOCK" %>"
   >
     <%= isBlocked ? "Unblock customer" : "Block customer" %>

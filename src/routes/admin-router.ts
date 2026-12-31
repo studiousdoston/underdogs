@@ -1,8 +1,8 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
+import adminCollabController from "../controllers/adminCollab.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
 import adminProductController from "../controllers/adminProduct.controller.js";
-import productController from "../controllers/product.controller.js";
 import productSaveController from "../controllers/productSave.controller.js";
 import settingController from "../controllers/setting.controller.js";
 import { uploadProductPhotos } from "../libs/utils/uploader.js";
@@ -70,19 +70,19 @@ adminRouter.post(
 adminRouter.get(
   "/collab/all",
   adminController.verifyAdmin,
-  productController.getAllCollabs,
+  adminCollabController.getCollabList,
 );
 
 adminRouter.post(
   "/collab/create",
   adminController.verifyAdmin,
-  productController.createNewCollab,
+  adminCollabController.createCollab,
 );
 
 adminRouter.post(
   "/collab/:id",
   adminController.verifyAdmin,
-  productController.updateChosenCollab,
+  adminCollabController.updateCollabStatus,
 );
 
 //* ORDERS

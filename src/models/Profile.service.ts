@@ -5,10 +5,9 @@ import { Member, ProfileInput } from "../libs/types/member.js";
 import { throwIfDuplicateMember } from "../libs/utils/duplicateKey.js";
 import { toTrimmedText, toValidNick } from "../libs/utils/memberRules.js";
 import { deletePhotoFile, savePhotoFile } from "../libs/utils/memberPhoto.js";
+import { normalizePhone } from "../libs/utils/phone.js";
 import MemberModel from "../schema/Member.model.js";
 
-const PHONE_SEPARATORS = /[\s\-.()[\]]/g;
-const KOREAN_PREFIX = /^\+820?/; //* the 0 is for "+82 (0)10..."
 const KOREAN_PHONE = /^0\d{8,10}$/;
 const FOREIGN_PHONE = /^\+[1-9]\d{7,14}$/; //* no country code starts with 0
 const PHONE_RULE =
@@ -94,17 +93,10 @@ class ProfileService {
     const text = toTrimmedText(value, "memberPhone");
     if (!text) return "";
 
-    const phone = this.normalizePhone(text);
+    const phone = normalizePhone(text);
     if (!KOREAN_PHONE.test(phone) && !FOREIGN_PHONE.test(phone))
       throw new Errors(HttpCode.BAD_REQUEST, PHONE_RULE);
     return phone;
-  }
-
-  //!----- normalizePhone -----//
-  //* "010-1234 5678" and "+82 10-1234-5678" -> "01012345678", so one number can't be used twice.
-  //* "+998 (90) 123.45.67" -> "+998901234567"
-  private normalizePhone(text: string): string {
-    return text.replace(PHONE_SEPARATORS, "").replace(KOREAN_PREFIX, "0");
   }
 
   //!----- storeNewPhoto -----//

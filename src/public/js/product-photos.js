@@ -17,11 +17,12 @@ function renderPhotos(box, entry, onChange) {
       small.length < images.length && "A photo can be at most 5 MB.",
       added.length < small.length && `At most ${ProductState.maxPhotos} photos are allowed.`,
     ].filter(Boolean);
+    if (added.length) {
+      ProductState.addPhotos(entry, added);
+      onChange();
+    }
+    // After onChange, because a change hides the message
     if (problems.length) showBanner(`${colorName}: ${problems.join(" ")}`, true);
-    if (!added.length) return;
-
-    ProductState.addPhotos(entry, added);
-    onChange();
   }
 
   function onRemove(photo) {

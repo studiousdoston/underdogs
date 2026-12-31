@@ -1,17 +1,12 @@
-import mongoose, { Model } from "mongoose";
+import { Model } from "mongoose";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { Cloth } from "../libs/types/cloth.js";
 import ClothModel from "../schema/Cloth.model.js";
-import { HandleMongooseError } from "../libs/utils/handleMongooseError.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import AccessoryModel from "../schema/Accessory.model.js";
 import { Accessory } from "../libs/types/accessory.js";
 import CollabModel from "../schema/Collab.model.js";
-import {
-  Collab,
-  CollabInput,
-  CollabUpdateInput,
-} from "../libs/types/collab.js";
+import { Collab } from "../libs/types/collab.js";
 import { Product } from "../libs/types/product.js";
 import { ClothCategory, ClothStatus } from "../libs/enums/cloth.enum.js";
 import {
@@ -24,6 +19,7 @@ import {
   CatalogParams,
   CatalogSort,
 } from "../libs/utils/catalogQuery.js";
+import { containsText } from "../libs/utils/searchText.js";
 
 //* Catalog sort fields per product type
 const CLOTH_FIELDS: CatalogFields = {
@@ -54,40 +50,6 @@ class ProductService {
   public async getAllCollabs(): Promise<Collab[]> {
     const result = await this.collabModel.find().exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
-    return result;
-  }
-
-  //!----- createNewCollab -----//
-  public async createNewCollab(input: CollabInput): Promise<Collab> {
-    try {
-      return await this.collabModel.create(input);
-    } catch (err: any) {
-      //* If slug already exists, retrieve and return the existing collab
-      if (err.code === 11000) {
-        const existingCollab = await this.collabModel
-          .findOne({ collabSlug: input.collabSlug })
-          .exec();
-        if (existingCollab) return existingCollab;
-      }
-      if (err instanceof mongoose.Error.ValidationError) {
-        HandleMongooseError(err);
-      }
-      console.error("ERROR, model: createNewCollab:", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
-    }
-  }
-
-  //!----- updateChosenCollab -----//
-  public async updateChosenCollab(
-    id: string,
-    input: CollabUpdateInput,
-  ): Promise<Collab> {
-    const objectId = shapeIntoMongooseObjectId(id);
-    const result = await this.collabModel
-      .findOneAndUpdate({ _id: objectId }, input, { returnDocument: "after" })
-      .exec();
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
-
     return result;
   }
 
@@ -202,13 +164,13 @@ class ProductService {
   //* SEARCH MECHANISM
   //!----- searchProducts -----//
   public async searchProducts(query: string, limit = 6): Promise<Product[]> {
-    const regex = new RegExp(query, "i");
+    const condition = containsText(query);
 
     const [clothes, accessories] = await Promise.all([
       this.clothModel
         .find({
           clothStatus: ClothStatus.ACTIVE,
-          $or: [{ clothName: regex }, { clothDescription: regex }],
+          $or: [{ clothName: condition }, { clothDescription: condition }],
         })
         .limit(limit)
         .lean()
@@ -216,7 +178,10 @@ class ProductService {
       this.accessoryModel
         .find({
           accessoryStatus: AccessoryStatus.ACTIVE,
-          $or: [{ accessoryName: regex }, { accessoryDescription: regex }],
+          $or: [
+            { accessoryName: condition },
+            { accessoryDescription: condition },
+          ],
         })
         .limit(limit)
         .lean()

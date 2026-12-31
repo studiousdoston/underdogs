@@ -1,7 +1,7 @@
-// Search, filters and sort of the Clothes and Accessories lists. The address decides what the page shows
+// Search, filters and sort above an admin list (includes/list-filters.ejs). The address decides what the page shows
 document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("product-filters");
-  const defaultSort = document.getElementById("sort").dataset.default;
+  const form = document.getElementById("list-filters");
+  const defaultSort = document.getElementById("sort")?.dataset.default; // not every list has a sort;
 
   // 1. Open the list with the chosen values, without empty ones. There is no page in it, so it starts at page 1
   function openList() {

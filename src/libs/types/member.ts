@@ -20,6 +20,25 @@ export interface Member {
   createdAt: Date;
   updatedAt: Date;
 }
+
+//* One row of the admin Users list
+export type MemberRow = Pick<
+  Member,
+  | "_id"
+  | "memberNick"
+  | "memberEmail"
+  | "memberPhone"
+  | "memberStatus"
+  | "createdAt"
+>;
+
+export interface MemberListPage {
+  rows: MemberRow[];
+  total: number;
+  page: number; // the last page if the asked one doesn't exist
+  totalPages: number;
+}
+
 export interface MemberInput {
   memberType?: MemberType;
   memberStatus?: MemberStatus;
