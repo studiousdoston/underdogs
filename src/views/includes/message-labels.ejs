@@ -1,0 +1,9 @@
+<%# Topic and status of a message, for the messages list and the customer page. Locals: message, format (with formatTopic) %>
+<%
+  const labelClass = "border px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap";
+  const isAnswered = message.messageStatus === "ANSWERED";
+%>
+<span class="<%= labelClass %> tone-neutral"><%= format.formatTopic(message.messageTopic) %></span>
+<%# Both are always here, messages.js shows the right one %>
+<span class="message-new <%= isAnswered ? "hidden" : "" %> <%= labelClass %> tone-info">New</span>
+<span class="message-answered <%= isAnswered ? "" : "hidden" %> <%= labelClass %> tone-success">Answered</span>

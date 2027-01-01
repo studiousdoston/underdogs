@@ -1,9 +1,10 @@
-<%# What the admin should do something about. Locals: reviews ({ low, others }) and stock ({ almostGone, soldOut }), null if
-    they couldn't be loaded, links (lowReviews, unansweredReviews, stockLists, product), format.
-    Messages come here in the next step %>
+<%# What the admin should do something about. Locals: messages (number of new ones), reviews ({ low, others }) and stock ({ almostGone, soldOut }), null if
+    they couldn't be loaded, links (newMessages, lowReviews, unansweredReviews, stockLists, product), format %>
 <%
   const lineClass = "attention-line block py-2.5 border-t border-[var(--line)] text-sm text-[var(--text)] hover:text-[var(--accent-text)] transition-colors [overflow-wrap:anywhere]";
   const reviewWord = (count) => (count === 1 ? "review" : "reviews");
+
+  const messageLines = messages ? [{ text: `${messages} new ${messages === 1 ? "message" : "messages"}`, href: links.newMessages }] : [];
 
   const reviewLines = [];
   if (reviews && reviews.low) reviewLines.push({ text: `${reviews.low} ${reviewWord(reviews.low)} with 1 or 2 stars without a reply`, href: links.lowReviews });
@@ -15,23 +16,30 @@
         { name: "Sold out", ...stock.soldOut, toText: () => "sold out" },
       ].filter((group) => group.rows.length > 0)
     : [];
-  const isLoaded = reviews && stock;
+  const linkGroups = [
+    { name: "Messages", isLoaded: messages !== null, lines: messageLines },
+    { name: "Reviews", isLoaded: reviews !== null, lines: reviewLines },
+  ];
+  const isLoaded = messages !== null && reviews && stock;
+  const isEmpty = messageLines.length === 0 && reviewLines.length === 0 && groups.length === 0;
 %>
 <section class="glass-card rounded-2xl p-6 shadow-2xl min-w-0" aria-label="Needs attention">
   <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mb-4">Needs attention</h2>
 
   <div class="flex flex-col gap-6">
-    <% if (!reviews) { %><p class="text-sm text-[var(--error)]">The reviews can't be loaded. Please reload the page.</p><% } %>
-    <% if (reviewLines.length > 0) { %>
-      <div>
-        <h3 class="text-sm font-bold text-[var(--text-soft)] mb-2">Reviews</h3>
-        <ul>
-          <% reviewLines.forEach(function(line) { %>
-            <li><a href="<%= line.href %>" class="<%= lineClass %>"><%= line.text %></a></li>
-          <% }) %>
-        </ul>
-      </div>
-    <% } %>
+    <% linkGroups.forEach(function(group) { %>
+      <% if (!group.isLoaded) { %><p class="text-sm text-[var(--error)]">The <%= group.name.toLowerCase() %> can't be loaded. Please reload the page.</p><% } %>
+      <% if (group.lines.length > 0) { %>
+        <div>
+          <h3 class="text-sm font-bold text-[var(--text-soft)] mb-2"><%= group.name %></h3>
+          <ul>
+            <% group.lines.forEach(function(line) { %>
+              <li><a href="<%= line.href %>" class="<%= lineClass %>"><%= line.text %></a></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+    <% }) %>
 
     <% if (!stock) { %><p class="text-sm text-[var(--error)]">The stock can't be loaded. Please reload the page.</p><% } %>
     <% groups.forEach(function(group) { %>
@@ -52,8 +60,8 @@
       </div>
     <% }) %>
 
-    <% if (isLoaded && reviewLines.length === 0 && groups.length === 0) { %>
-      <p class="text-sm text-[var(--text-soft)]">Nothing to do right now. All reviews are answered and everything is in stock.</p>
+    <% if (isLoaded && isEmpty) { %>
+      <p class="text-sm text-[var(--text-soft)]">Nothing to do right now. All messages and reviews are answered and everything is in stock.</p>
     <% } %>
   </div>
 </section>

@@ -4,30 +4,56 @@ import { Member } from "../libs/types/member.js";
 import { News, NewsPage, SeenDates } from "../libs/types/news.js";
 import { toChoice } from "../libs/utils/inputChecks.js";
 import MemberModel from "../schema/Member.model.js";
+import MessageModel from "../schema/Message.model.js";
 import OrderModel from "../schema/Order.model.js";
 import ReviewModel from "../schema/Review.model.js";
 
 type MemberId = Member["_id"];
 
-//* Page -> the date on the member. Its keys are the pages that can be sent
-const SEEN_FIELDS: Record<NewsPage, keyof SeenDates> = {
-  reviews: "memberReviewsSeenAt",
-  orders: "memberOrdersSeenAt",
-};
+//* All that is needed from the three models
+interface Findable {
+  exists(filter: Record<string, unknown>): { exec(): Promise<unknown> };
+}
 
-//* Both dates are select: false, so they are only loaded here
-const SEEN_DATES = { _id: 0, memberReviewsSeenAt: 1, memberOrdersSeenAt: 1 };
+interface PageNews {
+  seenField: keyof SeenDates; // on the member: when the customer last saw the page
+  model: Findable;
+  dateField: string; // when the shop did something
+}
+
+//* Everything about a page is here, also which pages can be sent.
+//* reviews: replies to hidden reviews too, the customer still sees them in My reviews
+const PAGES: Record<NewsPage, PageNews> = {
+  reviews: {
+    seenField: "memberReviewsSeenAt",
+    model: ReviewModel,
+    dateField: "reviewReply.repliedAt",
+  },
+  orders: {
+    seenField: "memberOrdersSeenAt",
+    model: OrderModel,
+    dateField: "orderStatusChangedAt",
+  },
+  messages: {
+    seenField: "memberMessagesSeenAt",
+    model: MessageModel,
+    dateField: "messageReply.repliedAt",
+  },
+};
+const PAGE_NAMES = Object.keys(PAGES) as NewsPage[];
+
+//* The dates are select: false, so they are only loaded here
+const SEEN_DATES = {
+  _id: 0,
+  ...Object.fromEntries(PAGE_NAMES.map((page) => [PAGES[page].seenField, 1])),
+};
 
 //* The red dots of the storefront. Runs on every page load: only exists(), each with its own index
 class NewsService {
   private readonly memberModel: typeof MemberModel;
-  private readonly orderModel: typeof OrderModel;
-  private readonly reviewModel: typeof ReviewModel;
 
   constructor() {
     this.memberModel = MemberModel;
-    this.orderModel = OrderModel;
-    this.reviewModel = ReviewModel;
   }
 
   //!----- getNews -----//
@@ -48,7 +74,7 @@ class NewsService {
     const seen = await this.memberModel
       .findByIdAndUpdate(
         memberId,
-        { $max: { [SEEN_FIELDS[page]]: new Date() } },
+        { $max: { [PAGES[page].seenField]: new Date() } },
         { returnDocument: "after", timestamps: false, projection: SEEN_DATES },
       )
       .lean<SeenDates>()
@@ -59,34 +85,29 @@ class NewsService {
   //*     HELPERS     *//
   //!----- toPage -----//
   private toPage(value: unknown): NewsPage {
-    return toChoice(value, Object.keys(SEEN_FIELDS), "page") as NewsPage;
+    return toChoice(value, PAGE_NAMES, "page") as NewsPage;
   }
 
   //!----- findNews -----//
   private async findNews(memberId: MemberId, seen: SeenDates): Promise<News> {
-    const [reviews, orders] = await Promise.all([
-      this.hasNewReply(memberId, seen.memberReviewsSeenAt),
-      this.hasNewOrderStatus(memberId, seen.memberOrdersSeenAt),
-    ]);
-    return { reviews, orders };
+    const news = await Promise.all(
+      PAGE_NAMES.map(async (page) => [
+        page,
+        await this.hasNews(memberId, page, seen),
+      ]),
+    );
+    return Object.fromEntries(news);
   }
 
-  //!----- hasNewReply -----//
-  //* Replies to hidden reviews too: the customer still sees them in My reviews
-  private async hasNewReply(memberId: MemberId, seenAt?: Date): Promise<boolean> {
-    const found = await this.reviewModel
-      .exists({ memberId, "reviewReply.repliedAt": this.isAfter(seenAt) })
-      .exec();
-    return found !== null;
-  }
-
-  //!----- hasNewOrderStatus -----//
-  private async hasNewOrderStatus(
+  //!----- hasNews -----//
+  private async hasNews(
     memberId: MemberId,
-    seenAt?: Date,
+    page: NewsPage,
+    seen: SeenDates,
   ): Promise<boolean> {
-    const found = await this.orderModel
-      .exists({ memberId, orderStatusChangedAt: this.isAfter(seenAt) })
+    const { model, dateField, seenField } = PAGES[page];
+    const found = await model
+      .exists({ memberId, [dateField]: this.isAfter(seen[seenField]) })
       .exec();
     return found !== null;
   }

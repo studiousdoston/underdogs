@@ -2,7 +2,7 @@ import { ProductGender } from "../enums/product.enum.js";
 import Errors, { HttpCode } from "../Errors.js";
 import { T } from "../types/common.js";
 
-//* Small checks of raw JSON, shared by productInput.ts, sizeGuideInput.ts and reviewInput.ts
+//* Small checks of raw JSON, shared by productInput.ts, sizeGuideInput.ts, reviewInput.ts and messageInput.ts
 
 //!----- badRequest -----//
 export const badRequest = (message: string): Errors =>

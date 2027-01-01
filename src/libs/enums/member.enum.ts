@@ -7,5 +7,5 @@ export enum MemberStatus {
   BLOCK = "BLOCK",
 }
 
-//* The name on a review when its member is gone
+//* The name on a review or a message when its member is gone
 export const FORMER_CUSTOMER = "Former customer";

@@ -138,13 +138,13 @@ const ordersPageUrl = (
 };
 
 //!----- customerOrdersUrl -----//
-//* All orders of one customer; with an orderId, orders.js selects that order
+//* All orders of one customer; with an orderId, the page with this order, and orders.js selects it
 const customerOrdersUrl = (
   memberId: Order["memberId"],
   orderId?: Order["_id"],
 ): string => {
   const url = ordersPageUrl(undefined, 1, undefined, memberId.toString());
-  return orderId ? `${url}#order-${orderId}` : url;
+  return orderId ? `${url}&orderId=${orderId}` : url;
 };
 
 const orderFormat = {

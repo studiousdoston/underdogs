@@ -12,6 +12,10 @@ export const SESSION_COOKIE_OPTIONS = {
   sameSite: "lax",
 } as const;
 
+//* Only a proxy on the same machine (Nginx, later) may say with X-Forwarded-For who is asking.
+//* Everybody else could send a false address in it
+export const TRUSTED_PROXY = "loopback";
+
 import mongoose from "mongoose";
 
 export const shapeIntoMongooseObjectId = (target: any) => {

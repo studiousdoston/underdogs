@@ -1,0 +1,27 @@
+<%# Newest messages of one customer. Locals: customer, messages, total, listUrl (customerMessagesUrl), format (with formatTopic) %>
+<%
+  const linkClass = "text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors";
+%>
+<section class="glass-card rounded-2xl p-6 shadow-2xl" aria-label="Messages">
+  <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mb-4">Messages (<%= total %>)</h2>
+
+  <% if (total === 0) { %>
+    <p class="text-sm text-[var(--text-soft)]">This customer has no messages yet.</p>
+  <% } else { %>
+    <ul class="flex flex-col">
+      <% messages.forEach(function(message) { %>
+        <li class="customer-message flex flex-col gap-3 py-4 border-t border-[var(--line)]">
+          <div class="flex flex-wrap items-center gap-3 text-sm text-[var(--text-soft)]">
+            <%- include('message-labels', { message, format }) %>
+            <span class="whitespace-nowrap"><%= format.formatDate(message.createdAt) %></span>
+          </div>
+          <p class="text-sm text-[var(--text)] whitespace-pre-line [overflow-wrap:anywhere]"><%= message.messageText %></p>
+          <a href="<%= listUrl(customer._id, message._id) %>" class="self-start <%= linkClass %>"><%= message.messageReply ? "See or change the answer" : "Answer" %> &rarr;</a>
+        </li>
+      <% }) %>
+    </ul>
+    <% if (total > messages.length) { %>
+      <a href="<%= listUrl(customer._id) %>" class="inline-block mt-2 <%= linkClass %>">All <%= total %> messages &rarr;</a>
+    <% } %>
+  <% } %>
+</section>

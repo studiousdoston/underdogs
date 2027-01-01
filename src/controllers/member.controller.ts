@@ -188,6 +188,18 @@ const memberController: T = {
     }
     next();
   },
+
+  //!----- verifyMemberIfLoggedIn -----//
+  //* For routes that guests can use too: they have no req.member. A login that has ended is still a 401,
+  //* so a customer never becomes a guest without knowing it
+  verifyMemberIfLoggedIn: (
+    req: SessionRequest,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    if (!req.session?.member) return next();
+    return memberController.verifyMember(req, res, next);
+  },
 };
 
 export default memberController;

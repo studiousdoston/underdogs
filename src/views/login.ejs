@@ -58,13 +58,15 @@
         </button>
       </form>
 
-      <!-- SIGNUP REDIRECT LINK -->
-      <p class="text-xs text-[var(--text-soft)] mt-6">
-        Don't have an account?
-        <a href="/admin/signup" class="text-[var(--text)] hover:text-[var(--accent-text)] font-semibold transition-colors underline underline-offset-4 decoration-1">
-          Sign up
-        </a>
-      </p>
+      <!-- SIGNUP REDIRECT LINK (only while there is no admin) -->
+      <% if (canSignUp) { %>
+        <p class="text-xs text-[var(--text-soft)] mt-6">
+          Don't have an account?
+          <a href="/admin/signup" class="text-[var(--text)] hover:text-[var(--accent-text)] font-semibold transition-colors underline underline-offset-4 decoration-1">
+            Sign up
+          </a>
+        </p>
+      <% } %>
 
     </div>
   </main>

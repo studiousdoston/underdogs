@@ -7,14 +7,7 @@
   <!-- MAIN -->
   <main class="flex-1 px-6 py-10 max-w-5xl mx-auto w-full">
 
-    <div class="mb-8">
-      <% if (customerName) { %>
-        <h1 class="text-3xl font-black tracking-widest text-[var(--text)] break-words"><span class="uppercase">Reviews of</span> <%= customerName %></h1>
-        <a href="<%= links.all %>" class="inline-block mt-2 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">Show all reviews</a>
-      <% } else { %>
-        <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Reviews</h1>
-      <% } %>
-    </div>
+    <%- include('includes/list-title', { title: "Reviews", customerName, allUrl: links.all }) %>
 
     <!-- FEEDBACK BANNER (stays in view, because the buttons are far down the page) -->
     <div class="sticky top-4 z-10 rounded-lg bg-[var(--page)]">
@@ -61,6 +54,7 @@
 
   <%- include('includes/footer') %>
   <script src="/js/list-filters.js"></script>
+  <script src="/js/answer-card.js"></script>
   <script src="/js/reviews.js"></script>
 
 </body>

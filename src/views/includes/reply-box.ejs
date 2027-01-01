@@ -1,0 +1,5 @@
+<%# What the admin answered, hidden without an answer. Drawn again by answer-card.js. Locals: reply (Reply or undefined), title, format %>
+<div class="reply-box <%= reply ? "" : "hidden" %> rounded-lg p-4 bg-[var(--fill)] border border-[var(--line)] text-sm">
+  <p class="mb-1 text-xs text-[var(--text-soft)]"><span class="font-bold"><%= title %></span>, <span class="reply-date"><%= reply ? format.formatDate(reply.repliedAt) : "" %></span></p>
+  <p class="reply-text text-[var(--text)] whitespace-pre-line [overflow-wrap:anywhere]"><%= reply ? reply.text : "" %></p>
+</div>

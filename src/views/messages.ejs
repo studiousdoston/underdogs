@@ -1,0 +1,47 @@
+<%# The list of messages. Locals: rows, total, page, totalPages (AdminMessageService.getMessages), query, filters, isFiltered,
+    customerName (only with ?memberId: whose messages they are), maxSearch, maxReply, formerCustomer (the name when the account is
+    deleted), links, format %>
+<%- include('includes/header') %>
+
+<%- include('includes/menu', { current: "messages" }) %>
+
+  <!-- MAIN -->
+  <main class="flex-1 px-6 py-10 max-w-5xl mx-auto w-full">
+
+    <%- include('includes/list-title', { title: "Messages", customerName, allUrl: links.all }) %>
+
+    <!-- FEEDBACK BANNER (stays in view, because the buttons are far down the page) -->
+    <div class="sticky top-4 z-10 rounded-lg bg-[var(--page)]">
+      <%- include('includes/status-banner') %>
+    </div>
+
+    <%- include('includes/list-filters', { searchLabel: "Search by name, email or text", query, maxSearch, filters, kept: { memberId: query.memberId } }) %>
+    <%- include('includes/list-count', { total, one: "message", many: "messages", isFiltered, clearedUrl: links.cleared }) %>
+
+    <% if (rows.length === 0) { %>
+      <%- include('includes/list-empty', { text: isFiltered ? "No messages found. Try another search or clear the filters." : customerName ? "This customer has no messages yet." : "No messages yet." }) %>
+    <% } else { %>
+      <!-- ================= LIST ================= -->
+      <div class="flex flex-col gap-5">
+        <% rows.forEach(function(message) { %>
+          <%- include('includes/message-card', { message, answerByEmail: links.answerByEmail, maxReply, formerCustomer, format }) %>
+        <% }) %>
+      </div>
+
+      <!-- ================= PAGING ================= -->
+      <%- include('includes/pagination', {
+        page,
+        totalPages,
+        previousUrl: links.page(page - 1),
+        nextUrl: links.page(page + 1),
+      }) %>
+    <% } %>
+  </main>
+
+  <%- include('includes/footer') %>
+  <script src="/js/list-filters.js"></script>
+  <script src="/js/answer-card.js"></script>
+  <script src="/js/messages.js"></script>
+
+</body>
+</html>

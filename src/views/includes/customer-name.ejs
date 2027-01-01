@@ -1,0 +1,7 @@
+<%# Who wrote a review or a message, with the link to the customer page. Locals: memberId, memberNick (missing if the account was
+    deleted), formerCustomer (the name then) %>
+<% if (memberNick) { %>
+  <a href="/admin/user/<%= memberId %>" class="text-[var(--text)] hover:text-[var(--accent-text)] hover:underline underline-offset-4 font-semibold [overflow-wrap:anywhere]"><%= memberNick %></a>
+<% } else { %>
+  <span class="italic"><%= formerCustomer %></span>
+<% } %>

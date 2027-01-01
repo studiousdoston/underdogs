@@ -1,6 +1,10 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
-import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
+import {
+  FORMER_CUSTOMER,
+  MemberStatus,
+  MemberType,
+} from "../libs/enums/member.enum.js";
 import {
   LoginInput,
   LoginResult,
@@ -23,6 +27,7 @@ import {
 } from "../libs/utils/memberRules.js";
 import { AdminListQuery } from "../libs/utils/adminList.js";
 import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
+import { orNull } from "../libs/utils/orNull.js";
 import { normalizePhone } from "../libs/utils/phone.js";
 import { containsText, startsWithText } from "../libs/utils/searchText.js";
 import { Period } from "../libs/utils/shopTime.js";
@@ -57,10 +62,8 @@ class MemberService {
   //*     SSR     *//
   //!----- processSignup -----//
   public async processSignup(input: MemberInput): Promise<Member> {
-    const exist = await this.memberModel
-      .findOne({ memberType: MemberType.ADMIN })
-      .exec();
-    if (exist) throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+    if (await this.hasAdmin())
+      throw new Errors(HttpCode.BAD_REQUEST, Message.ADMIN_EXISTS);
 
     const newMember = await this.toNewMember(input);
 
@@ -73,10 +76,28 @@ class MemberService {
       this.throwSignupError(err);
     }
   }
+  //!----- hasAdmin -----//
+  //* There is only one admin: the signup is open until the first one exists
+  public async hasAdmin(): Promise<boolean> {
+    const admin = await this.memberModel
+      .exists({ memberType: MemberType.ADMIN })
+      .exec();
+    return admin !== null;
+  }
+
+  //!----- canSignUpAdmin -----//
+  //* For the "Sign up" links: not shown if it can't be checked
+  public async canSignUpAdmin(): Promise<boolean> {
+    return (await orNull(this.hasAdmin())) === false;
+  }
+
   //!----- processLogin -----//
+  //* Only looks for admin accounts, so a customer (also a blocked one) gets the same answer as for a wrong password
   public async processLogin(input: LoginInput): Promise<Member> {
     this.assertLoginInput(input);
-    const found = await this.findMemberForLogin(input.memberEmail);
+    const found = await this.findMemberForLogin(input.memberEmail, {
+      memberType: MemberType.ADMIN,
+    });
     const member = await this.checkPassword(found, input.memberPassword);
     this.assertNotBlocked(member);
 
@@ -132,7 +153,7 @@ class MemberService {
   }
 
   //!----- getCustomerNick -----//
-  //* For the title of the orders or reviews of one customer; null if the member is gone
+  //* For the title of the orders of one customer; null if the member is gone
   public async getCustomerNick(memberId: string): Promise<string | null> {
     const member = await this.memberModel
       .findById(shapeIntoMongooseObjectId(memberId))
@@ -140,6 +161,13 @@ class MemberService {
       .lean()
       .exec();
     return member?.memberNick ?? null;
+  }
+
+  //!----- getCustomerName -----//
+  //* For the title of the reviews or messages of one customer; undefined if the list is about all customers
+  public async getCustomerName(memberId?: string): Promise<string | undefined> {
+    if (!memberId) return undefined;
+    return (await this.getCustomerNick(memberId)) ?? FORMER_CUSTOMER;
   }
 
   //!----- updateMemberStatus -----//
@@ -369,10 +397,11 @@ class MemberService {
   //!----- findMemberForLogin -----//
   private async findMemberForLogin(
     memberEmail: string,
+    only: Partial<Pick<Member, "memberType">> = {},
   ): Promise<LoginMember | null> {
     return this.memberModel
       .findOne(
-        { memberEmail },
+        { memberEmail, ...only },
         { memberPassword: 1, memberPasswordChangedAt: 1, memberStatus: 1 },
       )
       .lean<LoginMember>()

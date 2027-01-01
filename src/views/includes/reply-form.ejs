@@ -1,0 +1,12 @@
+<%# The field for the answer with its counter, closed at first, for answer-card.js.
+    Locals: id (of the entry), label, button, maxReply, buttonClass %>
+<% const fieldId = `reply-${id}`; %>
+<form class="reply-form hidden flex flex-col gap-2" autocomplete="off">
+  <label for="<%= fieldId %>" class="text-xs font-semibold text-[var(--text-soft)]"><%= label %></label>
+  <textarea id="<%= fieldId %>" name="text" rows="4" maxlength="<%= maxReply %>" aria-describedby="<%= fieldId %>-count" class="w-full px-3 py-2.5 rounded-lg field text-sm"></textarea>
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="btn-main px-4 py-2 rounded-lg text-sm font-semibold disabled:opacity-50"><%= button %></button>
+    <button type="button" class="reply-cancel <%= buttonClass %>">Cancel</button>
+    <span id="<%= fieldId %>-count" class="reply-count ml-auto text-xs text-[var(--text-soft)]"></span>
+  </div>
+</form>

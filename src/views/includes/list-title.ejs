@@ -1,0 +1,10 @@
+<%# Title of a list with entries of customers. Locals: title ("Reviews"), customerName (only with ?memberId: whose entries they are),
+    allUrl (the list of all customers) %>
+<div class="mb-8">
+  <% if (customerName) { %>
+    <h1 class="text-3xl font-black tracking-widest text-[var(--text)] break-words"><span class="uppercase"><%= title %> of</span> <%= customerName %></h1>
+    <a href="<%= allUrl %>" class="inline-block mt-2 text-xs font-bold uppercase tracking-wider text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">Show all <%= title.toLowerCase() %></a>
+  <% } else { %>
+    <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]"><%= title %></h1>
+  <% } %>
+</div>

@@ -18,6 +18,7 @@
       <div class="flex flex-col gap-6 min-w-0">
         <%- include('includes/customer-orders', { customer, orders: orders.data, total: orders.total, totalSpent, format }) %>
         <%- include('includes/customer-reviews', { customer, reviews: reviews.data, total: reviews.total, average: reviews.average, links: reviewLinks, format }) %>
+        <%- include('includes/customer-messages', { customer, messages: messages.data, total: messages.total, listUrl: messagesUrl, format }) %>
       </div>
 
       <!-- ================= RIGHT ================= -->

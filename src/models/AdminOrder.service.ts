@@ -26,6 +26,9 @@ const CHOOSE_NEW_STATUS = "orderStatus must be DELIVERED or CANCELLED";
 //* Statuses an admin can move a PAID order to
 const NEW_STATUSES = [OrderStatus.DELIVERED, OrderStatus.CANCELLED] as const;
 
+//* Newest payment first; older paid orders without orderPaidAt come after, by createdAt
+const NEWEST_FIRST = { orderPaidAt: -1, createdAt: -1, _id: -1 } as const;
+
 class AdminOrderService {
   private readonly orderModel: typeof OrderModel;
   private readonly orderItemModel: typeof OrderItemModel;
@@ -56,6 +59,22 @@ class AdminOrderService {
     const data = await this.attachItemsAndNicks(orders);
 
     return { data, total, counts };
+  }
+
+  //!----- findPageOfOrder -----//
+  //* The page of a customer's list that has this order; 1 if it isn't in the list
+  public async findPageOfOrder(
+    { memberId, limit }: AdminOrderInquiry & { memberId: string },
+    orderId: string,
+  ): Promise<number> {
+    const orders = await this.orderModel
+      .find(visibleOrders({ memberId }))
+      .select("_id")
+      .sort(NEWEST_FIRST)
+      .lean()
+      .exec();
+    const place = orders.findIndex(({ _id }) => String(_id) === orderId);
+    return Math.floor(Math.max(place, 0) / limit) + 1;
   }
 
   //!----- getTotalSpent -----//
@@ -99,14 +118,13 @@ class AdminOrderService {
   }
 
   //!----- findOrdersPage -----//
-  //* Newest payment first; older paid orders without orderPaidAt come after, by createdAt
   private async findOrdersPage(
     filter: Record<string, unknown>,
     { page, limit }: AdminOrderInquiry,
   ): Promise<Order[]> {
     return this.orderModel
       .find(filter)
-      .sort({ orderPaidAt: -1, createdAt: -1, _id: -1 })
+      .sort(NEWEST_FIRST)
       .skip((page - 1) * limit)
       .limit(limit)
       .lean()

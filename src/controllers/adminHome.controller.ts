@@ -17,7 +17,12 @@ import {
   ChartTime,
   readChartTime,
 } from "../libs/utils/chartTime.js";
+import {
+  buildMessagesUrl,
+  NEW_MESSAGES_QUERY,
+} from "../libs/utils/messageList.js";
 import orderFormat from "../libs/utils/orderFormat.js";
+import { orNull } from "../libs/utils/orNull.js";
 import { formatColorAndSize } from "../libs/utils/productFormat.js";
 import { buildListUrl, STOCK_SORT } from "../libs/utils/productList.js";
 import {
@@ -46,17 +51,6 @@ const memberService = new MemberService();
 const DELETED_PRODUCTS = "Deleted products";
 
 //* ------- THE PAGE --------
-
-//!----- orNull -----//
-//* null if a part can't be loaded: the page says so there and still shows the others
-const orNull = async <R>(part: Promise<R>): Promise<R | null> => {
-  try {
-    return await part;
-  } catch (err) {
-    console.log("ERROR: a part of the admin home", err);
-    return null;
-  }
-};
 
 //!----- withYesterday -----//
 const withYesterday = async <R>(load: (daysLater: number) => Promise<R>) => {
@@ -90,6 +84,7 @@ const STOCK_LISTS = PRODUCT_TYPES.map((type) => ({
 }));
 
 const LINKS = {
+  newMessages: buildMessagesUrl(NEW_MESSAGES_QUERY),
   lowReviews: buildReviewsUrl(LOW_UNANSWERED_QUERY),
   unansweredReviews: buildReviewsUrl(UNANSWERED_QUERY),
   stockLists: STOCK_LISTS,
@@ -155,7 +150,7 @@ const adminHomeController: T = {
   //* ------- SSR --------
 
   //!----- goHome -----//
-  //* The dashboard is only for the admin; everyone else sees the page as logged out
+  //* The number of new messages comes from loadNewMessages. The dashboard is only for the admin; everyone else sees the page as logged out
   goHome: async (req: SessionRequest, res: Response) => {
     try {
       console.log("goHome");
@@ -166,6 +161,7 @@ const adminHomeController: T = {
       res.render("home", {
         member: isAdmin ? member : undefined,
         home: isAdmin ? await loadHome(new Date()) : null,
+        canSignUp: !isAdmin && (await memberService.canSignUpAdmin()),
         times: CHART_TIMES,
         links: LINKS,
         format: { ...orderFormat, formatColorAndSize },

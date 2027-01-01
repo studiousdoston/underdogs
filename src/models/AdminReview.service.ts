@@ -1,5 +1,4 @@
 import mongoose, { ClientSession, PipelineStage, UpdateQuery } from "mongoose";
-import { shapeIntoMongooseObjectId } from "../libs/config.js";
 import { ProductType } from "../libs/enums/like.enum.js";
 import Errors, { HttpCode } from "../libs/Errors.js";
 import {
@@ -10,15 +9,20 @@ import {
   ReviewListQuery,
   ReviewState,
 } from "../libs/types/review.js";
+import { toListConditions } from "../libs/utils/adminList.js";
+import {
+  customerStages,
+  findCustomerIds,
+} from "../libs/utils/customerLookup.js";
 import { badRequest } from "../libs/utils/inputChecks.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
 import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
-import { lookupFields, productStages } from "../libs/utils/productLookup.js";
+import { productStages } from "../libs/utils/productLookup.js";
 import { findSourceByType } from "../libs/utils/productSources.js";
-import { toReplyText } from "../libs/utils/reviewInput.js";
-import { toFilterConditions } from "../libs/utils/reviewList.js";
+import { toReply, toReplyText } from "../libs/utils/reply.js";
+import { MAX_REPLY_TEXT } from "../libs/utils/reviewInput.js";
+import { REVIEW_FILTERS } from "../libs/utils/reviewList.js";
 import { containsText } from "../libs/utils/searchText.js";
-import MemberModel from "../schema/Member.model.js";
 import ReviewModel from "../schema/Review.model.js";
 import ReviewRatingService from "./ReviewRating.service.js";
 
@@ -33,12 +37,10 @@ const WRONG_HIDDEN = "Please choose if the review is hidden or visible.";
 //* so updatedAt stays the time of the customer's last change
 class AdminReviewService {
   private readonly reviewModel: typeof ReviewModel;
-  private readonly memberModel: typeof MemberModel;
   private readonly ratingService: ReviewRatingService;
 
   constructor() {
     this.reviewModel = ReviewModel;
-    this.memberModel = MemberModel;
     this.ratingService = new ReviewRatingService();
   }
 
@@ -75,13 +77,12 @@ class AdminReviewService {
   //!----- saveReply -----//
   //* A new reply or a changed one. The same text again is no change, so repliedAt stays
   public async saveReply(id: unknown, rawText: unknown): Promise<ReviewState> {
-    const text = toReplyText(rawText);
+    const text = toReplyText(rawText, MAX_REPLY_TEXT, "reply");
     const review = await this.findReview(id);
-    if (review.reviewReply?.text === text) return review;
+    const reviewReply = toReply(review.reviewReply, text);
+    if (reviewReply === review.reviewReply) return review;
 
-    return this.updateReview(review._id, {
-      $set: { reviewReply: { text, repliedAt: new Date() } },
-    });
+    return this.updateReview(review._id, { $set: { reviewReply } });
   }
 
   //!----- deleteReply -----//
@@ -125,16 +126,13 @@ class AdminReviewService {
   }
 
   //!----- toFilter -----//
-  //* aggregate() doesn't cast strings, so memberId must be an ObjectId here
   private async toFilter(query: ReviewListQuery): Promise<Filter> {
-    const conditions = toFilterConditions(query);
-    if (query.memberId)
-      conditions.memberId = shapeIntoMongooseObjectId(query.memberId);
+    const conditions = toListConditions(query, REVIEW_FILTERS);
     if (!query.search) return conditions;
 
     const [productIds, memberIds] = await Promise.all([
       this.findProductIds(query.search),
-      this.findMemberIds(query.search),
+      findCustomerIds(query.search, ["memberNick"]),
     ]);
     return {
       ...conditions,
@@ -159,26 +157,14 @@ class AdminReviewService {
     return lists.flat();
   }
 
-  //!----- findMemberIds -----//
-  private async findMemberIds(search: string): Promise<unknown[]> {
-    return this.memberModel
-      .distinct("_id", { memberNick: containsText(search) })
-      .exec();
-  }
-
   //!----- nameStages -----//
   //* Adds memberNick and productName. Without a member or a product the field is missing
   private nameStages(): PipelineStage[] {
     return [
-      lookupFields(this.memberModel, "memberId", { memberNick: 1 }, "member"),
+      ...customerStages(["memberNick"]),
       ...productStages(),
-      {
-        $addFields: {
-          memberNick: { $first: "$member.memberNick" },
-          productName: "$product.name",
-        },
-      },
-      { $unset: ["member", "product", "updatedAt", "__v"] },
+      { $addFields: { productName: "$product.name" } },
+      { $unset: ["product", "updatedAt", "__v"] },
     ];
   }
 

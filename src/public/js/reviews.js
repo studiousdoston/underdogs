@@ -1,5 +1,4 @@
-// Reviews list: answer, hide and show again, photos. After an action only its card changes, so the filter, the page
-// and the place stay. Texts are only written with textContent and value, never as HTML
+// Reviews list: hide and show again, photos. Answering is in answer-card.js
 
 // The window with the photos of one review. Returns open(buttons, index, name); buttons: the small photos of the review
 function setUpPhotoWindow() {
@@ -70,89 +69,23 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
+  // 2. Answering is in answer-card.js
   function setUpCard(card) {
-    const find = (selector) => card.querySelector(selector);
-    const form = find(".reply-form");
-    const field = form.elements.text;
-    const openButton = find(".reply-open");
-    const deleteButton = find(".reply-delete");
-    const hideButton = find(".review-hide");
-    const hiddenLabel = find(".review-hidden-label");
-    const replyText = find(".reply-text");
-    const url = `/admin/review/${card.dataset.id}`;
+    const hideButton = card.querySelector(".review-hide");
+    const hiddenLabel = card.querySelector(".review-hidden-label");
     const name = card.dataset.name || "a former customer";
 
-    // 2. Draw what the backend saved: { isHidden, reply: { text, date } or null }
-    function draw({ isHidden, reply }) {
-      hiddenLabel.classList.toggle("hidden", !isHidden);
-      hideButton.textContent = isHidden ? "Show again" : "Hide";
-      find(".reply-box").classList.toggle("hidden", !reply);
-      deleteButton.classList.toggle("hidden", !reply);
-      openButton.textContent = reply ? "Change reply" : "Reply";
-      replyText.textContent = reply?.text ?? "";
-      find(".reply-date").textContent = reply?.date ?? "";
-    }
-
-    // 3. Everything in the card is off while a request runs, so a double click sends one
-    function setBusy(isBusy) {
-      card.querySelectorAll("button, textarea").forEach((element) => (element.disabled = isBusy));
-    }
-
-    // 4. One request. Returns false after an error; its message stays until the next one
-    async function send(path, body, message) {
-      setBusy(true);
-      try {
-        const { data } = await postJson(url + path, body);
-        draw(data);
-        showBanner(message, false);
-        return true;
-      } catch (err) {
-        console.error(err);
-        showBanner(err.message || "This could not be saved. Try again.", true, { stays: true });
-        return false;
-      } finally {
-        setBusy(false);
-      }
-    }
-
-    // 5. The field for the reply
-    function showCount() {
-      find(".reply-count").textContent = `${field.value.length} / ${field.maxLength}`;
-    }
-    function showForm(isOpen) {
-      form.classList.toggle("hidden", !isOpen);
-      find(".reply-actions").classList.toggle("hidden", isOpen);
-      (isOpen ? field : openButton).focus();
-    }
-    openButton.addEventListener("click", () => {
-      hideBanner();
-      field.value = replyText.textContent;
-      showCount();
-      showForm(true);
-    });
-    find(".reply-cancel").addEventListener("click", () => {
-      hideBanner();
-      showForm(false);
-    });
-    field.addEventListener("input", () => {
-      hideBanner();
-      showCount();
-    });
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const isSaved = await send("/reply", { text: field.value }, "Your reply was saved.");
-      if (isSaved) showForm(false);
-      else field.focus();
+    const send = setUpAnswerCard(card, {
+      url: `/admin/review/${card.dataset.id}`,
+      what: "reply",
+      name,
+      drawMore({ isHidden }) {
+        hiddenLabel.classList.toggle("hidden", !isHidden);
+        hideButton.textContent = isHidden ? "Show again" : "Hide";
+      },
     });
 
-    // 6. Delete the reply
-    deleteButton.addEventListener("click", async () => {
-      if (!confirmRemoval(`your reply to ${name}`)) return;
-      await send("/reply/delete", {}, "Your reply was deleted.");
-      openButton.focus();
-    });
-
-    // 7. Hide and show again
+    // 3. Hide and show again
     hideButton.addEventListener("click", async () => {
       const isHidden = hiddenLabel.classList.contains("hidden"); // the new value
       if (isHidden && !confirmHiding(name)) return;
@@ -160,7 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
       hideButton.focus();
     });
 
-    // 8. Photos
+    // 4. Photos
     const photos = Array.from(card.querySelectorAll(".review-photo"));
     photos.forEach((button, index) => {
       button.addEventListener("click", () => openPhotos(photos, index, name));

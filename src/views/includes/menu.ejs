@@ -5,6 +5,7 @@
     { key: "home", name: "Home", href: "/admin" },
     { key: "orders", name: "Orders", href: "/admin/order/all" },
     { key: "reviews", name: "Reviews", href: "/admin/review/all" },
+    { key: "messages", name: "Messages", href: "/admin/message/all" },
     { key: "clothes", name: "Clothes", href: "/admin/cloth/all" },
     { key: "accessories", name: "Accessories", href: "/admin/accessory/all" },
     { key: "size-guides", name: "Size guides", href: "/admin/size-guide" },
@@ -14,6 +15,7 @@
   ];
   const isLoggedIn = typeof member !== "undefined" && member;
   const currentKey = locals.current;
+  const newCount = locals.newMessages; // from loadNewMessages; null if it could not be counted
 %>
 <div id="vanta-bg" aria-hidden="true"></div>
 
@@ -26,9 +28,9 @@
       <nav class="flex flex-wrap items-center gap-x-6 gap-y-2" aria-label="Main menu">
         <% links.forEach(function(link) { %>
           <% if (link.key === currentKey) { %>
-            <a href="<%= link.href %>" aria-current="page" class="text-[var(--accent-text)]"><%= link.name %></a>
+            <a href="<%= link.href %>" aria-current="page" class="text-[var(--accent-text)]"><%= link.name %><% if (link.key === "messages") { %><%- include('menu-number', { count: newCount }) %><% } %></a>
           <% } else { %>
-            <a href="<%= link.href %>" class="text-[var(--text-soft)] hover:text-[var(--text)] transition-colors"><%= link.name %></a>
+            <a href="<%= link.href %>" class="text-[var(--text-soft)] hover:text-[var(--text)] transition-colors"><%= link.name %><% if (link.key === "messages") { %><%- include('menu-number', { count: newCount }) %><% } %></a>
           <% } %>
         <% }) %>
         <a href="/admin/logout" id="logout-link" class="text-[var(--text-soft)] hover:text-[var(--text)] transition-colors">Logout</a>

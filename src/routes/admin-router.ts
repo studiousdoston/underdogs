@@ -2,6 +2,7 @@ import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
 import adminCollabController from "../controllers/adminCollab.controller.js";
 import adminHomeController from "../controllers/adminHome.controller.js";
+import adminMessageController from "../controllers/adminMessage.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
 import adminProductController from "../controllers/adminProduct.controller.js";
 import adminReviewController from "../controllers/adminReview.controller.js";
@@ -12,8 +13,18 @@ import { uploadProductPhotos } from "../libs/utils/uploader.js";
 
 const adminRouter = Router();
 
+//* For every route that shows a page: the login, then the number of new messages for the menu
+const showPage = [
+  adminController.verifyAdmin,
+  adminMessageController.loadNewMessages,
+];
+
 //*    ADMIN
-adminRouter.get("/", adminHomeController.goHome);
+adminRouter.get(
+  "/",
+  adminMessageController.loadNewMessages,
+  adminHomeController.goHome,
+);
 adminRouter.get("/signup", adminController.getSignup);
 adminRouter.get("/login", adminController.getLogin);
 
@@ -38,13 +49,13 @@ adminRouter.get(
 //*   USERS
 adminRouter.get(
   "/user/all",
-  adminController.verifyAdmin,
+  showPage,
   adminController.getUsers,
 );
 
 adminRouter.get(
   "/user/:id",
-  adminController.verifyAdmin,
+  showPage,
   adminController.getCustomerPage,
 );
 
@@ -58,13 +69,13 @@ adminRouter.post(
 //* /new is registered before /:id, so "new" isn't read as a product id
 adminRouter.get(
   "/product/:type/new",
-  adminController.verifyAdmin,
+  showPage,
   productSaveController.getProductPage,
 );
 
 adminRouter.get(
   "/product/:type/:id",
-  adminController.verifyAdmin,
+  showPage,
   productSaveController.getProductPage,
 );
 
@@ -85,7 +96,7 @@ adminRouter.post(
 //* SIZE GUIDES (the tables of the categories)
 adminRouter.get(
   "/size-guide",
-  adminController.verifyAdmin,
+  showPage,
   sizeGuideController.getSizeGuidePage,
 );
 
@@ -110,7 +121,7 @@ adminRouter.post(
 //* COLLABS
 adminRouter.get(
   "/collab/all",
-  adminController.verifyAdmin,
+  showPage,
   adminCollabController.getCollabList,
 );
 
@@ -129,7 +140,7 @@ adminRouter.post(
 //* ORDERS
 adminRouter.get(
   "/order/all",
-  adminController.verifyAdmin,
+  showPage,
   adminOrderController.getAllOrders,
 );
 
@@ -142,7 +153,7 @@ adminRouter.post(
 //* REVIEWS
 adminRouter.get(
   "/review/all",
-  adminController.verifyAdmin,
+  showPage,
   adminReviewController.getReviewList,
 );
 
@@ -164,10 +175,41 @@ adminRouter.post(
   adminReviewController.setHidden,
 );
 
+//* MESSAGES
+adminRouter.get(
+  "/message/all",
+  showPage,
+  adminMessageController.getMessageList,
+);
+
+adminRouter.post(
+  "/message/:id/reply",
+  adminController.verifyAdmin,
+  adminMessageController.saveReply,
+);
+
+adminRouter.post(
+  "/message/:id/reply/delete",
+  adminController.verifyAdmin,
+  adminMessageController.deleteReply,
+);
+
+adminRouter.post(
+  "/message/:id/answered",
+  adminController.verifyAdmin,
+  adminMessageController.setAnswered,
+);
+
+adminRouter.post(
+  "/message/:id/delete",
+  adminController.verifyAdmin,
+  adminMessageController.deleteMessage,
+);
+
 //* SETTINGS
 adminRouter.get(
   "/settings",
-  adminController.verifyAdmin,
+  showPage,
   settingController.getSettingsPage,
 );
 
@@ -181,7 +223,7 @@ adminRouter.post(
 //* Last, so the other lists like /order/all are found first
 adminRouter.get(
   "/:type/all",
-  adminController.verifyAdmin,
+  showPage,
   adminProductController.getProductList,
 );
 

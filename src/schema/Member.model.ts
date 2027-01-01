@@ -75,12 +75,16 @@ const memberSchema = new Schema(
       type: Date,
       select: false,
     },
-    //* When My reviews and My orders were last seen (NewsService). Missing: never. Never in an answer
+    //* When My reviews, My orders and My messages were last seen (NewsService). Missing: never. Never in an answer
     memberReviewsSeenAt: {
       type: Date,
       select: false,
     },
     memberOrdersSeenAt: {
+      type: Date,
+      select: false,
+    },
+    memberMessagesSeenAt: {
       type: Date,
       select: false,
     },

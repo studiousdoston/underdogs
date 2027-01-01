@@ -1,5 +1,6 @@
 <%- include('includes/header') %>
-<%# The dashboard, or the login card. Locals: member and home (only for the admin, else empty), times, links, format.
+<%# The dashboard, or the login card. Locals: member and home (only for the admin, else empty), times, links, format,
+    canSignUp (no admin exists yet), newMessages (from loadNewMessages, null if it couldn't be counted).
     home: now, sales, customers, toDeliver, reviews, stock; a part that couldn't be loaded is null %>
 <%- include('includes/menu', { current: "home" }) %>
 
@@ -11,7 +12,7 @@
       <%- include('includes/home-sales', { times }) %>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <%- include('includes/home-attention', { reviews: home.reviews, stock: home.stock, links, format }) %>
+        <%- include('includes/home-attention', { messages: newMessages, reviews: home.reviews, stock: home.stock, links, format }) %>
         <%- include('includes/home-products') %>
       </div>
     </main>
@@ -31,10 +32,12 @@
              class="px-6 py-3.5 rounded-lg text-base font-bold btn-soft transition-all flex-1 flex items-center justify-center">
             Log in
           </a>
-          <a href="/admin/signup"
-             class="btn-main px-6 py-3.5 rounded-lg text-base font-bold transition-all flex-1 flex items-center justify-center shadow-lg">
-            Sign up
-          </a>
+          <% if (canSignUp) { %>
+            <a href="/admin/signup"
+               class="btn-main px-6 py-3.5 rounded-lg text-base font-bold transition-all flex-1 flex items-center justify-center shadow-lg">
+              Sign up
+            </a>
+          <% } %>
         </div>
       </div>
 

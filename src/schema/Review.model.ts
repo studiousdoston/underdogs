@@ -1,8 +1,9 @@
 import mongoose, { Schema } from "mongoose";
 import { ProductType } from "../libs/enums/like.enum.js";
 import { ItemSize } from "../libs/enums/order.enum.js";
-import { Review, ReviewReply } from "../libs/types/review.js";
+import { Review } from "../libs/types/review.js";
 import { COLORS } from "../libs/utils/productColors.js";
+import { buildReplySchema } from "../libs/utils/reply.js";
 import {
   MAX_REPLY_TEXT,
   MAX_REVIEW_PHOTOS,
@@ -11,19 +12,6 @@ import {
   REVIEW_RATING,
   REVIEW_WEIGHT,
 } from "../libs/utils/reviewInput.js";
-
-const reviewReplySchema = new Schema<ReviewReply>(
-  {
-    text: {
-      type: String,
-      required: true,
-      trim: true,
-      maxlength: MAX_REPLY_TEXT,
-    },
-    repliedAt: { type: Date, required: true },
-  },
-  { _id: false },
-);
 
 const reviewSchema = new Schema<Review>(
   {
@@ -69,7 +57,7 @@ const reviewSchema = new Schema<Review>(
     },
     //* For the admin: a hidden review counts nowhere
     isHidden: { type: Boolean, default: false, required: true },
-    reviewReply: { type: reviewReplySchema },
+    reviewReply: { type: buildReplySchema(MAX_REPLY_TEXT) },
   },
   {
     timestamps: true,

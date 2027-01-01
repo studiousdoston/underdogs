@@ -12,6 +12,7 @@ import {
   MEMBER_COOKIE,
   MORGAN_FORMAT,
   SESSION_COOKIE_OPTIONS,
+  TRUSTED_PROXY,
 } from "./libs/config.js";
 import type { T } from "./libs/types/common.js";
 import adminRouter from "./routes/admin-router.js";
@@ -30,6 +31,7 @@ store.on("error", (err) => console.error("Session store error:", err));
 
 //? ENTRANCE
 const app = express();
+app.set("trust proxy", TRUSTED_PROXY);
 
 //* SESSION AUTHENTICATION
 app.use(express.static(path.join(__dirname, "public")));

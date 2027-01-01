@@ -1,0 +1,2 @@
+<%# The number of new messages in the menu, hidden without one. Changed by messages.js. Locals: count (0, null or undefined: hidden) %>
+<span id="new-messages" class="<%= count ? "" : "hidden" %> tone-info border ml-1 px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap"><span class="new-messages-count"><%= count || "" %></span><span class="sr-only"> new</span></span>

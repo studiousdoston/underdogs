@@ -3,9 +3,11 @@ import memberController from "../controllers/member.controller.js";
 import orderController from "../controllers/order.controller.js";
 import addressController from "../controllers/address.controller.js";
 import likeController from "../controllers/like.controller.js";
+import messageController from "../controllers/message.controller.js";
 import newsController from "../controllers/news.controller.js";
 import profileController from "../controllers/profile.controller.js";
 import reviewController from "../controllers/review.controller.js";
+import { limitMessages } from "../libs/utils/messageLimit.js";
 import {
   uploadMemberPhoto,
   uploadReviewPhotos,
@@ -125,6 +127,19 @@ memberRouter.delete(
   "/reviews/:id",
   memberController.verifyMember,
   reviewController.deleteReview,
+);
+
+//* MESSAGE (registered before GET /:id, so "messages" isn't read as an order id). Guests can write too
+memberRouter.get(
+  "/messages",
+  memberController.verifyMember,
+  messageController.getMyMessages,
+);
+memberRouter.post(
+  "/messages",
+  memberController.verifyMemberIfLoggedIn,
+  limitMessages,
+  messageController.createMessage,
 );
 
 //* NEWS (registered before GET /:id, so "news" isn't read as an order id)

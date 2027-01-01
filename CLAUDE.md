@@ -2,11 +2,11 @@
 
 ## 1. Project & stack
 Backend for **Underdogs**, an athletic apparel/accessories shop. One Express app serves two things:
-- **Admin panel (SSR)** — EJS pages under `/admin` (orders, reviews, clothes, accessories, collabs, users).
-- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews, news) and `/product` (catalog, reviews).
+- **Admin panel (SSR)** — EJS pages under `/admin` (orders, reviews, messages, clothes, accessories, collabs, users).
+- **Storefront API (SPA)** — JSON endpoints under `/member` (auth, orders, reviews, messages, news) and `/product` (catalog, reviews).
 
 Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`), MongoDB + Mongoose 9,
-`express-session` + `connect-mongo`, bcryptjs, multer + uuid (image uploads), sharp (cleaning photos), EJS, morgan, cors.
+`express-session` + `connect-mongo`, express-rate-limit, bcryptjs, multer + uuid (image uploads), sharp (cleaning photos), EJS, morgan, cors.
 
 ## 2. Folders (`src/`)
 - `server.ts` — connects Mongoose, then `app.listen` (PORT default 3030).
@@ -132,7 +132,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   returns whole products for the storefront needs `WITHOUT_SIZE_GUIDE` (`catalogQuery.ts`). `ProductSaveService.findProduct` loads it.
 - `sizeGuideTable.ts` has the schema parts and `toShownTable`, `sizeGuideInput.ts` checks every sent table (1 to 8 measurements, a name once, above 0 with
   at most one decimal, at least one number), `sizeGuidePlace.ts` the address and the names ("Shirts, Men" for the admin, "Shirts for men" for customers).
-  `inputChecks.ts` has the small checks shared with `productInput.ts` and `reviewInput.ts`.
+  `inputChecks.ts` has the small checks shared with `productInput.ts`, `reviewInput.ts` and `messageInput.ts`.
 - Page: `GET /admin/size-guide?type=cloth&category=SHIRTS&for=MEN` (`type`, because both types have OTHERS). Unknown values become the first choice.
   `POST /admin/size-guide` creates (201), `POST /admin/size-guide/:id` saves only the table, `POST /admin/size-guide/:id/delete` deletes. A table that exists: 400.
   "Create a table" saves nothing until Save. Two tabs that edit the same table: the last save wins.
@@ -179,14 +179,14 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Deleted account: the review stays with its `memberId`, stars and text; photos, height and weight are removed. The API shows "Former customer" when the member is gone.
 
 ## Home page (admin)
-- `adminHome.controller.ts` and `home.ejs`, one include per section (`home-today`, `-sales`, `-attention`, `-products`). Only for `MemberType.ADMIN`: everyone else,
-  also a customer who used the admin login, sees the logged-out page.
+- `adminHome.controller.ts` and `home.ejs`, one include per section (`home-today`, `-sales`, `-attention`, `-products`). Only for `MemberType.ADMIN`: everyone else
+  sees the logged-out page.
 - A sale is a PAID or DELIVERED order (`SALE_STATUSES` in `visibleOrders.ts`) on the day it was paid. Every day starts at midnight in Korea: `shopTime.ts` is the only
   place with the time zone. `chartTime.ts` has the times of the chart (`7d`, `30d`, `12m`; today or this month is the last point).
 - `AdminSales.service.ts` has all sales numbers. Sales are with shipping (`orderAmount.ts`), best products and categories are without it (`itemPriceAtPurchase`), so they add up to less.
   A product has its name and category of now; a deleted one has the name of its newest order and counts in "Deleted products".
 - `AdminAttention.service.ts`: unanswered visible reviews (1 or 2 stars, all others) and low stock of ACTIVE products in two groups, "Almost gone" (1 to 3 left)
-  and "Sold out", 3 lines each, then "and 12 more". The numbers of reviews use the query of the list they link to (`reviewList.ts`).
+  and "Sold out", 3 lines each, then "and 12 more". Above them the new messages (see "Messages"). The numbers of reviews use the query of the list they link to (`reviewList.ts`).
 - `GET /admin/home/sales?time=` and `/admin/home/products?time=` send ready texts; another time is a 400. `home.js` loads them separately: old numbers are hidden at
   once and only the answer to the last click is shown. On the page a part that fails is `null` (`orNull`) and says so, the others still show.
 - `sales-chart.js` draws with Chart.js from the CDN. A new version needs a new `integrity` hash there. Without Chart.js the numbers still show.
@@ -196,11 +196,12 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `/admin/review/all`: `adminReview.controller.ts`, `AdminReview.service.ts`, `reviews.ejs` with `includes/review-card` (one card per review) and `reviews.js`.
   Address: `search` (product or customer name), `stars` (`1-2`, `3`, `4-5`), `reply` (`none`, `replied`), `status` (`visible`, `hidden`), `page`.
   `REVIEW_FILTERS` in `libs/utils/reviewList.ts` has each choice with its database condition; a new filter goes there.
+  Everything shared with the Messages page is in "Lists the admin answers".
 - `?memberId=` shows one customer ("Reviews of Mina"); an invalid id is ignored. It is no filter: search, filters, pages and "Clear filters" keep it
-  (`hasReviewFilters`; `kept` of `list-filters` puts it into the form). Build links with `buildReviewsUrl` / `customerReviewsUrl` in `reviewList.ts`.
+  (`hasCustomerListFilters`; `kept` of `list-filters` puts it into the form). Build links with `buildReviewsUrl` / `customerReviewsUrl` in `reviewList.ts`.
 - `productStages` and `lookupFields` (`productLookup.ts`) join the product of either type in an `aggregate()`, also for the admin home.
 - Shared with the customer page: `includes/review-head` (stars, product, "Black, size L") and `formatVariant` in `productFormat.ts`.
-- `POST /admin/review/:id/reply` `{ text }` (1 to 1000 characters, `toReplyText`), `POST /admin/review/:id/reply/delete`, `POST /admin/review/:id/hidden` `{ isHidden }`
+- `POST /admin/review/:id/reply` `{ text }` (1 to 1000 characters), `POST /admin/review/:id/reply/delete`, `POST /admin/review/:id/hidden` `{ isHidden }`
   (a real true or false, else 400). All answer `{ data: { isHidden, reply: { text, date } | null } }`, and only this card is drawn again. Unknown or deleted review: 404.
 - The admin can never change or delete the review itself. `updatedAt` stays the customer's last change. The same reply text again keeps `repliedAt`.
 - `setHidden` goes through `changeReviews`; a review that already is like this writes nothing. A product that is gone is no error.
@@ -209,6 +210,34 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - The photo window (`setUpPhotoWindow` in `reviews.js`) works like `PhotoViewer.tsx` in the storefront: always the same size, after the last photo comes the
   first, arrow keys, and a click outside closes it. Change both together.
 - Customer texts and replies are only written escaped (`<%= %>`) or with `textContent`, never as HTML.
+
+## Lists the admin answers (shared by Reviews and Messages)
+- `adminList.ts`: `ConditionFilter` (a dropdown with its database conditions), `readCustomerListQuery`, `toListConditions`, `hasCustomerListFilters`,
+  `toCustomerListLinks` and `customerListUrl`, all with `?memberId=`.
+- `reply.ts`: the schema of an answer, `toReplyText`, `toReply` (the same text again keeps `repliedAt`, so it is no news) and `toShownReply`.
+- `customerLookup.ts`: finds customers by name or email (`findCustomerIds`) and adds both to an `aggregate()` (`customerStages`).
+- Includes: `list-title`, `customer-name`, `reply-box`, `reply-form`, `reply-actions`. `answer-card.js` (`setUpAnswerCard`) has the requests of a card, the
+  locked buttons and the answer field with its counter; `reviews.js` and `messages.js` only add what is different.
+
+## Messages
+- Collection `messages` (`Message.model.ts`): from a customer (`memberId`) or a guest (`guestName`, `guestEmail`, `guestOrderNumber`), never both.
+  Name and email of a customer are never saved there, always read from the account. So a deleted account needs no work: the text stays, the name is "Former customer".
+- `POST /member/messages` `{ topic, text, orderId | name, email, orderNumber }` (201), limits and checks in `messageInput.ts`. Topics: ORDER, PRODUCT, ACCOUNT, OTHER;
+  `orderId` and `orderNumber` are only read for ORDER. An order that isn't an own visible order is a 404. Name and email of a logged-in customer are ignored.
+- `verifyMemberIfLoggedIn`: no login is a guest, but a login that has ended is a 401. A customer never becomes a guest without knowing it.
+- `limitMessages` (`messageLimit.ts`): 5 sent messages per hour per member or guest address, then 429. Refused ones don't count. The counter is in memory: a restart
+  sets it to 0, and several server processes would each count alone.
+- `TRUSTED_PROXY` in `config.ts` is `loopback`: only Nginx on the same machine may send `X-Forwarded-For`, and it must
+  (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`), else all guests count as one. Never `true`: then anyone could send a false address.
+- `GET /member/messages?page=`: `{ data, total }`, 10 per page, only messages with the own `memberId`, never a guest's with the same email.
+- Admin: `/admin/message/all` (`adminMessage.controller.ts`, `AdminMessage.service.ts`, `messages.ejs`, `message-card`, `messages.js`), address in `messageList.ts`:
+  `search` (name, email, text), `status` (`new`, `answered`), `topic`, `memberId`, `page`.
+- `POST /admin/message/:id/reply` `{ text }` (1 to 2000), `/reply/delete` (the message is new again), `/answered` `{ isAnswered }`, `/delete`. Unknown: 404.
+  `reply` is only for customers with an account, `answered` only for guests and former customers; the other way round is a 400.
+- "Answer by email" (`mailLink.ts`): every part is encoded, and the email check lets only one plain address through. The link has at most about 1900 characters,
+  because email programs cut off longer ones; the quote is shortened with "...".
+- The number in the menu: `loadNewMessages` sets `res.locals.newMessages`, also used by the dashboard. A new route that shows a page uses `showPage` in
+  `admin-router.ts`, never only `verifyAdmin`. `null` (`orNull`) means it couldn't be counted: no number, and the page still opens.
 
 ## Admin pages: shared parts and themes
 - Every page: `includes/header` (head and opening `<body>`), `includes/menu` with `{ current: "orders" }` (marks the page; also the globe container),
@@ -295,7 +324,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `GET /admin/user/:id` (after `/user/all`): one customer (`MemberService.getCustomer`, `memberType: USER` only, loads only the fields it shows).
   An invalid or unknown id, or an admin account, redirects to `/admin/user/all`.
 - `loadCustomerSections` in `admin.controller.ts` loads all sections in parallel. `customer.ejs` has one include per section
-  (`customer-profile`, `-orders`, `-reviews`, `-addresses`, `-likes`). A new section = one more load there and one include.
+  (`customer-profile`, `-orders`, `-reviews`, `-messages`, `-addresses`, `-likes`). A new section = one more load there and one include.
 - Reviews: the 3 newest (`AdminReviewService.getCustomerReviews`). Number and average are of all reviews, hidden ones too (`getMemberSummary`); on the
   product hidden ones never count. "Answer or hide" jumps to the review in the list (`#review-<id>`).
 - Orders: `AdminOrderService.getAllOrders` with a `memberId`, so the same visible orders as the orders page. `getTotalSpent` sums
@@ -303,6 +332,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Likes: only products on sale (`LikeService.getLikedProducts`), so the count can be lower than all saved likes.
 - `/admin/order/all?memberId=...` filters the list, the button counts and the paging; an invalid id is ignored. A valid id without
   a member shows "Orders of Deleted user". Build links with `ordersPageUrl` / `customerOrdersUrl` in `orderFormat.ts`, they keep the filter.
+  With `&orderId=...` it redirects to the page of the customer's list that has this order, where `orders.js` selects it.
+- Messages: the 3 newest (`AdminMessageService.getCustomerMessages`); "Answer" jumps to the message in the list (`#message-<id>`).
 - `public/js/member-status.js` has the status question and request for both `users.ejs` and `customer.js`.
 
 ## Ending logins and deleting the account
@@ -328,13 +359,14 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `attachItems` (`libs/utils/orderItems.ts`) adds the items to a list of orders. Use these three, never a copy.
 
 ## News (storefront)
-- The store shows a red dot when the shop did something the customer hasn't seen: a new or changed reply to a review, or an order the admin set to
+- The store shows a red dot when the shop did something the customer hasn't seen: a new or changed reply to a review or a message, or an order the admin set to
   DELIVERED or CANCELLED. Something the customer does is never news.
-- `GET /member/news`: `{ data: { reviews, orders } }`, both true or false. `POST /member/news/seen` `{ page }` (`reviews` or `orders`, else 400) saves the server's
+- `GET /member/news`: `{ data: { reviews, orders, messages } }`, each true or false. `POST /member/news/seen` `{ page }` (one of these, else 400) saves the server's
   time for this page and returns the same data (`News.service.ts`, `news.controller.ts`).
+  `PAGES` in `News.service.ts` has each page with its collection and date field; a new page goes there, with its seen date on the member and an index.
 - `orderStatusChangedAt` is written only by `markPaidOrderAs` (admin), in the same update as the status. Orders without it are never news. Reviews use `repliedAt`:
   a deleted reply is no news, the same text again keeps the date. A reply to a hidden review counts, because the customer sees it in My reviews.
-- `memberReviewsSeenAt` and `memberOrdersSeenAt` are `select: false` and never in an answer. Missing: everything counts as not seen.
+- `memberReviewsSeenAt`, `memberOrdersSeenAt` and `memberMessagesSeenAt` are `select: false` and never in an answer. Missing: everything counts as not seen.
   They are saved with `$max` (never an older time) and `timestamps: false`.
 - The GET runs on every page load: only `exists()`, each with its own index (`memberId` and the date). Never load lists there.
 
@@ -355,7 +387,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Sizes/stock are `variants: [{ size, stock }]` subdocs (`_id: false`).
 
 ## 5. Errors
-`libs/Errors.ts`: `HttpCode` enum (200, 201, 304, 400, 401, 403, 404, 500), `Message` enum (user-facing strings),
+`libs/Errors.ts`: `HttpCode` enum (200, 201, 304, 400, 401, 403, 404, 429, 500), `Message` enum (user-facing strings),
 `class Errors extends Error { code; message }` with `Errors.standard = { code: 500, message: SOMETHING_WENT_WRONG }`.
 - Services `throw new Errors(HttpCode.X, Message.Y)`. Mongoose `ValidationError` → `HandleMongooseError(err)` rethrows as 400 with joined messages.
 - JSON controllers' catch block (repeated verbatim):
@@ -367,7 +399,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   `/admin` → cookie `admin.sid`; `/member` → cookie `user.sid`. 6h maxAge, httpOnly, sameSite lax, secure false. `/product` has no session.
 - Login/signup store the member in `req.session.member`, then `req.session.save(...)`. Passwords hashed with bcrypt;
   `memberPassword` is `select: false` in schema and blanked (`""`) before returning.
-- Admin: `processSignup` forces `MemberType.ADMIN` and fails if an admin already exists (single admin). `verifyAdmin` requires
+- Admin: `processSignup` forces `MemberType.ADMIN` and fails if an admin already exists (single admin). `/admin/signup` and the "Sign up" links are only there while
+  no admin exists (`hasAdmin`, `canSignUpAdmin`). `processLogin` only looks for admin accounts: a customer, also a blocked one, gets the same answer as for a wrong password. `verifyAdmin` requires
   `session.member.memberType === ADMIN`, else alert + redirect to `/admin/login`. Logout = `session.destroy` + redirect.
 - Storefront: `signup`/`login` return `{ member }`; `login` rejects BLOCK (403).
   `verifyMember` → 401 if no session, and checks the member in the database (see "Ending logins"). `verifyAdmin` copies `session.member` onto `req.member`.
@@ -407,7 +440,6 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `login` (storefront) responds 201 CREATED; `verifyMember` sends 401 with `Errors.standard` (500 "Something went wrong") body.
 - Order controllers re-check `req.session.member` even though `verifyMember` already ran.
 - Update failures use `HttpCode.NOT_MODIFIED` (304), which can't carry a JSON body.
-- Admin `processLogin` doesn't check `memberType` or `memberStatus` (only `verifyAdmin` checks type afterwards).
 - `Member.model.ts` uses `model()` with untyped `new Schema`; other schemas use `mongoose.model<T>` + `Schema<T>`.
 - `product.controller` imports `Product.service.js` twice (unused `ClothService`); unused `ExtendedRequest` imports; unused `AUTH_TIMER`,
   `checkAuthSession` (no route), `LikeModel` (no service/route). `config.ts` has an import after exports.

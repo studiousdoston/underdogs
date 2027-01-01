@@ -22,6 +22,22 @@ const toAdminOrderInquiry = (query: T): AdminOrderInquiry => ({
   memberId: isObjectIdText(query.memberId) ? query.memberId : undefined,
 });
 
+//!----- findOrderUrl -----//
+//* For a link to one order (?orderId=): the page of the customer's list that has it, where orders.js selects it.
+//* undefined if the link isn't about one order
+const findOrderUrl = async (
+  { limit, memberId }: AdminOrderInquiry,
+  orderId: unknown,
+): Promise<string | undefined> => {
+  if (!memberId || !isObjectIdText(orderId)) return undefined;
+  const page = await adminOrderService.findPageOfOrder(
+    { page: 1, limit, memberId },
+    orderId,
+  );
+  const url = orderFormat.ordersPageUrl(undefined, page, limit, memberId);
+  return `${url}#order-${orderId}`;
+};
+
 const adminOrderController: T = {
   //* ------- SSR --------
 
@@ -31,6 +47,9 @@ const adminOrderController: T = {
     try {
       console.log("getAllOrders");
       const inquiry = toAdminOrderInquiry(req.query);
+      const orderUrl = await findOrderUrl(inquiry, req.query.orderId);
+      if (orderUrl) return res.redirect(orderUrl);
+
       const { data, total, counts } =
         await adminOrderService.getAllOrders(inquiry);
       const totalPages = countPages(total, inquiry.limit);

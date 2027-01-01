@@ -1,0 +1,6 @@
+<%# The buttons that open the field and delete the answer, for answer-card.js.
+    Locals: reply (or undefined), names ({ open, change, remove }), buttonClass %>
+<div class="reply-actions flex flex-wrap gap-3">
+  <button type="button" class="reply-open <%= buttonClass %>" data-open="<%= names.open %>" data-change="<%= names.change %>"><%= reply ? names.change : names.open %></button>
+  <button type="button" class="reply-delete <%= reply ? "" : "hidden" %> <%= buttonClass %>"><%= names.remove %></button>
+</div>

@@ -6,6 +6,7 @@ export enum HttpCode {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
+  TOO_MANY_REQUESTS = 429,
   INTERNAL_SERVER_ERROR = 500,
 }
 
@@ -31,6 +32,9 @@ export enum Message {
   WRONG_MEMBER_STATUS = "Please choose ACTIVE or BLOCK.",
   WRONG_MEMBER_ID = "This user id is not valid.",
   CUSTOMER_NOT_FOUND = "This customer was not found.",
+
+  TOO_MANY_MESSAGES = "You can send at most 5 messages per hour. Please try again later.",
+  ADMIN_EXISTS = "There is already an admin account. Please log in.",
 
   PHOTO_MISSING = "Please choose a photo.",
   PHOTO_WRONG_TYPE = "Only JPG, PNG and WebP photos are allowed.",

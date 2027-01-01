@@ -2,12 +2,8 @@ import { ObjectId } from "mongoose";
 import { ProductType } from "../enums/like.enum.js";
 import { ItemSize } from "../enums/order.enum.js";
 import { ProductColor } from "../enums/product.enum.js";
-import { AdminListQuery } from "../utils/adminList.js";
-
-export interface ReviewReply {
-  text: string;
-  repliedAt: Date;
-}
+import { CustomerListQuery } from "../utils/adminList.js";
+import { Reply } from "./reply.js";
 
 export interface Review {
   _id: ObjectId;
@@ -22,7 +18,7 @@ export interface Review {
   reviewColor?: ProductColor; // missing if the order is from before the colors
   reviewSize: ItemSize;
   isHidden: boolean;
-  reviewReply?: ReviewReply;
+  reviewReply?: Reply;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -96,11 +92,7 @@ export interface ProductToReview {
 }
 
 //* The address of the admin list; undefined: not filtered
-export interface ReviewListQuery extends AdminListQuery {
-  memberId?: string; // only the reviews of this customer
-  stars?: string;
-  reply?: string;
-}
+export type ReviewListQuery = CustomerListQuery<"stars" | "reply" | "status">;
 
 //* One review in the admin list
 export interface AdminReview extends Omit<Review, "updatedAt"> {

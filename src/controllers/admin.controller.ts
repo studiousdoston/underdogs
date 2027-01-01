@@ -18,6 +18,7 @@ import {
   readStatusListQuery,
   toListLinks,
 } from "../libs/utils/adminList.js";
+import { customerMessagesUrl, formatTopic } from "../libs/utils/messageList.js";
 import orderFormat from "../libs/utils/orderFormat.js";
 import { DEFAULT_PAGE_SIZE } from "../libs/utils/pagination.js";
 import {
@@ -26,12 +27,14 @@ import {
 } from "../libs/utils/reviewList.js";
 import { MAX_SEARCH } from "../libs/utils/searchText.js";
 import AddressService from "../models/Address.service.js";
+import AdminMessageService from "../models/AdminMessage.service.js";
 import AdminOrderService from "../models/AdminOrder.service.js";
 import AdminReviewService from "../models/AdminReview.service.js";
 import LikeService from "../models/Like.service.js";
 import MemberService from "../models/Member.service.js";
 
 const memberService = new MemberService();
+const adminMessageService = new AdminMessageService();
 const adminOrderService = new AdminOrderService();
 const adminReviewService = new AdminReviewService();
 const addressService = new AddressService();
@@ -51,22 +54,26 @@ const USER_STATUS_FILTER: ListFilter = {
 //!----- loadCustomerSections -----//
 //* Everything below the profile; a new section on the customer page starts here
 const loadCustomerSections = async (memberId: string) => {
-  //* The first page of the filtered orders page, so the #order-<id> links always find their order
+  //* The first page of the filtered orders page, to show the newest ones
   const firstPage = { page: 1, limit: DEFAULT_PAGE_SIZE, memberId };
-  const [orders, totalSpent, reviews, addresses, likes] = await Promise.all([
-    adminOrderService.getAllOrders(firstPage),
-    adminOrderService.getTotalSpent(memberId),
-    adminReviewService.getCustomerReviews(memberId),
-    addressService.getAddresses(memberId),
-    likeService.getLikedProducts(memberId, 1, NEWEST_LIKES),
-  ]);
-  return { orders, totalSpent, reviews, addresses, likes };
+  const [orders, totalSpent, reviews, messages, addresses, likes] =
+    await Promise.all([
+      adminOrderService.getAllOrders(firstPage),
+      adminOrderService.getTotalSpent(memberId),
+      adminReviewService.getCustomerReviews(memberId),
+      adminMessageService.getCustomerMessages(memberId),
+      addressService.getAddresses(memberId),
+      likeService.getLikedProducts(memberId, 1, NEWEST_LIKES),
+    ]);
+  return { orders, totalSpent, reviews, messages, addresses, likes };
 };
 
 const adminController: T = {
   //!----- getSignup -----//
-  getSignup: (req: Request, res: Response) => {
+  //* Only while there is no admin
+  getSignup: async (req: Request, res: Response) => {
     try {
+      if (await memberService.hasAdmin()) return res.redirect("/admin/login");
       res.render("signup");
     } catch (err) {
       console.log("ERROR, can't access the signup page");
@@ -74,9 +81,11 @@ const adminController: T = {
     }
   },
   //!----- getLogin -----//
-  getLogin: (req: Request, res: Response) => {
+  getLogin: async (req: Request, res: Response) => {
     try {
-      res.render("login");
+      res.render("login", {
+        canSignUp: await memberService.canSignUpAdmin(),
+      });
     } catch (err) {
       console.log("ERROR, can't access login page", err);
       res.redirect("/admin");
@@ -194,8 +203,9 @@ const adminController: T = {
           customer: customerReviewsUrl,
           product: reviewedProductUrl,
         },
+        messagesUrl: customerMessagesUrl,
         listUrl: buildUrl(USERS_PATH, back),
-        format: orderFormat,
+        format: { ...orderFormat, formatTopic },
       });
     } catch (err) {
       console.log("Error, getCustomerPage: ", err);
