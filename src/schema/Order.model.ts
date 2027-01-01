@@ -66,6 +66,9 @@ const orderSchema = new Schema<Order>(
 //* News of a member: was an order changed by the admin after a date
 orderSchema.index({ memberId: 1, orderStatusChangedAt: 1 });
 
+//* Sales of a period and the orders to deliver; createdAt for old orders without orderPaidAt
+orderSchema.index({ orderStatus: 1, orderPaidAt: 1, createdAt: 1 });
+
 const OrderModel = mongoose.model<Order>("Order", orderSchema);
 
 export default OrderModel;

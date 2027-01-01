@@ -1,0 +1,31 @@
+<%# Best products and sales by category as bars. home.js fills both lists, for the same time as the chart %>
+<section id="products-part" class="glass-card rounded-2xl p-6 shadow-2xl min-w-0" aria-label="Best products and categories">
+  <div class="relative">
+    <p class="part-message absolute inset-x-0 top-0 text-sm text-[var(--text-soft)]" role="status">Loading...</p>
+    <div class="part-body invisible">
+      <p id="products-time" class="text-xs text-[var(--text-soft)] mb-4">Without shipping</p>
+
+      <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mb-4">Best 5 products</h2>
+      <ul id="best-products" class="flex flex-col gap-4"></ul>
+      <p class="text-sm text-[var(--text-soft)]" hidden>No products sold in this time.</p>
+
+      <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mt-8 mb-4">Sales by category</h2>
+      <ul id="sales-by-category" class="flex flex-col gap-4"></ul>
+      <p class="text-sm text-[var(--text-soft)]" hidden>No products sold in this time.</p>
+    </div>
+  </div>
+</section>
+
+<%# One bar. The name is a link if the product has a page %>
+<template id="bar-template">
+  <li>
+    <div class="flex items-baseline justify-between gap-4 text-sm">
+      <a class="bar-link font-semibold text-[var(--text)] hover:text-[var(--accent-text)] hover:underline underline-offset-4 min-w-0 [overflow-wrap:anywhere]" hidden></a>
+      <span class="bar-name font-semibold text-[var(--text)] min-w-0 [overflow-wrap:anywhere]" hidden></span>
+      <span class="bar-amount text-[var(--text-soft)] whitespace-nowrap"></span>
+    </div>
+    <div class="h-2 mt-1.5 rounded-full bg-[var(--fill-strong)]" aria-hidden="true">
+      <div class="bar-fill h-2 rounded-full bg-[var(--accent)]"></div>
+    </div>
+  </li>
+</template>

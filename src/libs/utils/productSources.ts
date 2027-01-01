@@ -11,6 +11,7 @@ import { ProductType } from "../enums/like.enum.js";
 import Errors, { HttpCode } from "../Errors.js";
 import { ProductRules } from "../types/product.js";
 import { getAllowedAccessorySizes } from "./accessorySizeValidator.js";
+import { formatCategory } from "./productFormat.js";
 
 //* Everything that differs between the product types. prefix: of the field names, like clothName
 export interface ProductSource {
@@ -76,3 +77,22 @@ export const getProductSource = (type: string): ProductSource => {
 //* By the type saved in the database, like CLOTH
 export const findSourceByType = (productType: ProductType): ProductSource =>
   [...SOURCES.values()].find(({ type }) => type === productType)!;
+
+//!----- productPageUrl -----//
+//* type: the :type in the URL, or "prefix" of a source
+export const productPageUrl = (type: string, id: unknown): string =>
+  `/admin/product/${type}/${id}`;
+
+//!----- formatTypeCategory -----//
+//* For lists with both types: "Shirts", but "Others (clothes)", because both types have OTHERS
+export const formatTypeCategory = (
+  productType: ProductType,
+  category: string,
+): string => {
+  const isInAllTypes = [...SOURCES.values()].every(({ rules }) =>
+    rules.categories.includes(category),
+  );
+  const name = formatCategory(category);
+  if (!isInAllTypes) return name;
+  return `${name} (${findSourceByType(productType).names.list.toLowerCase()})`;
+};

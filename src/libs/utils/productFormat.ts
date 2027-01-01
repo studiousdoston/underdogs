@@ -31,6 +31,14 @@ export const formatGender = (gender: ProductGender): string =>
 export const formatSize = (size: string): string =>
   size === "ONE_SIZE" ? "One size" : size;
 
+//!----- formatColorAndSize -----//
+//* "Black, M"; without a color only the size
+export const formatColorAndSize = (
+  color: ProductColor | undefined,
+  size: string,
+): string =>
+  color ? `${formatColor(color)}, ${formatSize(size)}` : formatSize(size);
+
 //!----- formatVariant -----//
 //* "Black, size L" or "Black, one size"; without a color (items from before the colors) "Size L"
 export const formatVariant = (

@@ -13,12 +13,10 @@ import {
 import { badRequest } from "../libs/utils/inputChecks.js";
 import { isObjectIdText } from "../libs/utils/objectId.js";
 import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
+import { lookupFields, productStages } from "../libs/utils/productLookup.js";
 import { findSourceByType } from "../libs/utils/productSources.js";
 import { toReplyText } from "../libs/utils/reviewInput.js";
-import {
-  toFilterConditions,
-  UNANSWERED_QUERY,
-} from "../libs/utils/reviewList.js";
+import { toFilterConditions } from "../libs/utils/reviewList.js";
 import { containsText } from "../libs/utils/searchText.js";
 import MemberModel from "../schema/Member.model.js";
 import ReviewModel from "../schema/Review.model.js";
@@ -67,10 +65,10 @@ class AdminReviewService {
     return { data, total: count, average };
   }
 
-  //!----- countUnanswered -----//
+  //!----- countReviews -----//
   //* For the admin home: the same filter as the list behind the number
-  public async countUnanswered(): Promise<number> {
-    const filter = await this.toFilter(UNANSWERED_QUERY);
+  public async countReviews(query: ReviewListQuery): Promise<number> {
+    const filter = await this.toFilter(query);
     return this.reviewModel.countDocuments(filter).exec();
   }
 
@@ -171,43 +169,17 @@ class AdminReviewService {
   //!----- nameStages -----//
   //* Adds memberNick and productName. Without a member or a product the field is missing
   private nameStages(): PipelineStage[] {
-    const cloth = findSourceByType(ProductType.CLOTH).model;
-    const accessory = findSourceByType(ProductType.ACCESSORY).model;
     return [
-      this.lookupName(this.memberModel, "memberId", "memberNick"),
-      this.lookupName(cloth, "productId", "clothName"),
-      this.lookupName(accessory, "productId", "accessoryName"),
+      lookupFields(this.memberModel, "memberId", { memberNick: 1 }, "member"),
+      ...productStages(),
       {
         $addFields: {
-          memberNick: { $first: "$memberNick.memberNick" },
-          productName: {
-            $ifNull: [
-              { $first: "$clothName.clothName" },
-              { $first: "$accessoryName.accessoryName" },
-            ],
-          },
+          memberNick: { $first: "$member.memberNick" },
+          productName: "$product.name",
         },
       },
-      { $project: { clothName: 0, accessoryName: 0, updatedAt: 0, __v: 0 } },
+      { $unset: ["member", "product", "updatedAt", "__v"] },
     ];
-  }
-
-  //!----- lookupName -----//
-  //* Only the name leaves the other collection
-  private lookupName(
-    { collection }: Pick<mongoose.Model<any>, "collection">,
-    localField: string,
-    nameField: string,
-  ): PipelineStage.Lookup {
-    return {
-      $lookup: {
-        from: collection.name,
-        localField,
-        foreignField: "_id",
-        pipeline: [{ $project: { [nameField]: 1 } }],
-        as: nameField,
-      },
-    };
   }
 
   //!----- findReview -----//

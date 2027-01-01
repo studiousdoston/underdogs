@@ -3,18 +3,22 @@ import { AdminReview, ReviewListQuery } from "../types/review.js";
 import { buildUrl, findChoice, hasFilters, ListFilter } from "./adminList.js";
 import { isObjectIdText } from "./objectId.js";
 import { readPaging } from "./pagination.js";
-import { findSourceByType } from "./productSources.js";
+import { findSourceByType, productPageUrl } from "./productSources.js";
 import { readSearch } from "./searchText.js";
 
 //* The admin list of reviews: its address, its filters and the links to it
 
 export const REVIEWS_PATH = "/admin/review/all";
 
-//* The number on the admin home and the list behind it
+//* The numbers on the admin home and the lists behind them
 export const UNANSWERED_QUERY: ReviewListQuery = {
   reply: "none",
   status: "visible",
   page: 1,
+};
+export const LOW_UNANSWERED_QUERY: ReviewListQuery = {
+  ...UNANSWERED_QUERY,
+  stars: "1-2",
 };
 
 type Condition = Record<string, unknown>;
@@ -114,4 +118,4 @@ export const reviewedProductUrl = ({
   productType,
   productId,
 }: AdminReview): string =>
-  `/admin/product/${findSourceByType(productType).prefix}/${productId}`;
+  productPageUrl(findSourceByType(productType).prefix, productId);

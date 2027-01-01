@@ -1,0 +1,27 @@
+<%# The line chart. home.js fills it, sales-chart.js draws it. The buttons are also for home-products. Locals: times %>
+<section id="sales-part" class="glass-card rounded-2xl p-6 shadow-2xl" aria-label="Sales">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)]">Sales</h2>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Time of the chart and the bars">
+      <% times.forEach(function(time) { %>
+        <button type="button" value="<%= time.value %>" aria-pressed="false" class="time-button btn-soft px-4 py-2 rounded-lg text-sm font-semibold"><%= time.name %></button>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="relative">
+    <p class="part-message absolute inset-x-0 top-0 text-sm text-[var(--text-soft)]" role="status">Loading...</p>
+    <div class="part-body invisible">
+      <p class="flex flex-wrap items-baseline gap-x-4">
+        <span id="sales-amount" class="text-3xl font-black text-[var(--text)]">$0.00</span>
+        <span id="sales-orders" class="text-sm text-[var(--text-soft)]">0 orders</span>
+      </p>
+      <p class="text-xs text-[var(--text-soft)] mt-1">With shipping. Cancelled orders are not counted.</p>
+      <p id="sales-empty" class="text-sm text-[var(--text-soft)] mt-3" hidden>No sales in this time.</p>
+      <div class="relative h-72 mt-4">
+        <canvas id="sales-chart" role="img"></canvas>
+      </div>
+      <p id="chart-missing" class="text-sm text-[var(--error)] mt-4" hidden>The chart can't be drawn right now. The numbers above are correct.</p>
+    </div>
+  </div>
+</section>

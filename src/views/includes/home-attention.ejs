@@ -1,0 +1,59 @@
+<%# What the admin should do something about. Locals: reviews ({ low, others }) and stock ({ almostGone, soldOut }), null if
+    they couldn't be loaded, links (lowReviews, unansweredReviews, stockLists, product), format.
+    Messages come here in the next step %>
+<%
+  const lineClass = "attention-line block py-2.5 border-t border-[var(--line)] text-sm text-[var(--text)] hover:text-[var(--accent-text)] transition-colors [overflow-wrap:anywhere]";
+  const reviewWord = (count) => (count === 1 ? "review" : "reviews");
+
+  const reviewLines = [];
+  if (reviews && reviews.low) reviewLines.push({ text: `${reviews.low} ${reviewWord(reviews.low)} with 1 or 2 stars without a reply`, href: links.lowReviews });
+  if (reviews && reviews.others) reviewLines.push({ text: `${reviews.others}${reviews.low ? " other" : ""} ${reviewWord(reviews.others)} without a reply`, href: links.unansweredReviews });
+
+  const groups = stock
+    ? [
+        { name: "Almost gone", ...stock.almostGone, toText: (row) => `only ${row.stock} left` },
+        { name: "Sold out", ...stock.soldOut, toText: () => "sold out" },
+      ].filter((group) => group.rows.length > 0)
+    : [];
+  const isLoaded = reviews && stock;
+%>
+<section class="glass-card rounded-2xl p-6 shadow-2xl min-w-0" aria-label="Needs attention">
+  <h2 class="text-lg font-black uppercase tracking-widest text-[var(--text)] mb-4">Needs attention</h2>
+
+  <div class="flex flex-col gap-6">
+    <% if (!reviews) { %><p class="text-sm text-[var(--error)]">The reviews can't be loaded. Please reload the page.</p><% } %>
+    <% if (reviewLines.length > 0) { %>
+      <div>
+        <h3 class="text-sm font-bold text-[var(--text-soft)] mb-2">Reviews</h3>
+        <ul>
+          <% reviewLines.forEach(function(line) { %>
+            <li><a href="<%= line.href %>" class="<%= lineClass %>"><%= line.text %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } %>
+
+    <% if (!stock) { %><p class="text-sm text-[var(--error)]">The stock can't be loaded. Please reload the page.</p><% } %>
+    <% groups.forEach(function(group) { %>
+      <div class="stock-group">
+        <h3 class="text-sm font-bold text-[var(--text-soft)] mb-2"><%= group.name %></h3>
+        <ul>
+          <% group.rows.forEach(function(row) { %>
+            <li>
+              <a href="<%= links.product(row) %>" class="<%= lineClass %>"><span class="font-semibold"><%= row.name %></span><br /><%= format.formatColorAndSize(row.color, row.size) %>: <%= group.toText(row) %></a>
+            </li>
+          <% }) %>
+        </ul>
+        <% if (group.more > 0) { %>
+          <p class="stock-more py-2.5 border-t border-[var(--line)] text-sm text-[var(--text-soft)]">and <%= group.more %> more:
+            <% links.stockLists.forEach(function(list, index) { %><%= index > 0 ? ", " : "" %><a href="<%= list.url %>" class="text-[var(--accent-text)] hover:underline underline-offset-4"><%= list.name %></a><% }) %>
+          </p>
+        <% } %>
+      </div>
+    <% }) %>
+
+    <% if (isLoaded && reviewLines.length === 0 && groups.length === 0) { %>
+      <p class="text-sm text-[var(--text-soft)]">Nothing to do right now. All reviews are answered and everything is in stock.</p>
+    <% } %>
+  </div>
+</section>

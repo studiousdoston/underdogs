@@ -25,6 +25,7 @@ import { AdminListQuery } from "../libs/utils/adminList.js";
 import { DEFAULT_PAGE_SIZE, findPage } from "../libs/utils/pagination.js";
 import { normalizePhone } from "../libs/utils/phone.js";
 import { containsText, startsWithText } from "../libs/utils/searchText.js";
+import { Period } from "../libs/utils/shopTime.js";
 
 //* Compared against when the email is unknown, so both cases take the same time
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-such-member", 10);
@@ -101,6 +102,17 @@ class MemberService {
       .lean<MemberRow[]>()
       .exec();
     return { rows, total, page, totalPages };
+  }
+
+  //!----- countNewCustomers -----//
+  //* For the admin home. Deleted accounts are gone, so they don't count
+  public async countNewCustomers({ from, to }: Period): Promise<number> {
+    return this.memberModel
+      .countDocuments({
+        memberType: MemberType.USER,
+        createdAt: { $gte: from, $lt: to },
+      })
+      .exec();
   }
 
   //!----- getCustomer -----//

@@ -155,7 +155,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Old cart items without a color: on payment `addMissingColors` saves the only color of the product (400 with several colors);
   adding the same product and size gives the old item the color, so there is no second row.
 - Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
-- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatCategory`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
+- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatColorAndSize` "Black, M", `formatCategory`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
   A category name that isn't just its words ("Bottles & shakers") is in `CATEGORY_NAMES`.
 - A new clothes size goes into `ClothSize` and `ItemSize`, in the order it is shown. XS is only for clothes.
 
@@ -179,9 +179,18 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Deleted account: the review stays with its `memberId`, stars and text; photos, height and weight are removed. The API shows "Former customer" when the member is gone.
 
 ## Home page (admin)
-- `home.ejs` has one card per page. The rows are 1, 2 or 4 cards wide, so 8 cards always fill them.
-- "4 without a reply" on the Reviews card: `countUnanswered` uses `UNANSWERED_QUERY` (`reviewList.ts`), and the card links to the list with the same query, so both
-  numbers are the same. 0: no number and the whole list. Counted only for a logged-in admin; if counting fails the page opens without the number.
+- `adminHome.controller.ts` and `home.ejs`, one include per section (`home-today`, `-sales`, `-attention`, `-products`). Only for `MemberType.ADMIN`: everyone else,
+  also a customer who used the admin login, sees the logged-out page.
+- A sale is a PAID or DELIVERED order (`SALE_STATUSES` in `visibleOrders.ts`) on the day it was paid. Every day starts at midnight in Korea: `shopTime.ts` is the only
+  place with the time zone. `chartTime.ts` has the times of the chart (`7d`, `30d`, `12m`; today or this month is the last point).
+- `AdminSales.service.ts` has all sales numbers. Sales are with shipping (`orderAmount.ts`), best products and categories are without it (`itemPriceAtPurchase`), so they add up to less.
+  A product has its name and category of now; a deleted one has the name of its newest order and counts in "Deleted products".
+- `AdminAttention.service.ts`: unanswered visible reviews (1 or 2 stars, all others) and low stock of ACTIVE products in two groups, "Almost gone" (1 to 3 left)
+  and "Sold out", 3 lines each, then "and 12 more". The numbers of reviews use the query of the list they link to (`reviewList.ts`).
+- `GET /admin/home/sales?time=` and `/admin/home/products?time=` send ready texts; another time is a 400. `home.js` loads them separately: old numbers are hidden at
+  once and only the answer to the last click is shown. On the page a part that fails is `null` (`orNull`) and says so, the others still show.
+- `sales-chart.js` draws with Chart.js from the CDN. A new version needs a new `integrity` hash there. Without Chart.js the numbers still show.
+- `orderDateIn` (`orderDate.ts`) filters orders by a period and uses the index; an `$expr` with `ORDER_DATE_EXPR` can't.
 
 ## Reviews page (admin)
 - `/admin/review/all`: `adminReview.controller.ts`, `AdminReview.service.ts`, `reviews.ejs` with `includes/review-card` (one card per review) and `reviews.js`.
@@ -189,6 +198,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   `REVIEW_FILTERS` in `libs/utils/reviewList.ts` has each choice with its database condition; a new filter goes there.
 - `?memberId=` shows one customer ("Reviews of Mina"); an invalid id is ignored. It is no filter: search, filters, pages and "Clear filters" keep it
   (`hasReviewFilters`; `kept` of `list-filters` puts it into the form). Build links with `buildReviewsUrl` / `customerReviewsUrl` in `reviewList.ts`.
+- `productStages` and `lookupFields` (`productLookup.ts`) join the product of either type in an `aggregate()`, also for the admin home.
 - Shared with the customer page: `includes/review-head` (stars, product, "Black, size L") and `formatVariant` in `productFormat.ts`.
 - `POST /admin/review/:id/reply` `{ text }` (1 to 1000 characters, `toReplyText`), `POST /admin/review/:id/reply/delete`, `POST /admin/review/:id/hidden` `{ isHidden }`
   (a real true or false, else 400). All answer `{ data: { isHidden, reply: { text, date } | null } }`, and only this card is drawn again. Unknown or deleted review: 404.
@@ -210,7 +220,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Shared browser scripts, loaded by the footer: `banner.js` (`showBanner(message, isError)`, with `{ stays: true }` until the next message;
   `hideBanner()`: a form calls it when something in it changes, so no old error stays), `request.js` (`postJson(url, body)`: returns the JSON
   answer or throws an Error with the text for the banner, "Please log in again." when the session has ended), `postForm(url, formData)`
-  (the same with files), `confirm-removal.js`, `theme.js`, `globe.js`, `logout.js`.
+  (the same with files), `getJson(url)`, `load-script.js` (`loadScript`, for a CDN file that must not hold the page up), `confirm-removal.js`, `theme.js`, `globe.js`, `logout.js`.
 - Colors: only the variables of `public/css/style.css`, named by meaning, each with a dark and a light value. Never a fixed color in views, scripts or
   `orderFormat.ts`. Classes: `field` (inputs), `btn-main`, `btn-soft`, `tone-success|error|info|neutral` (banners and labels, with `border`).
   Red text uses `--accent-text`, not `--accent`. Text needs a contrast of 4.5:1 in both themes, also on a selected row.
@@ -229,7 +239,8 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Total stock is the sum of all colors and sizes; without colors 0 ("Sold out"). A product without the "For" field counts as `DEFAULT_GENDER`.
 - Likes are counted with a `$lookup`, for the shown products only, or for all when sorting by likes. The storefront API never sends like counts.
 - `?back=` on the product page is the query of the list the admin came from. It is read with `readBackQuery`, so it can only lead to a list.
-- `libs/utils/productSources.ts` has everything that differs between the types (model, field prefix, folder, names, rules).
+- `libs/utils/productSources.ts` has everything that differs between the types (model, field prefix, folder, names, rules),
+  `productPageUrl` and `formatTypeCategory` ("Others (clothes)" in a list with both types).
 - Color dots: `color-dot dot-<color>` in `style.css`; a new `ProductColor` needs a class there. Always with the name for screen readers.
 
 ## Admin lists: shared parts (products, users, collabs, reviews)
@@ -313,7 +324,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   CANCELLED; anything else, also an empty one, is a 400. Sorting and paging happen in the database, with `_id` as the last sort key.
 - `GET /member/mine` is for the cart and the checkout: it also returns the IN_CART order and refreshes its prices.
 - `libs/utils/visibleOrders.ts`: which orders the customer and the admin see (never carts, no CANCELLED orders without `orderPaidAt`) and the statuses to filter by.
-- `libs/utils/orderDate.ts`: the date of an order, `orderPaidAt` or else `createdAt`, for a loaded order (`getOrderDate`) and for the database (`ORDER_DATE_EXPR`).
+- `libs/utils/orderDate.ts`: the date of an order, `orderPaidAt` or else `createdAt`, for a loaded order (`getOrderDate`) and for the database (`ORDER_DATE_EXPR`, `orderDateIn`).
 - `attachItems` (`libs/utils/orderItems.ts`) adds the items to a list of orders. Use these three, never a copy.
 
 ## News (storefront)

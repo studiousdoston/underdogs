@@ -1,0 +1,50 @@
+<%# The four boxes of today. Locals: now, sales and customers ({ today, yesterday }), toDeliver, format.
+    A part that couldn't be loaded is null %>
+<%
+  const ofYesterday = (text) => `Yesterday: ${text}`;
+  const boxes = [
+    {
+      name: "Sales",
+      href: format.ordersPageUrl(undefined, 1),
+      value: sales && format.formatMoney(sales.today.amount),
+      note: sales && ofYesterday(format.formatMoney(sales.yesterday.amount)),
+    },
+    {
+      name: "Orders",
+      href: format.ordersPageUrl(undefined, 1),
+      value: sales && sales.today.orders,
+      note: sales && ofYesterday(sales.yesterday.orders),
+    },
+    {
+      name: "New customers",
+      href: "/admin/user/all",
+      value: customers && customers.today,
+      note: customers && ofYesterday(customers.yesterday),
+    },
+    {
+      name: "To deliver",
+      href: format.ordersPageUrl("PAID", 1),
+      value: toDeliver && toDeliver.count,
+      note: toDeliver && (toDeliver.oldest ? `Oldest from ${format.formatDate(toDeliver.oldest)}` : "No order is waiting"),
+    },
+  ];
+%>
+<section aria-label="Today">
+  <div class="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+    <h1 class="text-3xl font-black uppercase tracking-widest text-[var(--text)]">Today</h1>
+    <p class="text-sm text-[var(--text-soft)]"><%= format.formatDate(now) %>, Korean time</p>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+    <% boxes.forEach(function(box) { %>
+      <a href="<%= box.href %>" class="today-box glass-card group flex flex-col gap-2 p-6 shadow-2xl">
+        <h2 class="text-sm font-bold text-[var(--text-soft)] group-hover:text-[var(--accent-text)] transition-colors"><%= box.name %></h2>
+        <% if (box.value === null) { %>
+          <p class="text-sm text-[var(--error)]">This number can't be loaded. Please reload the page.</p>
+        <% } else { %>
+          <p class="text-3xl font-black text-[var(--text)] [overflow-wrap:anywhere]"><%= box.value %></p>
+          <p class="text-sm text-[var(--text-soft)]"><%= box.note %></p>
+        <% } %>
+      </a>
+    <% }) %>
+  </div>
+</section>

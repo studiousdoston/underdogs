@@ -2,6 +2,7 @@ import mongoose, { ClientSession } from "mongoose";
 import { OrderStatus } from "../libs/enums/order.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { shapeIntoMongooseObjectId } from "../libs/config.js";
+import { ToDeliver } from "../libs/types/home.js";
 import {
   AdminOrder,
   AdminOrderInquiry,
@@ -10,9 +11,10 @@ import {
   OrderStatusCounts,
 } from "../libs/types/order.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
+import { ORDER_AMOUNT_EXPR } from "../libs/utils/orderAmount.js";
 import { ORDER_DATE_EXPR } from "../libs/utils/orderDate.js";
 import { attachItems } from "../libs/utils/orderItems.js";
-import { visibleOrders } from "../libs/utils/visibleOrders.js";
+import { SALE_STATUSES, visibleOrders } from "../libs/utils/visibleOrders.js";
 import MemberModel from "../schema/Member.model.js";
 import OrderModel from "../schema/Order.model.js";
 import OrderItemModel from "../schema/OrderItem.model.js";
@@ -64,18 +66,36 @@ class AdminOrderService {
         {
           $match: {
             memberId: shapeIntoMongooseObjectId(memberId),
-            orderStatus: { $in: [OrderStatus.PAID, OrderStatus.DELIVERED] },
+            orderStatus: { $in: [...SALE_STATUSES] },
           },
         },
         {
           $group: {
             _id: null,
-            total: { $sum: { $add: ["$orderTotal", "$orderDelivery"] } },
+            total: { $sum: ORDER_AMOUNT_EXPR },
           },
         },
       ])
       .exec();
     return result?.total ?? 0;
+  }
+
+  //!----- getToDeliver -----//
+  //* For the admin home: the PAID orders and the date of the oldest one
+  public async getToDeliver(): Promise<ToDeliver> {
+    const [result] = await this.orderModel
+      .aggregate<ToDeliver>([
+        { $match: { orderStatus: OrderStatus.PAID } },
+        {
+          $group: {
+            _id: null,
+            count: { $sum: 1 },
+            oldest: { $min: ORDER_DATE_EXPR },
+          },
+        },
+      ])
+      .exec();
+    return { count: result?.count ?? 0, oldest: result?.oldest ?? null };
   }
 
   //!----- findOrdersPage -----//

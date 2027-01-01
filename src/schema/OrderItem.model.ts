@@ -66,6 +66,9 @@ const orderItemSchema = new Schema<OrderItem>(
   },
 );
 
+//* The items of an order
+orderItemSchema.index({ orderId: 1 });
+
 const OrderItemModel = mongoose.model<OrderItem>("OrderItem", orderItemSchema);
 
 export default OrderItemModel;

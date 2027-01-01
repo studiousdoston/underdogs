@@ -4,7 +4,6 @@ import {
   SessionRequest,
   ExtendedRequest,
   LoginInput,
-  Member,
   MemberInput,
 } from "../libs/types/member.js";
 import { MemberStatus, MemberType } from "../libs/enums/member.enum.js";
@@ -22,11 +21,8 @@ import {
 import orderFormat from "../libs/utils/orderFormat.js";
 import { DEFAULT_PAGE_SIZE } from "../libs/utils/pagination.js";
 import {
-  buildReviewsUrl,
   customerReviewsUrl,
   reviewedProductUrl,
-  REVIEWS_PATH,
-  UNANSWERED_QUERY,
 } from "../libs/utils/reviewList.js";
 import { MAX_SEARCH } from "../libs/utils/searchText.js";
 import AddressService from "../models/Address.service.js";
@@ -67,39 +63,7 @@ const loadCustomerSections = async (memberId: string) => {
   return { orders, totalSpent, reviews, addresses, likes };
 };
 
-//!----- countUnanswered -----//
-//* 0 without an admin login, and if counting fails: the home page opens anyway
-const countUnanswered = async (member?: Member): Promise<number> => {
-  if (member?.memberType !== MemberType.ADMIN) return 0;
-  try {
-    return await adminReviewService.countUnanswered();
-  } catch (err) {
-    console.log("ERROR: countUnanswered", err);
-    return 0;
-  }
-};
-
 const adminController: T = {
-  //!----- goHome -----//
-  goHome: async (req: SessionRequest, res: Response) => {
-    try {
-      console.log("goHome");
-      const member = req.session?.member;
-      const unanswered = await countUnanswered(member);
-
-      res.set("Cache-Control", "no-store"); //* so the back button never shows an old number
-      res.render("home", {
-        member,
-        unanswered,
-        reviewsUrl: unanswered
-          ? buildReviewsUrl(UNANSWERED_QUERY)
-          : REVIEWS_PATH,
-      });
-    } catch (err) {
-      console.log("ERROR, can't access  goHome ", err);
-      res.send("Home Page");
-    }
-  },
   //!----- getSignup -----//
   getSignup: (req: Request, res: Response) => {
     try {

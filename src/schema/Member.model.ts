@@ -115,6 +115,9 @@ const memberSchema = new Schema(
   },
 );
 
+//* New customers of a day, and the Users list (newest first)
+memberSchema.index({ memberType: 1, createdAt: -1 });
+
 const MemberModel = model<Member>("Member", memberSchema);
 
 export default MemberModel;

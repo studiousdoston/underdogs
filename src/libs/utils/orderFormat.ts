@@ -2,10 +2,12 @@ import { Country, DEFAULT_COUNTRY } from "../enums/country.enum.js";
 import { OrderStatus } from "../enums/order.enum.js";
 import { Order, OrderAddress, OrderItem } from "../types/order.js";
 import { Product } from "../types/product.js";
+import { orderGrandTotal } from "./orderAmount.js";
 import { getOrderDate } from "./orderDate.js";
 import { DEFAULT_PAGE_SIZE } from "./pagination.js";
 import { getDiscountedPrice } from "./price.js";
 import { formatColor, formatSize, formatVariant } from "./productFormat.js";
+import { SHOP_TIME_ZONE } from "./shopTime.js";
 
 //* Display helpers for the admin orders page and customer page; passed to EJS as `format`
 
@@ -13,7 +15,19 @@ const ORDER_DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
-  timeZone: "Asia/Seoul",
+  timeZone: SHOP_TIME_ZONE,
+});
+
+const SHORT_DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: SHOP_TIME_ZONE,
+});
+
+const MONTH = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  year: "numeric",
+  timeZone: SHOP_TIME_ZONE,
 });
 
 const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
@@ -36,6 +50,14 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 //!----- formatDate -----//
 //* Like "30 Dec 2026" (Seoul time)
 const formatDate = (date: Date): string => ORDER_DATE.format(new Date(date));
+
+//!----- formatShortDate -----//
+//* Like "30 Dec"
+const formatShortDate = (date: Date): string => SHORT_DATE.format(date);
+
+//!----- formatMonth -----//
+//* Like "Dec 2026"
+const formatMonth = (date: Date): string => MONTH.format(date);
 
 //!----- formatOrderDate -----//
 //* Payment date, or the creation date for older orders
@@ -65,11 +87,6 @@ const statusColor = (status: OrderStatus): string => STATUS_COLORS[status];
 //* Number of pieces in the order, not the number of rows
 const countItems = (items: OrderItem[]): number =>
   items.reduce((sum, item) => sum + item.itemQuantity, 0);
-
-//!----- orderGrandTotal -----//
-//* What the customer paid: products + shipping
-const orderGrandTotal = (order: Order): number =>
-  order.orderTotal + order.orderDelivery;
 
 //!----- countryName -----//
 //* "JP" -> "Japan"; older orders have no country and went to Korea
@@ -132,6 +149,8 @@ const customerOrdersUrl = (
 
 const orderFormat = {
   formatDate,
+  formatShortDate,
+  formatMonth,
   formatOrderDate,
   formatOrderNumber,
   formatMoney,

@@ -11,7 +11,7 @@ import {
 } from "./adminList.js";
 import { CATALOG_SORTS } from "./catalogQuery.js";
 import { readPaging } from "./pagination.js";
-import { ProductSource } from "./productSources.js";
+import { productPageUrl, ProductSource } from "./productSources.js";
 import { readSearch } from "./searchText.js";
 
 //* What only the product lists have in their address; the rest is in adminList.ts
@@ -58,7 +58,7 @@ export const buildProductUrl = (
   type: string,
   id: string,
   query: ProductListQuery,
-): string => buildUrlWithBack(`/admin/product/${type}/${id}`, query);
+): string => buildUrlWithBack(productPageUrl(type, id), query);
 
 //!----- readBackQuery -----//
 export const readBackQuery = (

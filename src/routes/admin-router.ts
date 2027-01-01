@@ -1,6 +1,7 @@
 import { Router } from "express";
 import adminController from "../controllers/admin.controller.js";
 import adminCollabController from "../controllers/adminCollab.controller.js";
+import adminHomeController from "../controllers/adminHome.controller.js";
 import adminOrderController from "../controllers/adminOrder.controller.js";
 import adminProductController from "../controllers/adminProduct.controller.js";
 import adminReviewController from "../controllers/adminReview.controller.js";
@@ -12,7 +13,7 @@ import { uploadProductPhotos } from "../libs/utils/uploader.js";
 const adminRouter = Router();
 
 //*    ADMIN
-adminRouter.get("/", adminController.goHome);
+adminRouter.get("/", adminHomeController.goHome);
 adminRouter.get("/signup", adminController.getSignup);
 adminRouter.get("/login", adminController.getLogin);
 
@@ -20,6 +21,19 @@ adminRouter.post("/signup", adminController.processSignup);
 adminRouter.post("/login", adminController.processLogin);
 
 adminRouter.get("/logout", adminController.logout);
+
+//* HOME (the chart and the bars load one by one)
+adminRouter.get(
+  "/home/sales",
+  adminController.verifyAdmin,
+  adminHomeController.getSales,
+);
+
+adminRouter.get(
+  "/home/products",
+  adminController.verifyAdmin,
+  adminHomeController.getSoldProducts,
+);
 
 //*   USERS
 adminRouter.get(

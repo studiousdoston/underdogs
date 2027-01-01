@@ -30,7 +30,7 @@ import { lockMember } from "../libs/utils/lockMember.js";
 import { toOrderObjectId } from "../libs/utils/objectId.js";
 import { attachItems } from "../libs/utils/orderItems.js";
 import { getColors } from "../libs/utils/productColors.js";
-import { formatColor, formatSize } from "../libs/utils/productFormat.js";
+import { formatColorAndSize } from "../libs/utils/productFormat.js";
 import SettingService from "./Setting.service.js";
 import AddressService from "./Address.service.js";
 import StockService from "./Stock.service.js";
@@ -218,12 +218,9 @@ class OrderService {
     size: string,
     color?: ProductColor,
   ): Errors {
-    const choice = color
-      ? `${formatColor(color)}, ${formatSize(size)}`
-      : formatSize(size);
     return new Errors(
       HttpCode.BAD_REQUEST,
-      `${name} (${choice}) is not available in this quantity`,
+      `${name} (${formatColorAndSize(color, size)}) is not available in this quantity`,
     );
   }
 

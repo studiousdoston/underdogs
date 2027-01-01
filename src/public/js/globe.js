@@ -1,5 +1,5 @@
 // The globe behind every page. It is only decoration: its scripts load after the page,
-// and if they can't load the page just has no globe
+// and if they can't load the page just has no globe. Needs load-script.js
 (function () {
   const SCRIPTS = [
     "https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js",
@@ -11,18 +11,7 @@
   };
   let globe = null;
 
-  // 1. Load one script file
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("Can't load " + src));
-      document.head.appendChild(script);
-    });
-  }
-
-  // 2. Draw the globe in the colors of the theme; the old one is removed first
+  // 1. Draw the globe in the colors of the theme; the old one is removed first
   function drawGlobe() {
     if (globe) globe.destroy();
     globe = window.VANTA.GLOBE({
@@ -39,7 +28,7 @@
     });
   }
 
-  // 3. Load, draw, and draw again when the theme changes
+  // 2. Load, draw, and draw again when the theme changes
   async function startGlobe() {
     try {
       for (const src of SCRIPTS) await loadScript(src);
