@@ -143,6 +143,10 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
   if some would be lost it asks first, and "no" puts the old category back.
 - `GET /product/:id/size-guide`: the own table, else the one of its category and "for" (missing "for": `DEFAULT_GENDER`), else `data: null`.
   `{ isOwn, title, measurements, rows }`, only rows with a number. No fallback to Unisex. An own table without a fitting size counts as none.
+- `GET /product/size-guides` (public, `getAllGuides`): `{ data: [{ type, category, gender, title, measurements, rows }] }`, all category tables for the "Size guide"
+  page of the store. `type` is `cloth` or `accessory`. Order: `PRODUCT_TYPES`, the categories in the rules, `ProductGender`. Tables with nothing to show
+  are left out, own tables of products are never in it, no tables is `[]`. Both types have OTHERS with the same title: the store separates them by `type`.
+  `toShownGuide` cleans a category table and adds its title, for this list and for one product.
 - `npm run sizes:start` (`-- --write` to save): creates the start tables for clothes (Men) and shoes (Unisex) in one transaction. A table that exists is
   skipped and never changed, so there is no backup (`{ backup: false }` in `previewOrWrite`, only for a command that just adds). Safe to run twice. The XS row stays empty.
 

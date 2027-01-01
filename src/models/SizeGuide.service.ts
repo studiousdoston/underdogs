@@ -2,14 +2,17 @@ import { DEFAULT_GENDER, ProductGender } from "../libs/enums/product.enum.js";
 import { ProductType } from "../libs/enums/like.enum.js";
 import Errors, { HttpCode, Message } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
+import { ProductRules } from "../libs/types/product.js";
 import {
   CategorySizeGuide,
   ProductSizeGuide,
+  ShownSizeGuide,
   SizeGuide,
   SizeGuideGroup,
   SizeGuidePage,
   SizeGuidePlace,
   SizeGuideTable,
+  TitledSizeGuide,
 } from "../libs/types/sizeGuide.js";
 import { isDuplicateKey } from "../libs/utils/duplicateKey.js";
 import { withValidationErrors } from "../libs/utils/handleMongooseError.js";
@@ -145,6 +148,15 @@ class SizeGuideService {
   }
 
   //* ------- SPA --------
+  //!----- getAllGuides -----//
+  //* The tables of all categories, without the own tables of products
+  public async getAllGuides(): Promise<ShownSizeGuide[]> {
+    const lists = await Promise.all(
+      PRODUCT_TYPES.map((type) => this.getShownGuides(type)),
+    );
+    return lists.flat();
+  }
+
   //!----- getProductGuide -----//
   //* The own table, else the one for its category and "for", else null
   public async getProductGuide(id: string): Promise<ProductSizeGuide | null> {
@@ -163,17 +175,39 @@ class SizeGuideService {
       category,
       gender,
     });
-    const shown = toShownTable(guide, sizes);
-    return (
-      shown && {
-        isOwn: false,
-        title: formatPlaceTitle(category, gender),
-        ...shown,
-      }
-    );
+    const shown = guide && this.toShownGuide(rules, guide);
+    return shown && { isOwn: false, ...shown };
   }
 
   //*     HELPERS     *//
+  //!----- getShownGuides -----//
+  //* Of one product type, in the order of its categories and of ProductGender
+  private async getShownGuides(type: string): Promise<ShownSizeGuide[]> {
+    const { type: productType, rules } = getProductSource(type);
+    const guides = await this.getCategoryGuides(productType);
+    const places = rules.categories.flatMap((category) =>
+      Object.values(ProductGender).map((gender) => ({ category, gender })),
+    );
+
+    return places.flatMap(({ category, gender }) => {
+      const guide = guides.find(
+        (one) => one.category === category && one.gender === gender,
+      );
+      const shown = guide && this.toShownGuide(rules, guide);
+      return shown ? [{ type, category, gender, ...shown }] : [];
+    });
+  }
+
+  //!----- toShownGuide -----//
+  //* A category table for customers, with its title. null if it has nothing to show
+  private toShownGuide(
+    rules: ProductRules,
+    { category, gender, ...table }: CategorySizeGuide,
+  ): TitledSizeGuide | null {
+    const shown = toShownTable(table, getGuideSizes(rules, category));
+    return shown && { title: formatPlaceTitle(category, gender), ...shown };
+  }
+
   //!----- toGroup -----//
   private toGroup(type: string, keys: GuideKey[]): SizeGuideGroup {
     const { type: productType, names, rules } = getProductSource(type);

@@ -59,7 +59,14 @@ export interface SizeGuidePage {
 }
 
 //* What the storefront gets
-export interface ProductSizeGuide extends SizeGuideTable {
-  isOwn: boolean;
+export interface TitledSizeGuide extends SizeGuideTable {
   title: string; // "Shirts for men"
 }
+
+//* For one product
+export interface ProductSizeGuide extends TitledSizeGuide {
+  isOwn: boolean;
+}
+
+//* In the list of all category tables
+export type ShownSizeGuide = SizeGuidePlace & TitledSizeGuide;

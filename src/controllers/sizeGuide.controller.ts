@@ -68,6 +68,19 @@ const sizeGuideController: T = {
 
   //* ------- SPA --------
 
+  //!----- getSizeGuides -----//
+  getSizeGuides: async (req: Request, res: Response) => {
+    try {
+      console.log("getSizeGuides");
+      const result = await sizeGuideService.getAllGuides();
+      res.status(HttpCode.OK).json({ data: result });
+    } catch (err) {
+      console.log("Error, getSizeGuides: ", err);
+      if (err instanceof Errors) res.status(err.code).json(err);
+      else res.status(Errors.standard.code).json(Errors.standard);
+    }
+  },
+
   //!----- getProductSizeGuide -----//
   getProductSizeGuide: async (req: Request, res: Response) => {
     try {

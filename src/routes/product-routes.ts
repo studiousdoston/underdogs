@@ -24,6 +24,9 @@ productRouter.get("/accessories", productController.getAccessories);
 //* Clothes Page
 productRouter.get("/clothes", productController.getClothes);
 
+//* Size guide Page
+productRouter.get("/size-guides", sizeGuideController.getSizeGuides);
+
 //* Product Page
 productRouter.get("/search", productController.searchProducts);
 productRouter.get("/:id", productController.getProductById);
