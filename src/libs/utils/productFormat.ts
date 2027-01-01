@@ -1,3 +1,4 @@
+import { AccessoryCategory } from "../enums/accessory.enum.js";
 import { ItemSize } from "../enums/order.enum.js";
 import { ProductColor, ProductGender } from "../enums/product.enum.js";
 
@@ -11,10 +12,15 @@ const capitalize = (value: string): string =>
 //* "BLACK" -> "Black"
 export const formatColor = (color: ProductColor): string => capitalize(color);
 
+//* Names that aren't just the words of the value
+const CATEGORY_NAMES = new Map<string, string>([
+  [AccessoryCategory.BOTTLES_SHAKERS, "Bottles & shakers"],
+]);
+
 //!----- formatCategory -----//
-//* "BOTTLES_SHAKERS" -> "Bottles & shakers"
+//* "SPORTS_BRAS" -> "Sports bras"
 export const formatCategory = (category: string): string =>
-  capitalize(category.replace(/_/g, " & "));
+  CATEGORY_NAMES.get(category) ?? capitalize(category.replace(/_/g, " "));
 
 //!----- formatGender -----//
 //* "MEN" -> "Men"

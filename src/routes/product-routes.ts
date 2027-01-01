@@ -1,9 +1,13 @@
 import { Router } from "express";
+import menuController from "../controllers/menu.controller.js";
 import productController from "../controllers/product.controller.js";
 import reviewController from "../controllers/review.controller.js";
 import sizeGuideController from "../controllers/sizeGuide.controller.js";
 
 export const productRouter = Router();
+
+//* Menu
+productRouter.get("/menu", menuController.getMenu);
 
 //* Home Page
 productRouter.get("/best-sellers", productController.getBestSellers);

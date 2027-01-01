@@ -1,6 +1,6 @@
 import { ClientSession } from "mongoose";
 import { AccessoryCategory } from "../../libs/enums/accessory.enum.js";
-import { ClothCategory } from "../../libs/enums/cloth.enum.js";
+import { ClothCategory, ClothSize } from "../../libs/enums/cloth.enum.js";
 import { ProductGender } from "../../libs/enums/product.enum.js";
 import {
   SizeGuide,
@@ -11,11 +11,11 @@ import { formatSize } from "../../libs/utils/productFormat.js";
 import { getProductSource } from "../../libs/utils/productSources.js";
 import { toSizeGuideTable } from "../../libs/utils/sizeGuideInput.js";
 import { formatPlace } from "../../libs/utils/sizeGuidePlace.js";
-import { getGuideSizes } from "../../libs/utils/sizeGuideTable.js";
+import { getGuideSizes, hasNumber } from "../../libs/utils/sizeGuideTable.js";
 import SizeGuideModel from "../../schema/SizeGuide.model.js";
 import { Change, Plan, previewOrWrite } from "../shared/plan.js";
 
-//* Name, cm of the smallest size, and how much more each next size is
+//* Name, cm of the first size (XS has no start values), and how much more each next size is
 type Measurement = [name: string, first: number, step: number];
 
 type GuideKey = Pick<SizeGuide, "productType" | "category" | "gender">;
@@ -26,7 +26,7 @@ interface StartTable {
   table: SizeGuideTable;
 }
 
-//* S, M, L, XL, XXL
+//* S, M, L, XL, XXL. The XS row stays empty
 const MEN_CLOTHES: Partial<Record<ClothCategory, Measurement[]>> = {
   [ClothCategory.SHIRTS]: [
     ["Length", 70, 2],
@@ -92,9 +92,10 @@ const toStartTable = (
 ): StartTable => {
   const source = getProductSource(type);
   const sizes = getGuideSizes(source.rules, category);
+  const filledSizes = sizes.filter((size) => size !== ClothSize.XS);
   const raw = {
     measurements: measurements.map(([name]) => name),
-    rows: sizes.map((size, index) => ({
+    rows: filledSizes.map((size, index) => ({
       size,
       values: measurements.map(([, first, step]) => first + index * step),
     })),
@@ -144,13 +145,17 @@ const toChange = ({ key, table }: StartTable): Change => {
 };
 
 //!----- describeTable -----//
-const describeTable = ({ label, table }: StartTable): string[] => [
-  `${label} (${table.rows.map(({ size }) => formatSize(size)).join(", ")})`,
-  ...table.measurements.map(
-    (name, index) =>
-      `  ${name}: ${table.rows.map(({ values }) => values[index]).join(", ")}`,
-  ),
-];
+//* Without the empty rows
+const describeTable = ({ label, table }: StartTable): string[] => {
+  const rows = table.rows.filter(hasNumber);
+  return [
+    `${label} (${rows.map(({ size }) => formatSize(size)).join(", ")})`,
+    ...table.measurements.map(
+      (name, index) =>
+        `  ${name}: ${rows.map(({ values }) => values[index]).join(", ")}`,
+    ),
+  ];
+};
 
 //!----- planStart -----//
 const planStart = async (session?: ClientSession): Promise<Plan> => {

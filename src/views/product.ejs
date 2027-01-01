@@ -47,7 +47,7 @@
             <select id="category" class="<%= inputClass %>">
               <option value="">Choose a category</option>
               <% page.options.categories.forEach(function(category) { %>
-                <option value="<%= category.value %>"><%= category.value %></option>
+                <option value="<%= category.value %>"><%= category.name %></option>
               <% }) %>
             </select>
           </div>

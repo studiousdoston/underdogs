@@ -51,7 +51,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - The rules are in `libs/utils/productColors.ts`, shared by both schemas: a color once per product, a size once per color, at most 5 images per color.
 - A product without colors can't be ordered (400). The product page opens it without color boxes.
 - `/product/collections`: a collab without its own image gets the first photo of the first color of its oldest active product that has one,
-  clothes before accessories (`findCollabPhoto`). A product without a photo there is skipped.
+  clothes before accessories (`withCollabPhotos` in `collabPhotos.ts`, for all collabs at once). A product without a photo there is skipped.
 
 ## Product scripts
 - They need `.env`, print the database name first and a summary at the end, and only print without `-- --write`.
@@ -68,7 +68,17 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 ## Who a product is for
 - `clothGender` / `accessoryGender`: enum `ProductGender` (MEN, WOMEN, UNISEX). `DEFAULT_GENDER` in `product.enum.ts` is the only place with the
   defaults: clothes MEN, accessories UNISEX. The schemas, the product page and the admin list use it.
-- The storefront API returns the field but doesn't filter by it yet.
+- `libs/utils/productGender.ts` is the only place with the rule: `fitsPerson` (men get MEN and UNISEX, women WOMEN and UNISEX, UNISEX or nobody gets all;
+  the storefront) and `hasGender` (exact; the admin filter). Both count a product without the field as `DEFAULT_GENDER`.
+
+## Storefront lists and menu
+- `GET /product/clothes` and `/accessories`: `for` (`men`, `women`), `sale=true`, `category`, `sort`, `page`, `limit`. `buildCatalogFilter` (`catalogQuery.ts`) lets
+  only known values into the query. Unknown ones are ignored, also an unknown category (the whole list). `best-sellers` and `new-drops` also take `for`.
+- `GET /product/:id/related`: the same category and only products that fit the same person; a unisex product shows all.
+- `GET /product/menu` (`Menu.service.ts`, registered before `/:id`): `{ data: { men, women, accessories, collabs } }`. Men and women are only clothes, unisex included.
+  A section is `{ categories, hasSale, product: { _id, name, photo } | null }`, a collab `{ name, slug, photo }` (at most 8, from `getCollections`).
+  It loads on every visit: at most 6 queries (one per section, collabs, two for collab photos). Never load whole products there.
+- `firstPhotoExpr` (`productPhoto.ts`): the first photo of the first color inside an `aggregate()`.
 
 ## Saving a product with its colors (admin)
 - `POST /admin/product/:type` creates (201), `POST /admin/product/:type/:id` saves (200); `:type` is `cloth` or `accessory`. The page is described below.
@@ -134,7 +144,7 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - `GET /product/:id/size-guide`: the own table, else the one of its category and "for" (missing "for": `DEFAULT_GENDER`), else `data: null`.
   `{ isOwn, title, measurements, rows }`, only rows with a number. No fallback to Unisex. An own table without a fitting size counts as none.
 - `npm run sizes:start` (`-- --write` to save): creates the start tables for clothes (Men) and shoes (Unisex) in one transaction. A table that exists is
-  skipped and never changed, so there is no backup (`{ backup: false }` in `previewOrWrite`, only for a command that just adds). Safe to run twice.
+  skipped and never changed, so there is no backup (`{ backup: false }` in `previewOrWrite`, only for a command that just adds). Safe to run twice. The XS row stays empty.
 
 ## Colors in orders
 - `itemColor` on the order item is optional in the schema: items from before the colors have none.
@@ -145,7 +155,9 @@ Node + Express 5, TypeScript (strict, `module: NodeNext`, ESM `"type": "module"`
 - Old cart items without a color: on payment `addMissingColors` saves the only color of the product (400 with several colors);
   adding the same product and size gives the old item the color, so there is no second row.
 - Admin cancel: stock goes back to the same color and size, without `itemColor` to the first color. A missing color or size is logged and skipped.
-- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
+- `libs/utils/productFormat.ts` has the texts (`formatColor`, `formatCategory`, `formatSize`, `formatGender`, `formatStatus`) for the admin pages and the order messages.
+  A category name that isn't just its words ("Bottles & shakers") is in `CATEGORY_NAMES`.
+- A new clothes size goes into `ClothSize` and `ItemSize`, in the order it is shown. XS is only for clothes.
 
 ## Reviews
 - Collection `reviews` (`Review.model.ts`), one per member and product (unique index). `reviewInput.ts` has all limits and checks the JSON.

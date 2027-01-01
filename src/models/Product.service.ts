@@ -8,18 +8,23 @@ import { Accessory } from "../libs/types/accessory.js";
 import CollabModel from "../schema/Collab.model.js";
 import { Collab } from "../libs/types/collab.js";
 import { Product } from "../libs/types/product.js";
-import { ClothCategory, ClothStatus } from "../libs/enums/cloth.enum.js";
+import { ClothStatus } from "../libs/enums/cloth.enum.js";
+import { AccessoryStatus } from "../libs/enums/accessory.enum.js";
+import { ProductType } from "../libs/enums/like.enum.js";
+import { DEFAULT_GENDER, ProductGender } from "../libs/enums/product.enum.js";
 import {
-  AccessoryCategory,
-  AccessoryStatus,
-} from "../libs/enums/accessory.enum.js";
-import {
+  buildCatalogFilter,
   buildCatalogPipeline,
   CatalogFields,
   CatalogParams,
-  CatalogSort,
 } from "../libs/utils/catalogQuery.js";
+import { withCollabPhotos } from "../libs/utils/collabPhotos.js";
+import { fitsPerson } from "../libs/utils/productGender.js";
+import { getProductSource } from "../libs/utils/productSources.js";
 import { containsText } from "../libs/utils/searchText.js";
+
+const CLOTHES = getProductSource("cloth");
+const ACCESSORIES = getProductSource("accessory");
 
 //* Catalog sort fields per product type
 const CLOTH_FIELDS: CatalogFields = {
@@ -57,16 +62,26 @@ class ProductService {
 
   //* Home Page
   //!----- getBestSellers -----//
-  public async getBestSellers(limit = 8): Promise<Product[]> {
+  //* person: only products that fit them
+  public async getBestSellers(
+    limit = 8,
+    person?: ProductGender,
+  ): Promise<Product[]> {
     const [clothes, accessories] = await Promise.all([
       this.clothModel
-        .find({ clothStatus: ClothStatus.ACTIVE })
+        .find({
+          clothStatus: ClothStatus.ACTIVE,
+          ...fitsPerson(CLOTHES, person),
+        })
         .sort({ clothSoldNum: -1 })
         .limit(limit)
         .lean()
         .exec(),
       this.accessoryModel
-        .find({ accessoryStatus: AccessoryStatus.ACTIVE })
+        .find({
+          accessoryStatus: AccessoryStatus.ACTIVE,
+          ...fitsPerson(ACCESSORIES, person),
+        })
         .sort({ accessorySoldNum: -1 })
         .limit(limit)
         .lean()
@@ -80,16 +95,26 @@ class ProductService {
       .slice(0, limit);
   }
   //!----- getNewDrops -----//
-  public async getNewDrops(limit = 8): Promise<Product[]> {
+  //* person: only products that fit them
+  public async getNewDrops(
+    limit = 8,
+    person?: ProductGender,
+  ): Promise<Product[]> {
     const [clothes, accessories] = await Promise.all([
       this.clothModel
-        .find({ clothStatus: ClothStatus.ACTIVE })
+        .find({
+          clothStatus: ClothStatus.ACTIVE,
+          ...fitsPerson(CLOTHES, person),
+        })
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean()
         .exec(),
       this.accessoryModel
-        .find({ accessoryStatus: AccessoryStatus.ACTIVE })
+        .find({
+          accessoryStatus: AccessoryStatus.ACTIVE,
+          ...fitsPerson(ACCESSORIES, person),
+        })
         .sort({ createdAt: -1 })
         .limit(limit)
         .lean()
@@ -109,46 +134,7 @@ class ProductService {
       .lean()
       .exec();
 
-    return Promise.all(
-      collabs.map(async (collab) => {
-        if (collab.collabImage) return collab;
-
-        return { ...collab, collabImage: await this.findCollabPhoto(collab._id) };
-      }),
-    );
-  }
-
-  //!----- findCollabPhoto -----//
-  //* First photo of the first color of the oldest ACTIVE product that has one, clothes before accessories
-  private async findCollabPhoto(
-    collabId: Collab["_id"],
-  ): Promise<string | undefined> {
-    const [cloth, accessory] = await Promise.all([
-      this.clothModel
-        .findOne({
-          collabId,
-          clothStatus: ClothStatus.ACTIVE,
-          "clothColors.0.images.0": { $exists: true },
-        })
-        .sort({ _id: 1 })
-        .select("clothColors")
-        .lean()
-        .exec(),
-      this.accessoryModel
-        .findOne({
-          collabId,
-          accessoryStatus: AccessoryStatus.ACTIVE,
-          "accessoryColors.0.images.0": { $exists: true },
-        })
-        .sort({ _id: 1 })
-        .select("accessoryColors")
-        .lean()
-        .exec(),
-    ]);
-    return (
-      cloth?.clothColors?.[0]?.images[0] ??
-      accessory?.accessoryColors?.[0]?.images[0]
-    );
+    return withCollabPhotos(collabs);
   }
 
   //!----- getProductsByCollab -----//
@@ -209,36 +195,27 @@ class ProductService {
   //* Accessories Page
 
   //!----- getAccessories -----//
-  public async getAccessories(params: {
-    sort?: CatalogSort;
-    category?: AccessoryCategory;
-    page?: number;
-    limit?: number;
-  }): Promise<{ data: Accessory[]; total: number }> {
-    const filter: Record<string, unknown> = {
-      accessoryStatus: AccessoryStatus.ACTIVE,
-    };
-    if (params.category) filter.accessoryCategory = params.category;
-
+  public async getAccessories(
+    params: CatalogParams,
+  ): Promise<{ data: Accessory[]; total: number }> {
     return this.getCatalogPage(
       this.accessoryModel,
-      filter,
+      buildCatalogFilter(ACCESSORIES, params),
       ACCESSORY_FIELDS,
       params,
     );
   }
 
   //!----- getClothes -----//
-  public async getClothes(params: {
-    sort?: CatalogSort;
-    category?: ClothCategory;
-    page?: number;
-    limit?: number;
-  }): Promise<{ data: Cloth[]; total: number }> {
-    const filter: Record<string, unknown> = { clothStatus: ClothStatus.ACTIVE };
-    if (params.category) filter.clothCategory = params.category;
-
-    return this.getCatalogPage(this.clothModel, filter, CLOTH_FIELDS, params);
+  public async getClothes(
+    params: CatalogParams,
+  ): Promise<{ data: Cloth[]; total: number }> {
+    return this.getCatalogPage(
+      this.clothModel,
+      buildCatalogFilter(CLOTHES, params),
+      CLOTH_FIELDS,
+      params,
+    );
   }
 
   //!----- getCatalogPage -----//
@@ -275,6 +252,7 @@ class ProductService {
   }
 
   //!----- getRelatedProducts -----//
+  //* Same category, and only products that also fit the same person. Unisex products show all
   public async getRelatedProducts(
     product: Product,
     limit = 4,
@@ -282,22 +260,27 @@ class ProductService {
     const excludeId = product._id;
 
     if ("clothCategory" in product) {
+      const person = product.clothGender ?? DEFAULT_GENDER[ProductType.CLOTH];
       return this.clothModel
         .find({
           clothCategory: product.clothCategory,
           clothStatus: ClothStatus.ACTIVE,
           _id: { $ne: excludeId },
+          ...fitsPerson(CLOTHES, person),
         })
         .limit(limit)
         .lean()
         .exec();
     }
 
+    const person =
+      product.accessoryGender ?? DEFAULT_GENDER[ProductType.ACCESSORY];
     return this.accessoryModel
       .find({
         accessoryCategory: product.accessoryCategory,
         accessoryStatus: AccessoryStatus.ACTIVE,
         _id: { $ne: excludeId },
+        ...fitsPerson(ACCESSORIES, person),
       })
       .limit(limit)
       .lean()

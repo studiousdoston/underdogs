@@ -1,4 +1,8 @@
 import { PipelineStage } from "mongoose";
+import { ClothStatus } from "../enums/cloth.enum.js";
+import { findChoice } from "./adminList.js";
+import { findPerson, fitsPerson } from "./productGender.js";
+import { ProductSource } from "./productSources.js";
 
 //* Shared query building for the storefront catalog pages (clothes, accessories)
 
@@ -17,7 +21,11 @@ export interface CatalogFields {
   soldNum: string;
 }
 
+//* Raw values from the address. Unknown ones are ignored
 export interface CatalogParams {
+  category?: unknown;
+  for?: unknown;
+  sale?: unknown;
   sort?: unknown;
   page?: unknown;
   limit?: unknown;
@@ -34,6 +42,28 @@ export const SORT_PRICE_FIELD = "sortPrice";
 //* find() leaves it out by the schema, aggregate() needs this stage
 export const WITHOUT_SIZE_GUIDE: PipelineStage.Unset = {
   $unset: ["clothSizeGuide", "accessorySizeGuide"],
+};
+
+//!----- isActiveProduct -----//
+//* Condition for what the storefront shows. ACTIVE is the same value in AccessoryStatus
+export const isActiveProduct = (prefix: string): Record<string, unknown> => ({
+  [`${prefix}Status`]: ClothStatus.ACTIVE,
+});
+
+//!----- buildCatalogFilter -----//
+//* Only known values get into the query, never a raw one from the address
+export const buildCatalogFilter = (
+  source: ProductSource,
+  params: CatalogParams,
+): Record<string, unknown> => {
+  const { prefix, rules } = source;
+  const category = findChoice(rules.categories, params.category);
+  return {
+    ...isActiveProduct(prefix),
+    ...fitsPerson(source, findPerson(params.for)),
+    ...(category && { [`${prefix}Category`]: category }),
+    ...(params.sale === "true" && { [`${prefix}Discount`]: { $gt: 0 } }),
+  };
 };
 
 //!----- resolveCatalogSort -----//

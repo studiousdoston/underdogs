@@ -3,8 +3,7 @@ import Errors, { HttpCode } from "../libs/Errors.js";
 import { T } from "../libs/types/common.js";
 import ClothService from "../models/Product.service.js";
 import ProductService from "../models/Product.service.js";
-import { AccessoryCategory } from "../libs/enums/accessory.enum.js";
-import { ClothCategory } from "../libs/enums/cloth.enum.js";
+import { findPerson } from "../libs/utils/productGender.js";
 import { readSearch } from "../libs/utils/searchText.js";
 
 const productService = new ProductService();
@@ -17,7 +16,10 @@ const productController: T = {
   getBestSellers: async (req: Request, res: Response) => {
     try {
       const limit = Number(req.query.limit) || 8;
-      const result = await productService.getBestSellers(limit);
+      const result = await productService.getBestSellers(
+        limit,
+        findPerson(req.query.for),
+      );
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("Error, getBestSellers: ", err);
@@ -30,7 +32,10 @@ const productController: T = {
   getNewDrops: async (req: Request, res: Response) => {
     try {
       const limit = Number(req.query.limit) || 8;
-      const result = await productService.getNewDrops(limit);
+      const result = await productService.getNewDrops(
+        limit,
+        findPerson(req.query.for),
+      );
       res.status(HttpCode.OK).json({ data: result });
     } catch (err) {
       console.log("Error, getNewDrops: ", err);
@@ -93,15 +98,9 @@ const productController: T = {
   //!----- getAccessories -----//
   getAccessories: async (req: Request, res: Response) => {
     try {
-      const { sort, category, page, limit } = req.query;
+      const { page, limit } = req.query;
       const result = await productService.getAccessories({
-        sort: sort as
-          | "price_asc"
-          | "price_desc"
-          | "newest"
-          | "popular"
-          | undefined,
-        category: category as AccessoryCategory | undefined,
+        ...req.query,
         page: Number(page) || 1,
         limit: Number(limit) || 8,
       });
@@ -117,15 +116,9 @@ const productController: T = {
   //!----- getClothes -----//
   getClothes: async (req: Request, res: Response) => {
     try {
-      const { sort, category, page, limit } = req.query;
+      const { page, limit } = req.query;
       const result = await productService.getClothes({
-        sort: sort as
-          | "price_asc"
-          | "price_desc"
-          | "newest"
-          | "popular"
-          | undefined,
-        category: category as ClothCategory | undefined,
+        ...req.query,
         page: Number(page) || 1,
         limit: Number(limit) || 8,
       });

@@ -20,6 +20,8 @@ import {
   ON_SALE,
   STOCK_SORT,
 } from "../libs/utils/productList.js";
+import { hasGender } from "../libs/utils/productGender.js";
+import { firstPhotoExpr } from "../libs/utils/productPhoto.js";
 import { ProductSource } from "../libs/utils/productSources.js";
 import { containsText } from "../libs/utils/searchText.js";
 import LikeModel from "../schema/Likes.model.js";
@@ -58,10 +60,8 @@ class AdminProductService {
   //*     HELPERS     *//
   //!----- toFilter -----//
   //* aggregate() doesn't cast strings, so the collab id must be an ObjectId here
-  private toFilter(
-    { prefix, type }: ProductSource,
-    query: ProductListQuery,
-  ): Filter {
+  private toFilter(source: ProductSource, query: ProductListQuery): Filter {
+    const { prefix } = source;
     const filter: Filter = {};
     if (query.search)
       filter[`${prefix}Name`] = containsText(query.search);
@@ -72,11 +72,7 @@ class AdminProductService {
         query.collab === NO_COLLAB
           ? null //* also matches products without the field
           : shapeIntoMongooseObjectId(query.collab);
-    if (query.for)
-      filter[`${prefix}Gender`] =
-        query.for === DEFAULT_GENDER[type]
-          ? { $in: [query.for, null] } //* old products without the field have the default
-          : query.for;
+    if (query.for) Object.assign(filter, hasGender(source, [query.for]));
     if (query.discount)
       filter[`${prefix}Discount`] =
         query.discount === ON_SALE ? { $gt: 0 } : { $not: { $gt: 0 } };
@@ -157,12 +153,7 @@ class AdminProductService {
     return {
       $project: {
         name: `$${prefix}Name`,
-        image: {
-          $arrayElemAt: [
-            { $ifNull: [{ $arrayElemAt: [`$${prefix}Colors.images`, 0] }, []] },
-            0,
-          ],
-        },
+        image: firstPhotoExpr(prefix),
         category: `$${prefix}Category`,
         collabId: 1,
         gender: { $ifNull: [`$${prefix}Gender`, DEFAULT_GENDER[type]] },

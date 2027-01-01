@@ -3,7 +3,11 @@ import { ProductGender } from "../libs/enums/product.enum.js";
 import { T } from "../libs/types/common.js";
 import { ProductListQuery } from "../libs/types/product.js";
 import orderFormat from "../libs/utils/orderFormat.js";
-import { formatGender, formatStatus } from "../libs/utils/productFormat.js";
+import {
+  formatCategory,
+  formatGender,
+  formatStatus,
+} from "../libs/utils/productFormat.js";
 import {
   DEFAULT_SORT,
   hasFilters,
@@ -50,7 +54,10 @@ const toFilterChoices = (
   {
     name: "category",
     label: "Category",
-    choices: rules.categories.map((value) => ({ value, name: value })),
+    choices: rules.categories.map((value) => ({
+      value,
+      name: formatCategory(value),
+    })),
   },
   {
     name: "collab",
@@ -123,7 +130,12 @@ const adminProductController: T = {
         maxSearch: MAX_SEARCH,
         collabNames: new Map(collabs.map((c) => [String(c._id), c.collabName])),
         links,
-        format: { ...orderFormat, formatGender, formatStatus },
+        format: {
+          ...orderFormat,
+          formatCategory,
+          formatGender,
+          formatStatus,
+        },
       });
     } catch (err) {
       console.log("ERROR: getProductList", err);
